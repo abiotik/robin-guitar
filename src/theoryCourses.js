@@ -454,6 +454,15 @@ export function placementResult(answers) {
   }
   return { recommended: COURSES.length - 1 };
 }
+// "Choose what I know": record the learner's own answer as placement
+// answers, so the plan stays valid and behaves exactly as if the check had
+// recommended `start`. Topics before it count as known; for `start` itself
+// the learner is "not sure yet" (null), unless it is the last course.
+export function selfReportedAnswers(start) {
+  const pairs = Math.min(start, COURSES.length - 1);
+  const known = placement.slice(0, pairs * 2).map((q) => q.answer);
+  return start < COURSES.length - 1 ? [...known, null, null] : known;
+}
 // Journey levels that match what the placement showed the learner knows:
 // every course up to and including the recommended one.
 export const placementJourney = (recommended) => COURSES.slice(0, recommended + 1).map((c) => c.journey);

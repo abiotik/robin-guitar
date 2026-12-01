@@ -11,9 +11,21 @@ export const DEFAULT_SETTINGS = {
   welcomed: false, // first-run welcome shown
 };
 
+// Saved learning progress means this person already chose a starting point
+// (4.2 and earlier never set `welcomed`), so they skip the welcome screen.
+function hasProgress() {
+  const filled = (key) => { const v = readData(key, null); return v && typeof v === 'object' && Object.keys(v).length > 0; };
+  const theory = readData('gl-theory-course-v1', null);
+  return ['gl-journey-v1', 'gl-daily-v1', 'gl-stats-v1', 'gl-foundations-v1'].some(filled)
+    || !!(theory && ((theory.answers && theory.answers.length) || theory.course != null || (theory.finished && theory.finished.length)));
+}
+
 export function loadSettings() {
   const saved = readData(KEY, null);
-  if (saved) return { ...DEFAULT_SETTINGS, ...saved };
+  if (saved) {
+    const s = { ...DEFAULT_SETTINGS, ...saved };
+    return s.welcomed || !hasProgress() ? s : { ...s, welcomed: true };
+  }
   // migrate the v3 solfège flag; people who already used v3 skip the welcome
   let solfege = false;
   let returning = false;

@@ -4,6 +4,7 @@ import { COURSES, INITIAL, THEORY_KEY, generate, lessonById, lessonId, loadTheor
 import { journeyUnlocked, placeInJourney } from '../journey.js';
 import { localDay, readData, writeData } from '../storage.js';
 import { playChord, playMelodic, stopAll } from '../audio.js';
+import { startBasics } from '../start.js';
 
 export default function TheoryPractice({ onNavigate }) {
   const [plan, setPlan] = useState(() => loadTheory(readData(THEORY_KEY, INITIAL)));
@@ -87,6 +88,7 @@ export default function TheoryPractice({ onNavigate }) {
         <p className="muted small-text">Choosing it also opens <b>{COURSES[recommended].journey.name}</b> in the Journey, so your chord and scale practice starts at the same level.</p>
         {COURSES[recommended + 1] && <p className="muted small-text">After this course · {COURSES[recommended + 1].title}</p>}
         <button className="btn primary" onClick={takeRecommended}>Choose this course <ArrowRight /></button>
+        {recommended === 0 && <p><button className="btn ghost" onClick={startBasics}>Never played the guitar? Start with Guitar basics</button></p>}
       </section>
       <details className="card course-outline"><summary>What your answers showed</summary>
         {evidence.map((q, i) => <p key={q.prompt}><b>{answers[i] === q.answer ? 'Recognised' : 'Worth practising'} · {q.prompt}</b><br />{q.explanation}</p>)}
@@ -128,7 +130,10 @@ export default function TheoryPractice({ onNavigate }) {
       </section>
     </>}
     {!question && !unit && <>
-      <details className="card course-outline"><summary>Explore all theory courses</summary><ol>{COURSES.map((c, i) => <li key={c.title}><b>{c.title}</b><small>{c.goal} · {c.lessons.length} lessons</small>
+      <details className="card course-outline"><summary>Explore all theory courses</summary><ol>
+        <li><b>Guitar basics</b><small>Hold the guitar, play your first notes and strum Em and Am · 10 lessons</small>
+          <button className="btn" onClick={startBasics}>Open Guitar basics</button></li>
+        {COURSES.map((c, i) => <li key={c.title}><b>{c.title}</b><small>{c.goal} · {c.lessons.length} lessons</small>
         <button className="btn" onClick={() => chooseCourse(i)}>Open {c.title}</button></li>)}</ol></details>
       <div className="row"><button className="btn ghost" onClick={() => { setResult(null); save({ ...INITIAL, finished }); }}>Retake placement</button></div>
     </>}

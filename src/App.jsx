@@ -21,6 +21,8 @@ import PracticeWidget from './components/PracticeWidget.jsx';
 import SettingsDialog from './components/SettingsDialog.jsx';
 import Logo from './components/Logo.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
+import Welcome from './components/Welcome.jsx';
+import { applyStart } from './start.js';
 import { SettingsContext, useSettingsState } from './settings.js';
 import { useHashRoute, useTransportRunning } from './hooks.js';
 import { useKeepAwake } from './keepAwake.js';
@@ -102,7 +104,7 @@ export default function App() {
   const active = TABS.find((t) => t.id === tab) || TABS[0];
   const Comp = active.comp;
 
-  useEffect(() => { document.title = `${active.label} · Robin Guitar`; }, [active]);
+  useEffect(() => { document.title = settings.welcomed ? `${active.label} · Robin Guitar` : 'Welcome · Robin Guitar'; }, [active, settings.welcomed]);
 
   const navGroup = (g) => (
     <div className="nav-group" key={g.label}>
@@ -123,6 +125,19 @@ export default function App() {
       {GROUPS.map(navGroup)}
     </nav>
   );
+
+  // First launch: one full screen with the starting choices, no navigation.
+  if (!settings.welcomed) {
+    return (
+      <SettingsContext.Provider value={{ settings, update }}>
+        <Welcome onChoose={(choice) => {
+          applyStart(choice);
+          update({ welcomed: true, practiceTrack: 'basics' });
+          navigateRaw('today');
+        }} />
+      </SettingsContext.Provider>
+    );
+  }
 
   return (
     <SettingsContext.Provider value={{ settings, update }}>

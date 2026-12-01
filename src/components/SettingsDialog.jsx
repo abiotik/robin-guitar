@@ -62,6 +62,11 @@ export default function SettingsDialog({ open, onClose }) {
           </label>
         </div>
 
+        <div className="setting">
+          <div><b>Starting point</b><small>Take the level check again or pick what you know. Finished lessons and scores stay.</small></div>
+          <button className="btn" onClick={() => { update({ welcomed: false }); onClose(); }}>Choose where to start</button>
+        </div>
+
         <details className="shortcuts">
           <summary>Keyboard shortcuts</summary>
           <dl>

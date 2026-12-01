@@ -36,10 +36,35 @@ page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error' && !/AudioContext/.test(m.text())) errors.push(m.text()); });
 page.setDefaultTimeout(8000);
 
+await step('First launch: welcome screen only, then Guitar basics as one-idea cards', async () => {
+  await page.goto(BASE);
+  await page.getByRole('heading', { name: 'Where should we start?' }).waitFor();
+  assert.equal(await page.locator('.bottom-nav, .sidebar').count(), 0, 'no app navigation on the welcome screen');
+  await page.getByRole('button', { name: /I’ve never played/ }).click();
+  await page.getByRole('heading', { name: 'Guitar basics' }).waitFor();
+  await page.getByRole('button', { name: /Start the first lesson/ }).click();
+  await page.getByText('Lesson 1 of 10 · Step 1 of 6').waitFor();
+  await page.keyboard.press('ArrowRight'); // a foot pedal or arrow key turns the card
+  await page.getByText('Step 2 of 6').waitFor();
+  await page.locator('.basics-card .fret-diagram').waitFor();
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /^Next/ }).click();
+  await page.getByRole('heading', { name: 'How do you play an open string?' }).waitFor();
+  await page.getByRole('button', { name: /Pluck it without pressing/ }).click();
+  await page.getByRole('button', { name: /Try it on the guitar/ }).click();
+  await page.getByRole('button', { name: /I played it/ }).click();
+  await page.getByRole('heading', { name: 'Next: Keep a steady beat' }).waitFor();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('gl-foundations-v1')));
+  assert.equal(saved.completed, 1);
+  assert.equal(saved.active, true);
+  // Back to a clean first launch for the placement path below.
+  await page.evaluate(() => localStorage.clear());
+});
+
 await step('Theory course: placement, generated daily drill with retry, Journey link and the Today switch', async () => {
   await page.goto(BASE);
   const button = name => page.getByRole('button', { name, exact: true });
   const plan = () => page.evaluate(() => JSON.parse(localStorage.getItem('gl-theory-course-v1')));
+  await page.getByRole('button', { name: /Take a 2-minute check/ }).click();
   await button('I’m not sure yet').click();
   await page.reload();
   await page.getByRole('heading', { name: /What does the ♭/ }).waitFor();
@@ -544,6 +569,23 @@ await step('Accessibility: no WCAG 2 A/AA violations on any page, dark and light
       found.push(...v.map((x) => `${theme} #/${r}: ${x}`));
     }
     await ctx.close();
+    // The welcome screen, the topic picker and a Guitar basics chord card.
+    const fresh = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await fresh.addInitScript((t) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: false, theme: t })); } }, theme);
+    const q = await fresh.newPage();
+    const scan = async (where) => {
+      await q.addScriptTag({ content: axe });
+      const v = await q.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => `${x.id} (${x.nodes[0].target.join(' ')})`));
+      found.push(...v.map((x) => `${theme} ${where}: ${x}`));
+    };
+    await q.goto(`${BASE}#/today`); await q.getByRole('heading', { name: 'Where should we start?' }).waitFor(); await scan('welcome');
+    await q.getByRole('button', { name: /Choose what I know/ }).click(); await q.getByRole('heading', { name: 'What do you already know?' }).waitFor(); await scan('topics');
+    await q.evaluate((t) => {
+      localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true, theme: t }));
+      localStorage.setItem('gl-foundations-v1', JSON.stringify({ completed: 4, index: 4, stage: 'learn', card: 1, lastDay: '', review: null, struggled: false, active: true }));
+    }, theme);
+    await q.reload(); await q.getByRole('heading', { name: 'Play your first chord' }).waitFor(); await scan('basics chord card');
+    await fresh.close();
   }
   assert.deepEqual(found, []);
 });
