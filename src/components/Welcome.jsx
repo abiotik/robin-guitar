@@ -3,10 +3,8 @@ import { ArrowLeft, ArrowRight, ClipboardCheck, ListChecks, Sprout } from 'lucid
 import Logo from './Logo.jsx';
 import { COURSES } from '../theoryCourses.js';
 
-// Topics for "Choose what I know", in learning order. Index 0 is Guitar
-// basics; 1–5 are the theory courses.
+// Topics for "Choose what I know": the theory courses, in learning order.
 export const TOPICS = [
-  { title: 'Guitar basics', know: 'you can play an open string, press a fret, and strum Em and Am.' },
   { title: COURSES[0].title, know: 'you know which letter comes after G, and what ♯ and ♭ do.' },
   { title: COURSES[1].title, know: 'you can tell that C to E is a third and build a major scale.' },
   { title: COURSES[2].title, know: 'you can spell C major as C, E, G and turn it into C minor.' },
@@ -45,7 +43,7 @@ export default function Welcome({ onChoose }) {
           </button>
           <button className="welcome-choice" onClick={() => onChoose({ path: 'topics', known: [] })}>
             <Sprout aria-hidden="true" />
-            <span><b>I’ve never played</b><small>Start from zero: your first string, then your first chords.</small></span>
+            <span><b>I’m new to music theory</b><small>Start from zero with note names and how pitch works.</small></span>
             <ArrowRight aria-hidden="true" />
           </button>
         </div>

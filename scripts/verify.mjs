@@ -243,47 +243,14 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
 }
 
 {
-  // Guitar basics cards and the "Choose what I know" start.
-  const { LESSONS, OPEN, START, validCourse, loadBasics, shapeMidis } = await import('../src/foundations.js');
+  // "Choose what I know": each choice behaves like a placement result for that course.
   const { COURSES, placementResult, selfReportedAnswers, validTheory, INITIAL } = await import('../src/theoryCourses.js');
-  assert.equal(LESSONS.length, 10);
-  assert.equal(new Set(LESSONS.map((l) => l.id)).size, LESSONS.length, 'lesson ids are unique');
-  for (const l of LESSONS) {
-    assert.ok(l.cards.length >= 2 && l.cards.length <= 5, `${l.id}: 2–5 cards`);
-    for (const c of l.cards) {
-      assert.ok(c.text.length <= 170, `${l.id}: one short idea per card (${c.text.length} chars)`);
-      for (const s of c.show || []) {
-        assert.ok(['shape', 'shapes', 'pattern', 'listen'].includes(s), `${l.id}: known visual ${s}`);
-        if (s === 'shape') assert.equal(l.shape?.length, 6, `${l.id}: shape has six strings`);
-        if (s === 'shapes') assert.ok(l.shapes.every((x) => x.shape.length === 6), `${l.id}: shapes have six strings`);
-        if (s === 'pattern') assert.ok(l.pattern?.length, `${l.id}: pattern to show`);
-        if (s === 'listen') assert.ok(l.notes || l.shape, `${l.id}: something to hear`);
-      }
-    }
-    assert.ok(Number.isInteger(l.answer) && l.choices[l.answer], `${l.id}: valid answer`);
-    for (const [shape, fingers] of [[l.shape, l.fingers], ...(l.shapes || []).map((x) => [x.shape, x.fingers])]) {
-      if (!shape || !fingers) continue;
-      shape.forEach((f, s) => assert.ok(f <= 0 || [1, 2, 3, 4].includes(fingers[s]), `${l.id}: every fretted note has a finger`));
-    }
-  }
-  // Em is E B E G B E; Am is A E A C E; the small C triad is G C E.
-  assert.deepEqual(shapeMidis(LESSONS[4].shape).map((m) => m % 12), [4, 11, 4, 7, 11, 4]);
-  assert.deepEqual(shapeMidis(LESSONS[6].shape).map((m) => m % 12), [9, 4, 9, 0, 4]);
-  assert.deepEqual(shapeMidis(LESSONS[8].shape).map((m) => m % 12), [7, 0, 4]);
-  assert.equal(OPEN.length, 6);
-  // Saved state: the 4.1 shape still loads; card and active are checked.
-  assert.ok(validCourse({ lastDay: '', index: 1, completed: 1, stage: 'check', review: 0, struggled: true }));
-  assert.ok(validCourse({ ...START, active: true, stage: 'learn', card: 3 }));
-  assert.ok(!validCourse({ ...START, stage: 'learn', card: 99 }), 'card beyond the lesson');
-  assert.ok(!validCourse({ ...START, active: 'yes' }));
-  assert.deepEqual(loadBasics({ broken: true }), START);
-  // Each topic choice behaves like a placement result for that course.
   for (let i = 0; i < COURSES.length; i++) {
     const answers = selfReportedAnswers(i);
     assert.equal(placementResult(answers).recommended, i, `self-reported start ${i}`);
     assert.ok(validTheory({ ...INITIAL, answers, course: i }), `valid plan for course ${i}`);
   }
-  console.log('PASS: Guitar basics cards (10 lessons, shapes and fingers), saved state, and topic-based starting points.');
+  console.log('PASS: topic-based starting points for every theory course.');
 }
 
 {

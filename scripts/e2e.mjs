@@ -36,26 +36,22 @@ page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error' && !/AudioContext/.test(m.text())) errors.push(m.text()); });
 page.setDefaultTimeout(8000);
 
-await step('First launch: welcome screen only, then Guitar basics as one-idea cards', async () => {
+await step('First launch: welcome screen only; "new to theory" and "choose what I know" open a course', async () => {
   await page.goto(BASE);
   await page.getByRole('heading', { name: 'Where should we start?' }).waitFor();
   assert.equal(await page.locator('.bottom-nav, .sidebar').count(), 0, 'no app navigation on the welcome screen');
-  await page.getByRole('button', { name: /I’ve never played/ }).click();
-  await page.getByRole('heading', { name: 'Guitar basics' }).waitFor();
-  await page.getByRole('button', { name: /Start the first lesson/ }).click();
-  await page.getByText('Lesson 1 of 10 · Step 1 of 6').waitFor();
-  await page.keyboard.press('ArrowRight'); // a foot pedal or arrow key turns the card
-  await page.getByText('Step 2 of 6').waitFor();
-  await page.locator('.basics-card .fret-diagram').waitFor();
-  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /^Next/ }).click();
-  await page.getByRole('heading', { name: 'How do you play an open string?' }).waitFor();
-  await page.getByRole('button', { name: /Pluck it without pressing/ }).click();
-  await page.getByRole('button', { name: /Try it on the guitar/ }).click();
-  await page.getByRole('button', { name: /I played it/ }).click();
-  await page.getByRole('heading', { name: 'Next: Keep a steady beat' }).waitFor();
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('gl-foundations-v1')));
-  assert.equal(saved.completed, 1);
-  assert.equal(saved.active, true);
+  await page.getByRole('button', { name: /I’m new to music theory/ }).click();
+  await page.getByText('Why notes and pitch matters').waitFor();
+  assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem('gl-theory-course-v1')))).course, 0);
+  // Choose what I know: tick the first two courses, start at the third.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.getByRole('button', { name: /Choose what I know/ }).click();
+  await page.getByText('Notes and pitch', { exact: true }).click();
+  await page.getByText('Scales and intervals', { exact: true }).click();
+  await page.getByRole('button', { name: 'Start with How chords are built' }).click();
+  await page.getByText('Why how chords are built matters').waitFor();
+  assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem('gl-theory-course-v1')))).course, 2);
   // Back to a clean first launch for the placement path below.
   await page.evaluate(() => localStorage.clear());
 });
@@ -569,7 +565,7 @@ await step('Accessibility: no WCAG 2 A/AA violations on any page, dark and light
       found.push(...v.map((x) => `${theme} #/${r}: ${x}`));
     }
     await ctx.close();
-    // The welcome screen, the topic picker and a Guitar basics chord card.
+    // The welcome screen and the topic picker.
     const fresh = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     await fresh.addInitScript((t) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: false, theme: t })); } }, theme);
     const q = await fresh.newPage();
@@ -580,11 +576,6 @@ await step('Accessibility: no WCAG 2 A/AA violations on any page, dark and light
     };
     await q.goto(`${BASE}#/today`); await q.getByRole('heading', { name: 'Where should we start?' }).waitFor(); await scan('welcome');
     await q.getByRole('button', { name: /Choose what I know/ }).click(); await q.getByRole('heading', { name: 'What do you already know?' }).waitFor(); await scan('topics');
-    await q.evaluate((t) => {
-      localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true, theme: t }));
-      localStorage.setItem('gl-foundations-v1', JSON.stringify({ completed: 4, index: 4, stage: 'learn', card: 1, lastDay: '', review: null, struggled: false, active: true }));
-    }, theme);
-    await q.reload(); await q.getByRole('heading', { name: 'Play your first chord' }).waitFor(); await scan('basics chord card');
     await fresh.close();
   }
   assert.deepEqual(found, []);

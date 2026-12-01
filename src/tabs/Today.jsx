@@ -8,11 +8,9 @@ import { playProgression, stopAll } from '../audio.js';
 import { getToday, getStreak, fmt } from '../practice.js';
 import PlayOnGuitar from '../components/PlayOnGuitar.jsx';
 import Options, { NextButton } from '../components/Options.jsx';
-import { useDataVersion, useTransportRunning } from '../hooks.js';
+import { useTransportRunning } from '../hooks.js';
 
 import TheoryPractice from '../components/TheoryPractice.jsx';
-import BasicsCourse from '../components/BasicsCourse.jsx';
-import { basicsActive, leaveBasics, startCourse } from '../start.js';
 import { useSettings } from '../settings.js';
 
 
@@ -50,16 +48,12 @@ function newSession(solfege) {
 export default function Today({ onNavigate }) {
   const { settings, update } = useSettings();
   const chords = settings.practiceTrack === 'jazz-tools';
-  useDataVersion(); // re-read when Guitar basics hands over to the theory courses
-  const basics = !chords && basicsActive();
   return <>
     <div className="seg today-switch" role="group" aria-label="Today’s practice">
       <button className={chords ? '' : 'active'} aria-pressed={!chords} onClick={() => update({ practiceTrack: 'basics' })}><GraduationCap aria-hidden="true" /> Theory course</button>
       <button className={chords ? 'active' : ''} aria-pressed={chords} onClick={() => update({ practiceTrack: 'jazz-tools' })}><Music2 aria-hidden="true" /> Chord practice</button>
     </div>
-    {chords ? <JazzPractice onNavigate={onNavigate} />
-      : basics ? <BasicsCourse onContinue={() => startCourse(0)} onLeave={leaveBasics} />
-        : <TheoryPractice onNavigate={onNavigate} />}
+    {chords ? <JazzPractice onNavigate={onNavigate} /> : <TheoryPractice onNavigate={onNavigate} />}
   </>;
 }
 
