@@ -1,7 +1,7 @@
 {
   "name": "Robin Guitar",
   "short_name": "Robin Guitar",
-  "description": "Free jazz guitar practice: theory, ear training, fretboard, play-along, metronome and tuner.",
+  "description": "Learn guitar theory for free with interactive lessons on notes, scales, intervals and chords. Get a course recommendation, practise daily and review mistakes.",
   "start_url": "./#/today",
   "scope": "./",
   "display": "standalone",

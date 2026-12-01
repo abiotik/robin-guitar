@@ -115,7 +115,10 @@ export default function App() {
   const active = TABS.find((t) => t.id === tab) || TABS[0];
   const Comp = active.comp;
 
-  useEffect(() => { document.title = settings.welcomed ? `${active.label} · Robin Guitar` : 'Welcome · Robin Guitar'; }, [active, settings.welcomed]);
+  useEffect(() => {
+    document.title = !settings.welcomed ? 'Welcome · Robin Guitar'
+      : active.id === 'today' ? 'Robin Guitar — Free Guitar Theory App' : `${active.label} · Robin Guitar`;
+  }, [active, settings.welcomed]);
 
   const navGroup = (g, highlight) => (
     <div className="nav-group" key={g.label || 'main'}>
@@ -165,6 +168,7 @@ export default function App() {
             <div className="brand"><Logo /> <span>Robin Guitar<small>jazz guitar · practice</small></span></div>
             {navList(SIDEBAR, true)}
             <PracticeWidget />
+            <a className="nav-settings" href="./about.html">About Robin Guitar</a>
             <button className="nav-settings" onClick={() => setSettingsOpen(true)}><SettingsIcon aria-hidden="true" /> <span className="label">Settings</span></button>
           </aside>
 
