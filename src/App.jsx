@@ -54,7 +54,10 @@ const GROUPS = [
   ] },
 ];
 const TABS = GROUPS.flatMap((g) => g.items);
-const BOTTOM = ['today', 'journey', 'prog', 'tuner'];
+// Phone bottom bar: the learning sections. Play-along, Tuner and the rest
+// are in More. Short labels so six items fit a 360px-wide phone.
+const BOTTOM = ['today', 'journey', 'fretboard', 'theory', 'drill'];
+const SHORT = { fretboard: 'Fretboard', drill: 'Chords' };
 
 export default function App() {
   const { settings, update } = useSettingsState();
@@ -175,8 +178,9 @@ export default function App() {
             {BOTTOM.map((id) => {
               const t = TABS.find((x) => x.id === id); const Icon = t.icon;
               return (
-                <button key={id} className={tab === id ? 'active' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => navigate(id)}>
-                  <Icon aria-hidden="true" /><span>{t.label}</span>
+                <button key={id} className={tab === id ? 'active' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => navigate(id)}
+                  aria-label={SHORT[id] && t.label.startsWith(SHORT[id]) ? t.label : undefined}>
+                  <Icon aria-hidden="true" /><span>{SHORT[id] || t.label}</span>
                 </button>
               );
             })}

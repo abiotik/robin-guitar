@@ -544,7 +544,7 @@ details > summary { cursor: pointer; padding: 8px 0; font-weight: 650; }
     padding: 0 10px 0 16px; padding-top: env(safe-area-inset-top);
   }
   .bottom-nav {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 66; display: grid; grid-template-columns: repeat(5, 1fr);
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 66; display: grid; grid-template-columns: repeat(6, 1fr);
     background: color-mix(in srgb, var(--surface) 95%, transparent); backdrop-filter: blur(8px);
     border-top: 1px solid var(--border); padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
   }
