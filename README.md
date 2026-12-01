@@ -1,10 +1,20 @@
-# Robin Guitar
+# Robin Guitar — free guitar theory software
 
-A free, open-source practice companion for jazz guitar, made by Tigran Tsaturyan. Robin helps you learn at your own pace, return to questions you missed, and take what you learn to the guitar.
+Robin Guitar is a **free, open-source guitar theory app** for learning notes, scales, intervals, chord construction and jazz harmony. A short theory placement quiz recommends a starting course. Interactive lessons explain each concept before you practise it, and missed questions return with feedback.
+
+Made by **Tigran Tsaturyan** for anyone who wants to understand the music they play.
 
 **[Open Robin Guitar](https://abiotik.github.io/robin-guitar/)** · [Source on GitHub](https://github.com/abiotik/robin-guitar)
 
 Robin runs in a browser and can be built for desktop and Android. Progress stays on your device. Once the web app has loaded its offline files, you can practise without a connection.
+
+## Learn guitar theory online for free
+
+Use Robin in your browser on a phone or computer. No account or subscription is required. The app includes beginner music theory, major and minor chords, seventh chords, chord progressions, ear training and fretboard note exercises.
+
+Start with the theory placement questions, choose a recommended course and follow the daily lessons. You can also explore the reference pages and practice tools at your own pace.
+
+[Read about the free guitar theory app](https://abiotik.github.io/robin-guitar/about.html).
 
 ## Getting started
 
