@@ -58,7 +58,7 @@ export default function MetronomeTab() {
     }
   };
 
-  useHotkeys({ ' ': toggle, t: tap, ArrowUp: () => changeBpm(bpm + 1), ArrowDown: () => changeBpm(bpm - 1), '+': () => changeBpm(bpm + 5), '-': () => changeBpm(bpm - 5) });
+  useHotkeys({ ' ': toggle, PageDown: toggle, t: tap, ArrowUp: () => changeBpm(bpm + 1), ArrowDown: () => changeBpm(bpm - 1), '+': () => changeBpm(bpm + 5), '-': () => changeBpm(bpm - 5) });
 
   return (
     <div>

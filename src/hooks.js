@@ -31,7 +31,21 @@ export function useHashRoute(valid, fallback) {
 
 // ─── Keyboard shortcuts ─────────────────────────────────────────────────
 // map: { '1': fn, Enter: fn, ' ': fn, r: fn }. Ignored while typing in a field
-// or when a modal dialog is open (unless allowInDialog).
+// or when a modal dialog or sheet is open.
+// Inputs that are clicked, not typed into: shortcuts still apply when they have focus.
+const CLICK_INPUTS = new Set(['checkbox', 'radio', 'range', 'button', 'submit', 'reset']);
+
+// Elements that got focus from a tap or click rather than Tab. (Chromium
+// starts matching :focus-visible on any key press, so it can't tell these apart.)
+const pointerFocused = new WeakSet();
+let pointerAt = 0;
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', () => { pointerAt = Date.now(); }, true);
+  window.addEventListener('focusin', (e) => {
+    if (Date.now() - pointerAt < 1000) pointerFocused.add(e.target); else pointerFocused.delete(e.target);
+  }, true);
+}
+
 export function useHotkeys(map, enabled = true) {
   const ref = useRef(map);
   ref.current = map;
@@ -41,13 +55,21 @@ export function useHotkeys(map, enabled = true) {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target;
       const tag = t?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t?.isContentEditable) return;
-      if (document.querySelector('dialog[open]')) return;
+      if (t?.isContentEditable || tag === 'TEXTAREA' || (tag === 'INPUT' && !CLICK_INPUTS.has(t.type))) return;
+      if (document.querySelector('dialog[open], [aria-modal="true"]')) return;
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const fn = ref.current[key];
       if (!fn) return;
-      // let a focused button handle its own Space/Enter activation
-      if ((key === ' ' || key === 'Enter') && tag === 'BUTTON') return;
+      // Sliders, radios and selects use the arrow keys (and selects type-ahead) themselves.
+      const ownsArrows = tag === 'SELECT' || (tag === 'INPUT' && (t.type === 'range' || t.type === 'radio'));
+      if (ownsArrows && key.startsWith('Arrow')) return;
+      if (tag === 'SELECT' && key.length === 1 && key !== ' ') return;
+      // Space / Enter on a focused control: a keyboard user who tabbed there
+      // gets that control. After a tap or click, the page's shortcut wins, so
+      // the Space bar or a foot pedal starts/stops the metronome instead of
+      // repeating the last button pressed (e.g. "+5").
+      const control = tag === 'BUTTON' || tag === 'SELECT' || tag === 'SUMMARY' || tag === 'A' || tag === 'INPUT';
+      if ((key === ' ' || key === 'Enter') && control && !pointerFocused.has(t)) return;
       e.preventDefault();
       fn(e);
     };

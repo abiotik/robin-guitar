@@ -107,6 +107,7 @@ export default function ProgressionsTab() {
 
   useHotkeys({
     ' ': () => (playing ? stop() : start()),
+    PageDown: () => (playing ? stop() : start()), // foot pedal
     ArrowUp: () => changeTempo(Math.min(300, tempo + 2)),
     ArrowDown: () => changeTempo(Math.max(40, tempo - 2)),
   }, !editing);

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Hands on the guitar
+- The screen stays on while a backing track, the metronome or play-along is running, while the microphone listens (tuner and note checks), and while a "Put it on the guitar" card is open. Android uses a small native plugin; the desktop app now allows the screen wake lock.
+- After you answer, the Continue / Next button scrolls into view above the bottom bar, so you no longer scroll to reach it.
+- Space starts and stops the metronome and play-along even after you tap another button such as +5. A button reached with Tab still answers Space itself. Page Down also starts and stops, and moves to the next question once you have answered, for page-turner foot pedals.
+- Keyboard shortcuts no longer act behind the open More sheet.
+
 ## 4.2.0
 
 ### Theory course

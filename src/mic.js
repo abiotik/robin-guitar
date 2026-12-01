@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { detectPitch } from './pitch.js';
+import { useKeepAwake } from './keepAwake.js';
 
 // ─── Microphone pitch input, shared by the Tuner and the note checks ─────
 // Audio is analysed on this device only; nothing is recorded or uploaded.
@@ -12,6 +13,7 @@ export function useMicPitch({ onFrame, interval = 80 } = {}) {
   const alive = useRef(true);
   const frameCb = useRef(onFrame);
   frameCb.current = onFrame;
+  useKeepAwake(listening); // tuning or a note check: hands are on the guitar
 
   const release = () => {
     const r = res.current; res.current = null;

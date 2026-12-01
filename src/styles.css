@@ -153,6 +153,7 @@ p { margin: 8px 0; }
   transition: border-color .12s, background .12s, transform .06s;
 }
 .btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn { scroll-margin-block: 16px; } /* room around a button scrolled into view */
 .btn:active:not(:disabled) { transform: translateY(1px); }
 .btn.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
 .btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
@@ -551,6 +552,8 @@ details > summary { cursor: pointer; padding: 8px 0; font-weight: 650; }
     gap: 2px; font-size: 11px; font-weight: 600; padding: 6px 2px; border-radius: var(--radius-s); cursor: pointer; min-height: 52px;
   }
   .bottom-nav button svg { width: 21px; height: 21px; }
+  /* Keep a button scrolled into view clear of the fixed header and bottom bar. */
+  .btn { scroll-margin-top: calc(56px + 16px + env(safe-area-inset-top)); scroll-margin-bottom: calc(64px + 16px + env(safe-area-inset-bottom)); }
   .bottom-nav button.active { color: var(--accent); }
   .main { padding: 20px 14px 40px; }
   .main h1 { font-size: 22px; }

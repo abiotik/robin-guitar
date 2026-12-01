@@ -12,6 +12,7 @@ export default function Options({ options, picked, onPick, onNext, layout = 'aut
   if (onNext) {
     const go = () => { if (answered) onNext(); };
     map.Enter = go; map[' '] = go; map.ArrowRight = go;
+    if (answered) map.PageDown = go; // foot pedals send PageDown; bound only once answered so it still scrolls
   }
   useHotkeys(map, hotkeys);
   return (
@@ -39,9 +40,17 @@ export default function Options({ options, picked, onPick, onNext, layout = 'aut
 }
 
 // Next button that takes focus once an answer is shown (Enter continues).
+// It also scrolls into view: the explanation above it often pushes it below
+// the bottom bar, and scrolling means taking a hand off the guitar.
 export function NextButton({ onClick, children = 'Next', autoFocus = true }) {
   const ref = useRef(null);
-  useEffect(() => { if (autoFocus) ref.current?.focus({ preventScroll: true }); }, [autoFocus]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!autoFocus || !el) return;
+    el.focus({ preventScroll: true });
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  }, [autoFocus]);
   return (
     <button ref={ref} className="btn primary" onClick={onClick}>
       {children} <span className="kbd-hint" aria-hidden="true">↵</span>

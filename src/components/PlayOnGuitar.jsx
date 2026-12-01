@@ -6,6 +6,7 @@ import { playChord } from '../audio.js';
 import { recordPlaying } from '../storage.js';
 import FretDiagram from './FretDiagram.jsx';
 import ToneCheck from './ToneCheck.jsx';
+import { useKeepAwake } from '../keepAwake.js';
 
 // Triad shapes on the D–G–B strings (offsets from the root on the D string).
 const TRIADS = {
@@ -29,6 +30,7 @@ export default function PlayOnGuitar({ root, sym, onPlayed }) {
   const solfege = useContext(SolfegeContext);
   const [played, setPlayed] = useState(null); // null | 'self' | 'mic'
   const [checking, setChecking] = useState(false);
+  useKeepAwake(true); // the player reads this grip with both hands on the guitar
   useEffect(() => { setPlayed(null); setChecking(false); }, [root, sym]);
 
   const grip = gripForChord(root, sym);

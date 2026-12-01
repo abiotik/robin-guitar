@@ -66,9 +66,9 @@ export default function SettingsDialog({ open, onClose }) {
           <summary>Keyboard shortcuts</summary>
           <dl>
             <dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Choose an answer</dd>
-            <dt><kbd>Enter</kbd> / <kbd>Space</kbd></dt><dd>Next question</dd>
+            <dt><kbd>Enter</kbd> / <kbd>Space</kbd> / <kbd>Page Down</kbd></dt><dd>Next question</dd>
             <dt><kbd>R</kbd></dt><dd>Replay the sound</dd>
-            <dt><kbd>Space</kbd></dt><dd>Start / stop the metronome or play-along</dd>
+            <dt><kbd>Space</kbd> / <kbd>Page Down</kbd></dt><dd>Start / stop the metronome or play-along (works with page-turner foot pedals)</dd>
             <dt><kbd>T</kbd></dt><dd>Tap tempo (metronome)</dd>
           </dl>
         </details>

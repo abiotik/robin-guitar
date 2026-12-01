@@ -23,8 +23,10 @@ function createWindow() {
   win.webContents.on('will-navigate', (e, url) => {
     if (!url.startsWith('file://')) { e.preventDefault(); if (/^https?:\/\//.test(url)) shell.openExternal(url); }
   });
-  // Only the microphone (tuner and note checks) may be requested.
+  // Only the microphone (tuner and note checks) and keeping the screen on
+  // during practice (src/keepAwake.js) may be requested.
   win.webContents.session.setPermissionRequestHandler((_wc, permission, cb, details) => {
+    if (permission === 'screen-wake-lock') { cb(true); return; }
     cb(permission === 'media' && (details.mediaTypes || []).every((t) => t === 'audio'));
   });
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));

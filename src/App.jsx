@@ -22,7 +22,8 @@ import SettingsDialog from './components/SettingsDialog.jsx';
 import Logo from './components/Logo.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { SettingsContext, useSettingsState } from './settings.js';
-import { useHashRoute } from './hooks.js';
+import { useHashRoute, useTransportRunning } from './hooks.js';
+import { useKeepAwake } from './keepAwake.js';
 
 // Kept for existing components: true when solfège note names are on.
 export const SolfegeContext = createContext(false);
@@ -63,6 +64,8 @@ export default function App() {
   const mainRef = useRef(null);
   const moreBtnRef = useRef(null);
   const sheetRef = useRef(null);
+  // Metronome, play-along and backing tracks: hands are on the guitar.
+  useKeepAwake(useTransportRunning());
 
   // More sheet behaves like a dialog: focus moves in, Escape closes it and
   // returns focus to the More button.
