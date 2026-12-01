@@ -36,36 +36,72 @@ page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error' && !/AudioContext/.test(m.text())) errors.push(m.text()); });
 page.setDefaultTimeout(8000);
 
-await step('Theory placement: resume, recommend, retry a missed drill and retain progress on reassessment', async () => {
+await step('Theory course: placement, generated daily drill with retry, Journey link and the Today switch', async () => {
   await page.goto(BASE);
   const button = name => page.getByRole('button', { name, exact: true });
+  const plan = () => page.evaluate(() => JSON.parse(localStorage.getItem('gl-theory-course-v1')));
   await button('I’m not sure yet').click();
   await page.reload();
   await page.getByRole('heading', { name: /What does the ♭/ }).waitFor();
   await button('I’m not sure yet').click();
   await page.getByRole('heading', { name: 'Notes and pitch' }).waitFor();
+  await page.getByText('Half and whole steps by ear').first().waitFor();
   await button('Choose this course').click();
+  await page.getByText('Why notes and pitch matters').waitFor();
+  assert.ok(await page.locator('details.course-intro').evaluate(d => d.open), 'intro is open before the first lesson');
   await button('Start daily lesson').click();
+  await page.getByRole('heading', { name: 'The seven note letters' }).waitFor();
   await button('Try the daily drill').click();
-  await button('H').click();
+  let p = await plan();
+  assert.equal(p.queue.length, 4, 'four new questions and no review yet');
+  assert.ok(p.queue.every(q => q.lesson === 'letters'));
+  // miss the first question on purpose: it returns as a similar question
+  await button(p.queue[0].choices[(p.queue[0].answer + 1) % 3]).click();
   await page.getByText('Let’s work it out').waitFor();
   await button('Practise it again').click();
-  await button('D').click();
-  await button('Next question').click();
+  p = await plan();
+  assert.equal(p.queue.length, 4);
+  assert.ok(p.queue.at(-1).retry && p.queue.at(-1).lesson === 'letters');
   await page.reload();
-  await button('A').click();
-  await button('Finish daily drill').click();
-  await page.getByRole('heading', { name: 'What sharps and flats change' }).waitFor();
+  for (let i = 0; i < 10; i++) {
+    p = await plan();
+    if (!p.queue.length) break;
+    if (p.queue[0].retry) await page.getByText(/A similar question/).waitFor();
+    await button(p.queue[0].choices[p.queue[0].answer]).click();
+    await page.getByText('Correct', { exact: true }).waitFor();
+    await page.getByRole('button', { name: /Next question|Finish daily drill/ }).click();
+  }
+  await page.getByRole('heading', { name: 'Half steps and whole steps' }).waitFor();
+  p = await plan();
+  assert.deepEqual(p.finished, ['letters']);
+  // the course links to the matching Journey level
+  await button('Practise Half and whole steps by ear in the Journey').click();
+  await page.getByText('From your theory course').waitFor();
+  await page.getByRole('heading', { name: 'Major 2nd', level: 2 }).waitFor();
+  await page.goto(`${BASE}#/today`);
   await button('Retake placement').click();
   const { COURSES } = await import('../src/theoryCourses.js');
   for (const q of COURSES.flatMap(c => c.placement || [])) await button(q.choices[q.answer]).click();
   await page.getByRole('heading', { name: 'Jazz harmony in context' }).waitFor();
   await button('Choose this course').click();
   await page.getByRole('heading', { name: 'Hear a chord resolve' }).waitFor();
+  const placed = await page.evaluate(() => JSON.parse(localStorage.getItem('gl-journey-v1')).placed);
+  assert.deepEqual(placed, { ear: 'ear-M2', scales: 'sc-major', chords: 'nine' });
   await page.getByText('Explore all theory courses').click();
   await button('Open Notes and pitch').click();
-  await page.getByRole('heading', { name: 'What sharps and flats change' }).waitFor();
-  await button('Open jazz practice tools').click();
+  await page.getByRole('heading', { name: 'Half steps and whole steps' }).waitFor();
+  await button('Repeat The seven note letters').waitFor();
+  // Journey's chord path now starts at the placed level
+  await page.goto(`${BASE}#/journey`);
+  await page.getByRole('button', { name: 'Chords', exact: true }).click();
+  await page.getByRole('heading', { name: '9th chords', level: 2 }).waitFor();
+  // the Today switch is always visible
+  await page.goto(`${BASE}#/today`);
+  await button('Chord practice').click();
+  await page.getByRole('heading', { name: 'Your practice', level: 1 }).waitFor();
+  await button('Theory course').click();
+  await page.getByRole('heading', { name: 'Notes and pitch', level: 1 }).waitFor();
+  await button('Chord practice').click();
 });
 
 await step('Today: full session with keyboard', async () => {
@@ -184,6 +220,44 @@ await step('Play-along: tempo is exact on the first play after a tempo change', 
   await page.locator('.transport').getByRole('button', { name: /Stop/ }).click();
   assert.ok(Math.abs(gap - 800) < 100, `bar length ${Math.round(gap)} ms, expected ≈800 ms`);
   await page.getByRole('button', { name: 'Count-in' }).click();
+});
+
+await step('Fretboard: string-by-string plan, landmarks and hints', async () => {
+  await page.goto(`${BASE}#/fretboard`);
+  await page.getByRole('heading', { name: 'Learn the neck string by string' }).waitFor();
+  await page.getByText('Step 1 of 8').waitFor();
+  await page.getByText(/All steps/).click();
+  assert.equal(await page.getByRole('button', { name: '1. Low E string: the dots' }).getAttribute('aria-pressed'), 'true', 'new learners start on the low E dots');
+  await page.getByText(/Landmarks on the low E string:.*3 G · 5 A · 7 B · 9 C♯ \/ D♭ · 12 E/).waitFor();
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await page.getByText('Step 2 of 8').waitFor();
+  await page.getByText(/Landmarks on the A string:.*3 C · 5 D · 7 E · 9 F♯ \/ G♭ · 12 A/).waitFor();
+  const prompt = await page.locator('.quiz-prompt').innerText();
+  assert.match(prompt, /string 5 · A, fret (0|3|5|7|9|12)\?/, 'dot-fret questions only');
+  await page.locator('.option').first().click();
+  await page.locator('.explain').getByText(/open string|dot landmark/).waitFor();
+  await page.reload();
+  await page.getByText('Step 2 of 8').waitFor();
+  await page.getByText('How to remember the neck').click();
+  await page.getByText(/E-shape barre/).waitFor();
+  await page.getByText(/All steps/).click();
+  await page.getByRole('button', { name: '8. All strings' }).click();
+  await page.getByText('Step 8 of 8').waitFor();
+});
+
+await step('Fretboard: answering, then Next step shows a fresh question for the new step', async () => {
+  await page.goto(`${BASE}#/fretboard`);
+  await page.evaluate(() => localStorage.removeItem('gl-fret-plan'));
+  await page.reload();
+  await page.getByText('Step 1 of 8').waitFor();
+  assert.match(await page.locator('.quiz-prompt').innerText(), /string 6 · low E/, 'step 1 asks about the low E string');
+  await page.locator('.option').first().click();
+  await page.locator('.explain').waitFor();
+  await page.getByText(/All steps/).click();
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await page.getByText('Step 2 of 8').waitFor();
+  assert.match(await page.locator('.quiz-prompt').innerText(), /string 5 · A, fret (0|3|5|7|9|12)\?/, 'the answered low-E question is replaced by an A-string dot question');
+  assert.equal(await page.locator('.explain').count(), 0, 'the previous answer and its explanation are cleared');
 });
 
 await step('Fretboard: find-the-note mode accepts a click', async () => {

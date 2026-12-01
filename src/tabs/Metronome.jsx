@@ -114,7 +114,7 @@ export default function MetronomeTab() {
         </div>
       </section>
 
-      <section className="card">
+      <section className="plain-section">
         <h3 className="h-inline">Practice tip: scales in time</h3>
         <p className="muted">A one-octave scale up and down returns to beat 1 only if the note count fits the bar. Repeat the top note so the round trip has 16 notes: in eighth notes that is exactly 2 bars, in quarter notes exactly 4. When that feels automatic, drop the repeated note and feel the pattern shift across the beat.</p>
       </section>

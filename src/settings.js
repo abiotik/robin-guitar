@@ -37,7 +37,7 @@ export function useSettingsState() {
     const apply = () => {
       const light = settings.theme === 'light' || (settings.theme === 'system' && media?.matches);
       document.documentElement.dataset.theme = light ? 'light' : 'dark';
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f6f4fb' : '#131019');
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f7f4eb' : '#14241e');
     };
     apply();
     media?.addEventListener?.('change', apply);

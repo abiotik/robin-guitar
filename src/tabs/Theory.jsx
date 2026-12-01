@@ -179,8 +179,8 @@ function LessonTwoFiveOne() {
       <div className="row" style={{ gap: 18, margin: '12px 0' }}>
         {[['2', 'm7', 'iim7'], ['5', '7', 'V7'], ['1', 'maj7', 'Imaj7']].map(([deg, sym, rn]) => (
           <div key={rn} style={{ textAlign: 'center' }}>
-            <div className="chip violet" style={{ marginBottom: 6 }}>{rn}</div>
-            <div style={{ fontSize: 18, fontWeight: 700 }}>{dchord(noteForDegree('C', deg), sym, solfege)}</div>
+            <div className="chip accent" style={{ marginBottom: 6 }}>{rn}</div>
+            <div style={{ fontSize: 17, fontWeight: 700 }}>{dchord(noteForDegree('C', deg), sym, solfege)}</div>
             <div className="muted" style={{ fontSize: 12 }}>{chordNotes(noteForDegree('C', deg), sym).map((n) => dn(n, solfege)).join(' ')}</div>
           </div>
         ))}
@@ -231,7 +231,7 @@ export default function TheoryTab() {
       <div className="lesson-layout">
         <div className="lesson-list">
           {LESSONS.map((l, i) => (
-            <button key={i} className={i === idx ? 'active' : ''} onClick={() => setIdx(i)}>{l.title}</button>
+            <button key={i} className={i === idx ? 'active' : ''} aria-current={i === idx ? 'true' : undefined} onClick={() => setIdx(i)}>{l.title}</button>
           ))}
         </div>
         <div className="lesson-body"><Lesson /></div>

@@ -58,11 +58,45 @@ export function makeRootDeck() {
   };
 }
 
+// Theory-course placement can unlock a path up to a given level, so a
+// learner who already knows triads does not have to start at major chords.
+export function placedIndex(j, path) {
+  const ids = Object.values(j.placed || {});
+  return path.reduce((best, item, i) => (ids.includes(item.id) ? i : best), -1);
+}
+
 export function pathUnlocked(j, path, idx) {
-  if (idx === 0) return true;
+  if (idx === 0 || idx <= placedIndex(j, path)) return true;
   const self = levelState(j, path[idx].id);
   if (self.done) return true;
   return levelState(j, path[idx - 1].id).done;
+}
+
+// The step to suggest next: the first unfinished, unlocked item from the
+// placement point onwards, otherwise the first unfinished unlocked item.
+export function nextPathStep(j, path, ok = () => true) {
+  const from = Math.max(0, placedIndex(j, path));
+  const open = (item, i) => ok(item) && !levelState(j, item.id).done && pathUnlocked(j, path, i);
+  return path.find((item, i) => i >= from && open(item, i)) || path.find(open);
+}
+
+export const JOURNEY_PATHS = { chords: () => CHORD_PATH, scales: () => SCALE_PATH, ear: () => EAR_PATH };
+// Unlock Journey levels that a theory placement or finished course covers.
+export function placeInJourney(targets) {
+  const j = loadJourney();
+  const placed = { ...j.placed };
+  for (const { track, level } of targets) {
+    const path = JOURNEY_PATHS[track]?.();
+    const idx = path ? path.findIndex((p) => p.id === level) : -1;
+    if (idx > path?.findIndex((p) => p.id === placed[track])) placed[track] = level;
+  }
+  j.placed = placed;
+  save(j);
+}
+export function journeyUnlocked({ track, level }, j = loadJourney()) {
+  const path = JOURNEY_PATHS[track]?.();
+  const idx = path ? path.findIndex((p) => p.id === level) : -1;
+  return idx >= 0 && pathUnlocked(j, path, idx);
 }
 
 export function recordCheckpoint(id, correct, total) {
@@ -81,7 +115,7 @@ export function recordCheckpoint(id, correct, total) {
 
 // ─── state ──────────────────────────────────────────────────────────────
 const KEY = 'gl-journey-v1';
-const blank = () => ({ levels: {}, run: 0, bestRun: 0, speed: {}, ach: {} });
+const blank = () => ({ levels: {}, run: 0, bestRun: 0, speed: {}, ach: {}, placed: {} });
 
 export function loadJourney() {
   try {

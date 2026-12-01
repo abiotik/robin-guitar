@@ -62,7 +62,7 @@ export default function SettingsDialog({ open, onClose }) {
           </label>
         </div>
 
-        <details className="shortcuts" open>
+        <details className="shortcuts">
           <summary>Keyboard shortcuts</summary>
           <dl>
             <dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Choose an answer</dd>

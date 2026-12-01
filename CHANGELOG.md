@@ -1,5 +1,30 @@
 # Changelog
 
+## 4.2.0
+
+### Theory course
+- Five courses now have four lessons each (20 lessons). New lessons: half and whole steps, enharmonic names, building a major scale, thirds/fourths/fifths, diminished and augmented triads, chords in a major key, minor seventh and half-diminished chords, Roman numerals, guide tones, and 11ths and 13ths.
+- Daily drills are generated from the theory engine: four new questions on today's lesson plus a review of finished lessons. Questions change every day. A missed question returns as a similar question with different notes.
+- Every generated question is checked in the tests against an independent pitch-class calculation (8,000 questions per run). This found and fixed a choice pair that sounded the same (C♯ and D♭ offered together).
+- Each course opens with a short "why this matters" introduction. The chords course explains how chord names work.
+- Progress from 4.1 (two lessons per course) carries over, including backups.
+
+### Placement and Journey
+- The placement result opens the matching Journey levels (for example, placing into Sevenths opens Major 7th chords), and the Journey suggests that level next.
+- Finishing a course opens its Journey level. Each course has a "Practise in the Journey" link.
+
+### Today
+- A Theory course / Chord practice switch is always visible at the top of Today. The chord session is no longer hidden behind a link.
+
+### Fretboard notes
+- A string-by-string learning plan: the dotted frets on the low E and A strings first, then every fret, then one string at a time.
+- New "Open + dot frets" range, a landmark diagram for the selected string, and memory tips (fret 12, E–F and B–C, octave shape, building barre chords on the roots).
+- Wrong answers explain how to count from the nearest dot.
+
+### Docs and CI
+- Shorter README that explains why the basics matter in any genre, what daily practice improves, how chords are named, and how to learn the fretboard.
+- CI runs lint, unit, browser, mobile and desktop audio tests.
+
 ## 4.1.1
 
 ### New (from the review session)

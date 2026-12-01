@@ -16,12 +16,53 @@ const PC_OPTIONS = [
   { pc: 4, sharp: 'E' }, { pc: 5, sharp: 'F' }, { pc: 6, sharp: 'F#', flat: 'Gb' }, { pc: 7, sharp: 'G' },
   { pc: 8, sharp: 'G#', flat: 'Ab' }, { pc: 9, sharp: 'A' }, { pc: 10, sharp: 'A#', flat: 'Bb' }, { pc: 11, sharp: 'B' },
 ];
-const RANGES = [[0, 5, 'Frets 0–5'], [0, 12, 'Frets 0–12'], [5, 12, 'Frets 5–12'], [0, 15, 'Frets 0–15']];
+const span = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+// The open string and the dotted frets are landmarks: learn them first, then
+// count from the nearest one.
+const LANDMARKS = [0, 3, 5, 7, 9, 12];
+const RANGES = [
+  { label: 'Open + dot frets (3 5 7 9 12)', frets: LANDMARKS },
+  { label: 'Frets 0–5', frets: span(0, 5) },
+  { label: 'Frets 0–12', frets: span(0, 12) },
+  { label: 'Frets 5–12', frets: span(5, 12) },
+  { label: 'Frets 0–15', frets: span(0, 15) },
+];
+const DOTS = 0, FRETS_0_12 = 2;
+// A learning order: landmarks on the two root strings, then every fret on
+// them, then one string at a time.
+const STEPS = [
+  { strings: [0], range: DOTS, title: 'Low E string: the dots', tip: 'Learn the open string and the five dotted frets. These are your landmarks.' },
+  { strings: [1], range: DOTS, title: 'A string: the dots', tip: 'Same idea on the A string. Low E and A hold the roots of most movable chord shapes.' },
+  { strings: [0, 1], range: FRETS_0_12, title: 'Low E and A: every fret', tip: 'Fill the gaps by counting one or two frets from the nearest dot.' },
+  { strings: [2], range: FRETS_0_12, title: 'D string', tip: 'Start with its dots, then count from them.' },
+  { strings: [3], range: FRETS_0_12, title: 'G string', tip: 'Start with its dots, then count from them.' },
+  { strings: [4], range: FRETS_0_12, title: 'B string', tip: 'Start with its dots, then count from them.' },
+  { strings: [5], range: FRETS_0_12, title: 'High E string', tip: 'Same note names as the low E string, so you already know it.' },
+  { strings: [0, 1, 2, 3, 4, 5], range: FRETS_0_12, title: 'All strings', tip: 'Mix everything. Aim for an answer within two seconds.' },
+];
+const PLAN_KEY = 'gl-fret-plan';
+function loadPlan() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PLAN_KEY));
+    if (p && Array.isArray(p.strings) && p.strings.length && p.strings.every((x) => Number.isInteger(x) && x >= 0 && x < 6) && RANGES[p.range]) return p;
+  } catch { /* first visit */ }
+  return { strings: STEPS[0].strings, range: STEPS[0].range };
+}
 
-function pickPosition(strings, lo, hi) {
+function pickPosition(strings, frets) {
   const s = rnd(strings);
-  const fret = lo + Math.floor(Math.random() * (hi - lo + 1));
+  const fret = rnd(frets);
   return { s, fret, midi: TUNING[s] + fret };
+}
+
+// Hint for any fret: name the nearest landmark and count from it.
+function landmarkHint(s, fret, name) {
+  const marks = [...LANDMARKS, 15];
+  const near = marks.reduce((best, m) => (Math.abs(m - fret) < Math.abs(best - fret) ? m : best), 0);
+  const noteAt = (f) => name(PC_OPTIONS[(TUNING[s] + f) % 12]);
+  if (near === fret) return <>Fret {fret} {fret === 0 ? 'is the open string' : 'is a dot landmark'}: <b>{noteAt(fret)}</b>.</>;
+  const n = Math.abs(fret - near);
+  return <>Count from the {near === 0 ? 'open string' : `dot at fret ${near}`} ({noteAt(near)}): {n} fret{n === 1 ? '' : 's'} {fret > near ? 'up' : 'down'} is <b>{noteAt(fret)}</b>.</>;
 }
 
 // On phones the neck keeps a readable, tappable size and scrolls sideways,
@@ -37,16 +78,20 @@ function ScrollNeck({ focusFret, maxFret, children }) {
   return <div className="neck-scroll" ref={ref}>{children}</div>;
 }
 
-export default function FretboardTab() {
+export default function FretboardTab({ onNavigate }) {
   const solfege = useContext(SolfegeContext);
   const [mode, setMode] = useState('name');
-  const [strings, setStrings] = useState([0, 1, 2, 3, 4, 5]);
-  const [range, setRange] = useState(1);
-  const [lo, hi] = RANGES[range];
+  const [plan, setPlan] = useState(loadPlan);
+  const { strings, range } = plan;
+  const frets = RANGES[range].frets;
+  const lo = Math.min(...frets), hi = Math.max(...frets);
+  const changePlan = (patch) => setPlan((p) => { const next = { ...p, ...patch }; try { localStorage.setItem(PLAN_KEY, JSON.stringify(next)); } catch { /* storage full */ } return next; });
+  const setRange = (r) => changePlan({ range: r });
   const optLabel = (o) => (o.flat ? `${dn(o.sharp, solfege)} / ${dn(o.flat, solfege)}` : dn(o.sharp, solfege));
+  const stepIdx = STEPS.findIndex((st) => st.range === range && st.strings.join() === strings.join());
 
   const gen = () => {
-    const { s, fret, midi } = pickPosition(strings, lo, hi);
+    const { s, fret, midi } = pickPosition(strings, frets);
     const pc = midi % 12;
     const target = PC_OPTIONS[pc];
     return {
@@ -54,18 +99,19 @@ export default function FretboardTab() {
       options: PC_OPTIONS.map((o) => ({ key: String(o.pc), label: optLabel(o) })),
       correct: String(pc),
       midi, s, fret,
-      explain: <><b>{optLabel(target)}</b>. The open string is {dn(['E', 'A', 'D', 'G', 'B', 'E'][s], solfege)}; count {fret} fret{fret === 1 ? '' : 's'} up.{fret >= 12 && <> Fret 12 repeats the open note one octave higher.</>}</>,
+      explain: <><b>{optLabel(target)}</b>. {landmarkHint(s, fret, optLabel)}{fret >= 12 && <> Fret 12 repeats the open note one octave higher.</>}</>,
       play: () => playMelodic([midi], 0.4, 0.9),
     };
   };
-  const quiz = useQuiz('fretboard', gen, [solfege, strings.join(), range]);
+  const quiz = useQuiz('fretboard', gen, [solfege, strings.join(), range], { resetAnswered: true });
 
-  const toggleString = (s) => setStrings((cur) => (cur.includes(s) ? (cur.length > 1 ? cur.filter((x) => x !== s) : cur) : [...cur, s].sort()));
+  const toggleString = (s) => changePlan({ strings: strings.includes(s) ? (strings.length > 1 ? strings.filter((x) => x !== s) : strings) : [...strings, s].sort() });
 
   return (
     <div>
       <h1>Fretboard notes</h1>
-      <p className="sub">Learn every note on the neck. Name the marked note, or find a named note yourself.</p>
+      <p className="sub">Learn the neck one string at a time. Start with the dotted frets, then count from them to every other fret.</p>
+      <LearningPlan stepIdx={stepIdx} strings={strings} optLabel={optLabel} onStep={(st) => changePlan({ strings: st.strings, range: st.range })} onNavigate={onNavigate} />
       <div className="toolbar">
         <div className="seg" aria-label="Mode">
           <button className={mode === 'name' ? 'active' : ''} onClick={() => setMode('name')}>Name the note</button>
@@ -79,7 +125,7 @@ export default function FretboardTab() {
           ))}
         </div>
         <select value={range} onChange={(e) => setRange(Number(e.target.value))} aria-label="Fret range">
-          {RANGES.map((r, i) => <option key={r[2]} value={i}>{r[2]}</option>)}
+          {RANGES.map((r, i) => <option key={r.label} value={i}>{r.label}</option>)}
         </select>
       </div>
 
@@ -91,7 +137,7 @@ export default function FretboardTab() {
           </ScrollNeck>
         </QuizCard>
       ) : (
-        <FindTheNote key={`${strings.join()}-${range}`} strings={strings} lo={lo} hi={hi} solfege={solfege} optLabel={optLabel} />
+        <FindTheNote key={`${strings.join()}-${range}`} strings={strings} frets={frets} lo={lo} hi={hi} solfege={solfege} optLabel={optLabel} />
       )}
 
       {mode === 'name' && (
@@ -103,15 +149,62 @@ export default function FretboardTab() {
   );
 }
 
+// The plan card: where you are in the string-by-string order, your
+// landmarks on that string, and ways to remember the neck.
+function LearningPlan({ stepIdx, strings, optLabel, onStep, onNavigate }) {
+  const one = strings.length === 1 ? strings[0] : null;
+  return (
+    <section className="card fret-plan">
+      <h2>Learn the neck string by string</h2>
+      <div className="row fret-step-row">
+        <span className="chip accent">{stepIdx >= 0 ? `Step ${stepIdx + 1} of ${STEPS.length}` : 'Custom practice'}</span>
+        <b>{stepIdx >= 0 ? STEPS[stepIdx].title : 'Your own strings and frets'}</b>
+        {stepIdx > 0 && <button className="btn small" onClick={() => onStep(STEPS[stepIdx - 1])}>Previous step</button>}
+        {stepIdx < STEPS.length - 1 && <button className="btn small primary" onClick={() => onStep(STEPS[stepIdx + 1] || STEPS[0])}>{stepIdx < 0 ? 'Back to the plan' : 'Next step'}</button>}
+      </div>
+      {stepIdx >= 0 && <p className="muted">{STEPS[stepIdx].tip}</p>}
+      {one !== null && <p className="small-text"><b>Landmarks on the {STRING_NAMES[one].split(' · ')[1]} string:</b> {LANDMARKS.map((f) => `${f === 0 ? 'open' : f} ${optLabel(PC_OPTIONS[(TUNING[one] + f) % 12])}`).join(' · ')}</p>}
+      <details className="fret-tips">
+        <summary>All steps{one !== null ? ' and the landmark diagram' : ''}</summary>
+        <ol className="fret-steps">
+          {STEPS.map((st, i) => (
+            <li key={st.title}>
+              <button className={'btn small' + (i === stepIdx ? ' primary' : '')} aria-pressed={i === stepIdx} onClick={() => onStep(st)}>{i + 1}. {st.title}</button>
+            </li>
+          ))}
+        </ol>
+        {one !== null && (
+          <ScrollNeck focusFret={6} maxFret={12}>
+            <FretDiagram dots={LANDMARKS.map((f) => ({ string: one, fret: f, isRoot: true, label: optLabel(PC_OPTIONS[(TUNING[one] + f) % 12]).split(' / ')[0] }))} from={0} to={12} fretWidth={48}
+              label={`Landmark notes on string ${STRING_NAMES[one]}`} />
+          </ScrollNeck>
+        )}
+      </details>
+      <details className="fret-tips">
+        <summary>How to remember the neck</summary>
+        <ul>
+          <li><b>Dots first.</b> Learn the open string and frets 3, 5, 7, 9 and 12 on the low E and A strings. Every other fret is only one or two frets from one of them.</li>
+          <li><b>Fret 12 is the open string again</b>, one octave higher. Everything above fret 12 repeats the pattern.</li>
+          <li><b>E–F and B–C are one fret apart.</b> Every other pair of neighbouring letters has a sharp or flat between them.</li>
+          <li><b>Both E strings match.</b> Once you know the low E string, you know the high E string.</li>
+          <li><b>Fret 5 gives the next open string</b>: low E fret 5 is A, A fret 5 is D, D fret 5 is G, B fret 5 is E. The G string is the exception: its fret 4 is B.</li>
+          <li><b>Octave shape.</b> From a note on the low E or A string, the same note sits two strings higher and two frets higher. Use it to check yourself.</li>
+          <li><b>Then build chords on those roots.</b> Find G at fret 3 of the low E string and play an E-shape barre there: G major. Find C at fret 3 of the A string and play an A-shape barre: C major. Change the shape for minor or seventh chords and you can play any chord anywhere.{onNavigate && <> <button className="btn ghost small" onClick={() => onNavigate('boxes')}>See movable chord shapes</button></>}</li>
+        </ul>
+      </details>
+    </section>
+  );
+}
+
 // Reverse drill: a note name is given; tap where it lives on one string.
-function FindTheNote({ strings, lo, hi, solfege, optLabel }) {
+function FindTheNote({ strings, frets: allowed, lo, hi, solfege, optLabel }) {
   const make = () => {
-    const s = rnd(strings);
-    const pc = Math.floor(Math.random() * 12);
-    const frets = [];
-    for (let f = lo; f <= hi; f++) if ((TUNING[s] + f) % 12 === pc) frets.push(f);
-    if (!frets.length) return make();
-    return { s, pc, frets };
+    for (;;) {
+      const s = rnd(strings);
+      const pc = Math.floor(Math.random() * 12);
+      const frets = allowed.filter((f) => (TUNING[s] + f) % 12 === pc);
+      if (frets.length) return { s, pc, frets };
+    }
   };
   const [q, setQ] = useState(make);
   const [picked, setPicked] = useState(null); // {fret, s}
@@ -144,13 +237,13 @@ function FindTheNote({ strings, lo, hi, solfege, optLabel }) {
       </div>
       {picked && (
         <div className={`explain ${correct ? 'good' : 'bad'}`} role="status">
-          <b>{correct ? 'Correct.' : 'Not quite.'}</b> {optLabel(PC_OPTIONS[q.pc])} on string {STRING_NAMES[q.s]} is at fret {q.frets.join(' and ')}.
+          <b>{correct ? 'Correct.' : 'Not quite.'}</b> {optLabel(PC_OPTIONS[q.pc])} on string {STRING_NAMES[q.s]} is at fret {q.frets.join(' and ')}. {landmarkHint(q.s, q.frets[0], optLabel)}
         </div>
       )}
       <div className="quiz-foot">
         {picked && <NextButton onClick={next}>Next</NextButton>}
         <div className="statline">
-          <span className="chip violet">streak {stats.streak}</span>
+          <span className="chip accent">streak {stats.streak}</span>
           <span className="chip amber">best {stats.best}</span>
           {stats.total > 0 && <span className="chip">{Math.round((100 * stats.correct) / stats.total)}% · {stats.total} answered</span>}
         </div>

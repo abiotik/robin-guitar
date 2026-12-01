@@ -96,13 +96,13 @@ function ScaleBoxes({ solfege }) {
 
       <div className="row" style={{ marginTop: 12, gap: 6 }}>
         {scale.d.map((spec) => (
-          <span key={spec} className={`chip ${spec === '1' ? 'violet' : ''}`}>
+          <span key={spec} className={`chip ${spec === '1' ? 'accent' : ''}`}>
             {ddeg(spec)} · {dn(noteForDegree(root, spec), solfege)}
           </span>
         ))}
       </div>
       {win && (
-        <p className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>
+        <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>
           {boxes[box].name}: frets {win.from}–{win.to}. Dimmed notes belong to the neighbouring positions — connect boxes through them.
         </p>
       )}
@@ -158,7 +158,7 @@ function ChordGrips({ solfege }) {
                 <strong>{fam.family}</strong>
                 <button className="btn small" onClick={() => playChord(grip.midis, 2.4)}><Play /> Play</button>
               </div>
-              <p className="muted" style={{ fontSize: 12.5, margin: '4px 0 8px' }}>{fam.desc}</p>
+              <p className="muted" style={{ fontSize: 12, margin: '4px 0 8px' }}>{fam.desc}</p>
               <FretDiagram
                 dots={dots}
                 from={Math.max(0, lo - 1)}
@@ -172,7 +172,7 @@ function ChordGrips({ solfege }) {
         })}
       </div>
       <p className="muted small-text" style={{ marginTop: 10 }}>
-        Every shape is movable: the violet dot is the root. Slide it to any fret and the grip becomes that chord.
+        Every shape is movable: the filled green dot is the root. Slide it to any fret and the grip becomes that chord.
       </p>
       <div className="card">
         {!checking

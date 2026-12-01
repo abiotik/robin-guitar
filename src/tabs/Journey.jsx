@@ -3,11 +3,11 @@ import { Lock, CheckCircle2, Play, Zap, Trophy, ArrowLeft, Volume2, Flame, Ear, 
 import { SolfegeContext } from '../App.jsx';
 import {
   LEVELS, CHORD_PATH, EAR_PATH, SCALE_PATH, SCALE_LEVELS, PASS_POINTS, CP_QUESTIONS, CP_PASS,
-  loadJourney, levelState, pathUnlocked, recordAnswer, recordCheckpoint, recordSpeed,
+  loadJourney, levelState, pathUnlocked, nextPathStep, recordAnswer, recordCheckpoint, recordSpeed,
   makeQuestion, makeCheckpointQuestion, makeEarQuestion, makeEarCheckpointQuestion,
   makeScaleQuestion, makeScaleCheckpointQuestion, makeRootDeck, checkAchievements,
 } from '../journey.js';
-import { getToday, getStreak, fmt } from '../practice.js';
+import { getStreak } from '../practice.js';
 import { chordMidis, scaleMidis, SCALES } from '../theory.js';
 import PlayOnGuitar from '../components/PlayOnGuitar.jsx';
 import { playChord, playMelodic } from '../audio.js';
@@ -61,6 +61,9 @@ export default function JourneyTab({ onNavigate }) {
     return TRACKS[t] ? t : 'chords';
   });
   const [view, setView] = useState({ mode: 'path' });
+  // A theory course can send the learner to one Journey level.
+  const [focus] = useState(() => localStorage.getItem('gl-journey-focus'));
+  useEffect(() => { localStorage.removeItem('gl-journey-focus'); }, []);
   const [toasts, setToasts] = useState([]);
   const [, force] = useState(0);
   const refresh = () => force((n) => n + 1);
@@ -97,7 +100,7 @@ export default function JourneyTab({ onNavigate }) {
               </button>
             ))}
           </div>
-          <Path cfg={cfg} track={track} onStart={(item, mode) => setView({ mode, item })} />
+          <Path cfg={cfg} track={track} focus={focus} onStart={(item, mode) => setView({ mode, item })} />
         </>
       )}
       {view.mode === 'session' && <MasterySession cfg={cfg} solfege={solfege} lvl={view.item} onExit={exit} onToast={toast} />}
@@ -115,31 +118,35 @@ export default function JourneyTab({ onNavigate }) {
   );
 }
 
+// Streak only: the practice timer already lives in the sidebar / More sheet.
 function Header() {
-  const today = getToday();
   const streak = getStreak();
+  if (streak < 1) return null;
   return (
     <div className="row" style={{ marginBottom: 14, gap: 10 }}>
-      <span className="chip violet"><Flame style={{ width: 13, height: 13, verticalAlign: '-2px' }} /> {streak}-day streak</span>
-      <span className="chip">{today.seconds >= today.goalSec ? 'today\u2019s goal met ✓' : `today ${fmt(today.seconds)} / ${today.goalMin} min`}</span>
+      <span className="chip accent"><Flame aria-hidden="true" style={{ width: 13, height: 13, verticalAlign: '-2px' }} /> {streak}-day streak</span>
     </div>
   );
 }
 
 // ─── path ────────────────────────────────────────────────────────────────
-function Path({ cfg, track, onStart }) {
+function Path({ cfg, track, focus, onStart }) {
   const j = loadJourney();
   const path = cfg.path;
   const doneCount = path.filter((p) => levelState(j, p.id).done).length;
-  const nextStep = path.find((item, i) => !levelState(j, item.id).done && pathUnlocked(j, path, i));
+  const focusIdx = focus ? path.findIndex((p) => p.id === focus) : -1;
+  const focused = focusIdx >= 0 && pathUnlocked(j, path, focusIdx) ? path[focusIdx] : null;
+  const nextStep = focused || nextPathStep(j, path);
   const allLevelsDone = track === 'chords' && LEVELS.every((l) => levelState(j, l.id).done);
 
   return (
     <div>
-      <div className="row" style={{ marginBottom: 12 }}>
-        <span className="chip amber">{doneCount}/{path.length} steps</span>
-      </div>
-      {nextStep && <section className="card next-step"><span className="eyebrow">Your next step</span><h2>{nextStep.name}</h2><p className="muted">{nextStep.blurb}</p><button className="btn primary" onClick={() => onStart(nextStep, nextStep.kind === 'checkpoint' ? 'checkpoint' : 'session')}><Play /> Continue learning</button></section>}
+      {doneCount > 0 && (
+        <div className="row" style={{ marginBottom: 12 }}>
+          <span className="chip amber">{doneCount}/{path.length} steps</span>
+        </div>
+      )}
+      {nextStep && <section className="card next-step">{focused && <span className="eyebrow">From your theory course</span>}<h2>{nextStep.name}</h2><p className="muted">{nextStep.blurb}</p><button className="btn primary" onClick={() => onStart(nextStep, nextStep.kind === 'checkpoint' ? 'checkpoint' : 'session')}><Play /> Continue learning</button></section>}
       <details className="path-details" open={!nextStep}>
       <summary>{nextStep ? 'Explore the full learning path' : 'The full learning path'}</summary>
       <div className="path">
@@ -260,7 +267,7 @@ function MasterySession({ cfg, solfege, lvl, onExit, onToast }) {
     <div>
       <div className="row" style={{ marginBottom: 12 }}>
         <button className="btn small" onClick={onExit}><ArrowLeft /> Path</button>
-        <b style={{ fontSize: 16 }}>{lvl.name}</b>
+        <b style={{ fontSize: 15 }}>{lvl.name}</b>
         {done && <span className="chip">completed — reviewing</span>}
       </div>
       {!done && (
@@ -344,7 +351,7 @@ function CheckpointRun({ cfg, solfege, cp, onExit, onToast }) {
       <div>
         <div className="row" style={{ marginBottom: 12 }}>
           <button className="btn small" onClick={onExit}><ArrowLeft /> Path</button>
-          <b style={{ fontSize: 16 }}>🚩 {cp.name}</b>
+          <b style={{ fontSize: 15 }}>🚩 {cp.name}</b>
         </div>
         <div className="card" style={{ textAlign: 'center' }}>
           <h2>{result.passed ? 'Checkpoint passed! 🏁' : 'Not this time'}</h2>
@@ -367,8 +374,8 @@ function CheckpointRun({ cfg, solfege, cp, onExit, onToast }) {
     <div>
       <div className="row" style={{ marginBottom: 12 }}>
         <button className="btn small" onClick={onExit}><ArrowLeft /> Path</button>
-        <b style={{ fontSize: 16 }}>🚩 {cp.name}</b>
-        <span className="chip violet">Q {qNum}/{CP_QUESTIONS}</span>
+        <b style={{ fontSize: 15 }}>🚩 {cp.name}</b>
+        <span className="chip accent">Q {qNum}/{CP_QUESTIONS}</span>
         <span className="chip amber">{correct} correct</span>
       </div>
       <div className="card">
@@ -437,12 +444,12 @@ function Speed({ cfg, solfege, lvl, onExit, onToast }) {
     <div>
       <div className="row" style={{ marginBottom: 12 }}>
         <button className="btn small" onClick={onExit}><ArrowLeft /> Path</button>
-        <b style={{ fontSize: 16 }}><Zap style={{ width: 15, height: 15, verticalAlign: '-2px' }} /> Speed · {lvl.name}</b>
+        <b style={{ fontSize: 15 }}><Zap style={{ width: 15, height: 15, verticalAlign: '-2px' }} /> Speed · {lvl.name}</b>
       </div>
       {!over ? (
         <div className={`card speed-card ${flash}`}>
           <div className="row" style={{ justifyContent: 'space-between' }}>
-            <span className="chip violet" style={{ fontSize: 14 }}>⏱ {left}s</span>
+            <span className="chip accent" style={{ fontSize: 14 }}>⏱ {left}s</span>
             <span className="chip amber" style={{ fontSize: 14 }}>{score} correct</span>
           </div>
           <div className="row" style={{ margin: '14px 0' }}>

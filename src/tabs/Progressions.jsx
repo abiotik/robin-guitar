@@ -157,10 +157,10 @@ export default function ProgressionsTab() {
           <div className="row chart-title">
             <span className="chart-name">{title}</span>
             <span className="chip">{bars.length} bars</span>
-            {chorus > 0 && <span className="chip violet">chorus {chorus + 1}</span>}
+            {chorus > 0 && <span className="chip accent">chorus {chorus + 1}</span>}
             {count && <span className="chip amber count-in" aria-live="assertive">count-in {count}</span>}
           </div>
-          <p className="muted small-text">{song.blurb}{!playing && bars.length > 0 ? ' Click a bar to see what to play over it.' : ''}</p>
+          <p className="muted small-text">{song.blurb}{!playing && bars.length > 0 ? ' Tap or click a bar to see what to play over it.' : ''}</p>
           {chartError && <p className="banner warn" role="alert">This chart has an error: {chartError} Edit the chart to fix it.</p>}
 
           <div className="chart-grid">
@@ -195,7 +195,7 @@ export default function ProgressionsTab() {
             <button className={`btn toggle ${countIn ? 'on' : ''}`} aria-pressed={countIn} onClick={() => setCountIn(!countIn)}>Count-in</button>
             <button className={`btn toggle ${guideOn ? 'on' : ''}`} aria-pressed={guideOn} onClick={() => setGuideOn(!guideOn)}><Compass /> Scale guide</button>
           </div>
-          <p className="muted small-text">Tempo changes apply immediately. Band changes restart the chart. Keys: Space play/stop, ↑ ↓ tempo.</p>
+          <p className="muted small-text">Tempo changes apply immediately. Band changes restart the chart.</p>
         </div>
       )}
 

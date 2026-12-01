@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Flame } from 'lucide-react';
 import { loadStats, DRILL_NAMES } from '../stats.js';
 import { getHistory, getToday, getStreak, setGoalMin, fmt, flushPractice } from '../practice.js';
 import { exportBackup, importBackup, resetProgress, readData, localDay } from '../storage.js';
@@ -45,14 +46,13 @@ function PracticeCard() {
     <div className="card">
       <h3 style={{ marginTop: 0 }}>Daily practice</h3>
       <div className="row" style={{ gap: 14 }}>
-        <span className="chip violet" style={{ fontSize: 13 }}>
-          today {fmt(today.seconds)}
-        </span>
-        <span className={`chip ${today.seconds >= goalSec ? '' : 'amber'}`}
-          style={today.seconds >= goalSec ? { background: 'var(--green-dim)', color: 'var(--green)', borderColor: 'transparent', fontSize: 13 } : { fontSize: 13 }}>
-          {today.seconds >= goalSec ? 'goal met ✓' : `${fmt(Math.max(0, goalSec - today.seconds))} to go`}
-        </span>
-        <span className="chip" style={{ fontSize: 13 }}>🔥 {streak}-day streak</span>
+        {today.seconds > 0 && (
+          <span className={`chip ${today.seconds >= goalSec ? '' : 'accent'}`}
+            style={today.seconds >= goalSec ? { background: 'var(--green-dim)', color: 'var(--green)', borderColor: 'transparent' } : undefined}>
+            {today.seconds >= goalSec ? `today ${fmt(today.seconds)} · goal met ✓` : `today ${fmt(today.seconds)} · ${fmt(goalSec - today.seconds)} to go`}
+          </span>
+        )}
+        {streak > 0 && <span className="chip"><Flame aria-hidden="true" style={{ width: 13, height: 13 }} /> {streak}-day streak</span>}
         <span className="muted" style={{ marginLeft: 'auto', fontSize: 13 }}>
           <label>Goal{' '}
           <input
@@ -66,26 +66,28 @@ function PracticeCard() {
       </div>
 
       <h3>Practice minutes · last 14 days</h3>
-      <div className="day-bars minutes">
-        <div className="goal-line" style={{ bottom: `${(100 * goalSec) / scale}%` }} />
-        {hist.map((d) => (
-          <div key={d.key} className="day-bar" title={`${d.key}: ${fmt(d.seconds)}`}>
-            <div
-              className="fill"
-              style={{
-                height: `${(100 * d.seconds) / scale}%`,
-                background: d.seconds >= goalSec ? 'var(--green)' : undefined,
-              }}
-            />
-          </div>
-        ))}
-      </div>
-      <div className="day-labels">
-        {hist.map((d) => <span key={d.key}>{d.label}</span>)}
-      </div>
+      {hist.some((d) => d.seconds > 0) ? <>
+        <div className="day-bars minutes">
+          <div className="goal-line" style={{ bottom: `${(100 * goalSec) / scale}%` }} />
+          {hist.map((d) => (
+            <div key={d.key} className="day-bar" title={`${d.key}: ${fmt(d.seconds)}`}>
+              <div
+                className="fill"
+                style={{
+                  height: `${(100 * d.seconds) / scale}%`,
+                  background: d.seconds >= goalSec ? 'var(--green)' : undefined,
+                }}
+              />
+            </div>
+          ))}
+        </div>
+        <div className="day-labels">
+          {hist.map((d) => <span key={d.key}>{d.label}</span>)}
+        </div>
+      </> : <p className="muted">No practice time yet. Minutes appear here once you start practising.</p>}
       <p className="muted small-text" style={{ marginBottom: 0 }}>
         Time counts while you use the visible app or play along with audio. Pause or resume the timer whenever you need.
-        The dashed line is your {goalMin}-minute goal.
+        {hist.some((d) => d.seconds > 0) ? ` The dashed line is your ${goalMin}-minute goal.` : ''}
       </p>
     </div>
   );
@@ -122,26 +124,23 @@ export default function ProgressTab() {
       <PlayingCard />
 
       <div className="card">
-        <div className="row" style={{ gap: 14 }}>
-          <span className="chip violet" style={{ fontSize: 13 }}>
-            {totals.total} answered
-          </span>
-          <span className="chip amber" style={{ fontSize: 13 }}>
-            {totals.total ? Math.round((100 * totals.correct) / totals.total) : 0}% overall
-          </span>
-        </div>
-
-        <h3>Answers · last 14 days</h3>
-        <div className="day-bars">
-          {last14.map((d) => (
-            <div key={d.key} className="day-bar" title={`${d.key}: ${d.n}`}>
-              <div className="fill" style={{ height: `${(100 * d.n) / maxDay}%` }} />
-            </div>
-          ))}
-        </div>
-        <div className="day-labels">
-          {last14.map((d) => <span key={d.key}>{d.label}</span>)}
-        </div>
+        <h3 style={{ marginTop: 0 }}>Answers · last 14 days</h3>
+        {totals.total > 0 ? <>
+          <div className="row" style={{ gap: 14 }}>
+            <span className="chip accent">{totals.total} answered</span>
+            <span className="chip amber">{Math.round((100 * totals.correct) / totals.total)}% overall</span>
+          </div>
+          <div className="day-bars">
+            {last14.map((d) => (
+              <div key={d.key} className="day-bar" title={`${d.key}: ${d.n}`}>
+                <div className="fill" style={{ height: `${(100 * d.n) / maxDay}%` }} />
+              </div>
+            ))}
+          </div>
+          <div className="day-labels">
+            {last14.map((d) => <span key={d.key}>{d.label}</span>)}
+          </div>
+        </> : <p className="muted">No answers yet. Daily answer counts appear here after your first quiz.</p>}
       </div>
 
       <div className="card">
@@ -177,7 +176,7 @@ function PlayingCard() {
   const data = readData('gl-playing-v1', {});
   const count = Object.values(data).reduce((n, item) => n + (item.count || 0), 0);
   const verified = Object.values(data).reduce((n, item) => n + (item.verified || 0), 0);
-  return <section className="card"><h3>Playing practice</h3><p><b>{count}</b> chords played · <b>{verified}</b> checked by microphone · <b>{Object.keys(data).length}</b> different chords</p><p className="muted small-text">Quiz scores measure recognition. This records hands-on practice from “Put it on the guitar”.</p></section>;
+  return <section className="plain-section"><h3>Playing practice</h3><p><b>{count}</b> chords played · <b>{verified}</b> checked by microphone · <b>{Object.keys(data).length}</b> different chords</p><p className="muted small-text">Quiz scores measure recognition. This records hands-on practice from “Put it on the guitar”.</p></section>;
 }
 function DataControls() {
   const [scope, setScope] = useState('drills');
@@ -219,7 +218,7 @@ function DataControls() {
   };
   const restore=()=>{try{importBackup(backup);setBackup(null);setMessage('Backup restored.');}catch(error){setMessage(error.message);}};
   const reset=()=>{try{resetProgress(scope);setConfirm(false);setMessage('Selected progress reset.');}catch{setMessage('Could not reset progress. Please try again.');}};
-  return <section className="card"><h3>Backup & reset</h3>
+  return <section className="plain-section"><h3>Backup & reset</h3>
     <p className="muted small-text">Progress is saved on this device only. Export a backup to keep a copy or to move to another device.</p>
     <div className="row"><button className="btn" onClick={download}>Export backup</button><button className="btn" onClick={copy}>Copy backup text</button><button className="btn" onClick={()=>input.current.click()}>Restore from file</button><button className="btn" onClick={()=>setPasteOpen(!pasteOpen)} aria-expanded={pasteOpen}>Restore from text</button><input ref={input} type="file" accept=".json,application/json" onChange={read} hidden /></div>
     {pasteOpen && <div className="paste-box"><textarea value={pasteText} onChange={e=>setPasteText(e.target.value)} placeholder="Paste the backup text here" rows={4} aria-label="Backup text" /><button className="btn" disabled={!pasteText.trim()} onClick={()=>{setMessage('');try{const d=JSON.parse(pasteText);if(d.app!=='Guitar Learner'||d.version!==1)throw new Error('This is not a Guitar Learner backup.');setBackup(pasteText);setPasteOpen(false);setPasteText('');}catch(e){setMessage(e instanceof SyntaxError?'The text is not a valid backup.':e.message);}}}>Check backup</button></div>}

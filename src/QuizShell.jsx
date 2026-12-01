@@ -8,18 +8,22 @@ import { useHotkeys } from './hooks.js';
 //                      explain: node, play?: () => void, autoPlay?: bool }
 // gen is called again when `deps` change (e.g. solfège names toggled) so the
 // visible question never shows stale spellings.
-export function useQuiz(drillId, gen, deps = []) {
+// deps: values the question depends on (note names, scope). When they change
+// the question is replaced in the same render, so the page never shows a
+// question from the old scope. An answered question is kept (its explanation
+// stays readable) unless resetAnswered is set, e.g. when the scope changes.
+export function useQuiz(drillId, gen, deps = [], { resetAnswered = false } = {}) {
   const [q, setQ] = useState(() => gen());
   const [picked, setPicked] = useState(null);
   const [stats, setStats] = useState(() => loadStats()[drillId] || { correct: 0, total: 0, streak: 0, best: 0 });
   const playbackTimer = useRef(null);
-  const first = useRef(true);
+  const depKey = deps.map(String).join('\u0001');
+  const [seenKey, setSeenKey] = useState(depKey);
+  if (depKey !== seenKey) {
+    setSeenKey(depKey);
+    if (picked === null || resetAnswered) { setQ(gen()); setPicked(null); }
+  }
   useEffect(() => () => clearTimeout(playbackTimer.current), []);
-  useEffect(() => {
-    if (first.current) { first.current = false; return; }
-    if (picked === null) setQ(gen());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
   const answered = picked !== null;
 
   const pick = (key) => {
@@ -69,7 +73,7 @@ export function QuizCard({ quiz, layout = 'auto', children }) {
       <div className="quiz-foot">
         {answered && <NextButton onClick={next}>Next <ChevronRight /></NextButton>}
         <div className="statline">
-          <span className="chip violet">streak {stats.streak}</span>
+          <span className="chip accent">streak {stats.streak}</span>
           <span className="chip amber">best {stats.best}</span>
           {acc !== null && <span className="chip">{acc}% · {stats.total} answered</span>}
         </div>

@@ -1,6 +1,6 @@
 import { CHORD_BY_SYM, DRILL_ROOTS } from './theory.js';
 import { COURSE_KEY, validCourse } from './foundations.js';
-import { THEORY_KEY, validTheory } from './theoryCourses.js';
+import { THEORY_KEY, migrateTheory, validTheory } from './theoryCourses.js';
 const CHORD_LEVEL_IDS = new Set(['maj','min','dim','aug','sus','maj7','dom7','m7','half','six','nine','eleven','thirteen']);
 export const DATA_KEYS = ['gl-stats-v1', 'gl-journey-v1', 'gl-practice-v1', 'gl-daily-v1', 'gl-playing-v1'];
 // Your own chord charts: included in backups, never cleared by progress resets.
@@ -52,6 +52,7 @@ export function importBackup(text) {
     }
     if (key === 'gl-journey-v1' && Object.keys(data).length) {
       if (!validObject(data.levels) || !validObject(data.speed) || !validObject(data.ach)) throw new Error('Invalid Journey data.');
+      if (data.placed !== undefined && (!validObject(data.placed) || Object.entries(data.placed).some(([track, id]) => !['chords', 'scales', 'ear'].includes(track) || typeof id !== 'string' || id.length > 40))) throw new Error('Invalid Journey data.');
       for (const state of Object.values(data.levels)) if (!validObject(state) || ['points','correct','total'].some(k => !Number.isFinite(state[k])) || state.points > 10 || state.correct > state.total || typeof state.done !== 'boolean') throw new Error('Invalid mastery scores.');
       if (Object.values(data.ach).some(value => typeof value !== 'string')) throw new Error('Invalid achievements.');
       if (Object.values(data.speed).some(n => !Number.isFinite(n))) throw new Error('Invalid speed scores.');
@@ -78,7 +79,7 @@ export function importBackup(text) {
   }
   const theory = backup.data[THEORY_KEY];
   if (theory !== undefined) {
-    if (!validObject(theory) || (Object.keys(theory).length && !validTheory(theory))) throw new Error('Invalid theory course.');
+    if (!validObject(theory) || (Object.keys(theory).length && !validTheory(migrateTheory(theory)))) throw new Error('Invalid theory course.');
     keys.push(THEORY_KEY);
   }
   const previous = keys.map(key => [key, localStorage.getItem(key)]);

@@ -115,8 +115,13 @@ await step('Today by touch: answer, practise the mistake, check playing with the
   await p.getByRole('button', { name: 'Start daily lesson' }).tap();
   await p.getByRole('button', { name: 'Try the daily drill' }).tap();
   await noOverflow(p, 'theory drill');
+  const tq = await p.evaluate(() => JSON.parse(localStorage.getItem('gl-theory-course-v1')).queue[0]);
+  await p.getByRole('button', { name: tq.choices[tq.answer], exact: true }).tap();
+  await p.getByText('Correct', { exact: true }).waitFor();
+  await noOverflow(p, 'theory drill feedback');
   await p.getByRole('button', { name: 'Course overview' }).tap();
-  await p.getByRole('button', { name: 'Open jazz practice tools' }).tap();
+  await noOverflow(p, 'course home with Journey link');
+  await p.getByRole('button', { name: 'Chord practice', exact: true }).tap();
   await p.getByRole('button', { name: /Start today|Start learning/ }).tap();
   let first = true;
   for (let i = 0; i < 8; i++) {

@@ -243,7 +243,9 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
 }
 
 {
-  const { COURSES, INITIAL, THEORY_KEY, placementResult, validTheory } = await import('../src/theoryCourses.js');
+  const T = await import('../src/theoryCourses.js');
+  const { COURSES, INITIAL, THEORY_KEY, placementResult, validTheory, migrateTheory, loadTheory, makeDrill, generate, makeRng, placementJourney, lessonById } = T;
+  // placement: every stopping point recommends the course whose prerequisite was missed
   const answers = [];
   for (const [i, c] of COURSES.entries()) {
     if (!c.placement) break;
@@ -252,8 +254,100 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
     answers.push(...c.placement.map(q => q.answer));
   }
   assert.equal(placementResult(answers).recommended, COURSES.length - 1);
-  const theory = { ...INITIAL, answers, course: 4, lesson: 1, queue: [1, 0], finished: [8] };
+
+  // every course has at least four lessons with unique ids
+  const ids = COURSES.flatMap(c => c.lessons.map(l => l.id));
+  assert.equal(new Set(ids).size, ids.length, 'lesson ids are unique');
+  for (const c of COURSES) assert.ok(c.lessons.length >= 4, `${c.title} has at least four lessons`);
+
+  // Independent answer check: re-derive each generated answer from pitch
+  // classes, without the generator's own helpers.
+  const LP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const P = n => { n = n.trim(); let p = LP[n[0]]; for (const ch of n.slice(1)) p += ch === '♯' ? 1 : ch === '♭' ? -1 : NaN; return ((p % 12) + 12) % 12; };
+  const NOTE = '([A-G][♯♭]?)';
+  const notesOf = s => s.split(',').map(P);
+  const rel = (root, ns) => ns.map(n => (n - root + 12) % 12);
+  const QUAL = { '': [0, 4, 7], m: [0, 3, 7], dim: [0, 3, 6], aug: [0, 4, 8], maj7: [0, 4, 7, 11], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], 'm7♭5': [0, 3, 6, 10], 9: [0, 4, 7, 10, 2], maj9: [0, 4, 7, 11, 2], m9: [0, 3, 7, 10, 2] };
+  const chord = s => { const m = s.match(/^([A-G][♯♭]?)(.*)$/); return { root: P(m[1]), q: m[2] }; };
+  const MAJ = [0, 2, 4, 5, 7, 9, 11];
+  const ALPHA = 'ABCDEFG';
+  const NUM = { Second: 2, Third: 3, Fourth: 4, Fifth: 5, Sixth: 6, Seventh: 7 };
+  const DIA = ['', 'm', 'm', '', '', 'm', 'dim'], DIA7 = ['maj7', 'm7', 'm7', 'maj7', '7', 'm7', 'm7♭5'], RN = ['Imaj7', 'iim7', 'iiim7', 'IVmaj7', 'V7', 'vim7', 'viim7♭5'];
+  function oracle(q) {
+    const a = q.choices[q.answer], p = q.prompt; let m;
+    if ((m = p.match(/^Continue the pattern: ([A-G]), ([A-G]), …$/))) return a === ALPHA[(ALPHA.indexOf(m[2]) + 1) % 7];
+    if ((m = p.match(/^Start on ([A-G]) and move (forward|back) (\d) letters/))) return a === ALPHA[(ALPHA.indexOf(m[1]) + (m[2] === 'forward' ? +m[3] : 7 - m[3])) % 7];
+    if ((m = p.match(/^On one string, how far is it from ([A-G]) up to the next letter, ([A-G])\?/))) return a.startsWith((P(m[2]) - P(m[1]) + 12) % 12 === 1 ? 'One fret' : 'Two frets');
+    if ((m = p.match(/^On one string, how many frets is it from ([A-G]) up to ([A-G])\?/))) return parseInt(a) === (P(m[2]) - P(m[1]) + 12) % 12;
+    if (p.startsWith('Which neighbouring letters')) return ['E and F', 'B and C'].includes(a);
+    if ((m = p.match(new RegExp(`^Which note is one half step (above|below) ${NOTE}\\?`)))) return P(a) === (P(m[2]) + (m[1] === 'above' ? 1 : 11)) % 12;
+    if ((m = p.match(new RegExp(`^${NOTE} is at fret \\d+ on a string. Which note is one fret higher\\?`)))) return P(a) === (P(m[1]) + 1) % 12;
+    if ((m = p.match(new RegExp(`^Which note sounds the same as ${NOTE}\\?`)))) return P(a) === P(m[1]) && a[0] !== m[1][0];
+    if ((m = p.match(new RegExp(`^What interval number goes up from ${NOTE} to ${NOTE}\\?`)))) return NUM[a] === ((ALPHA.indexOf(m[2][0]) - ALPHA.indexOf(m[1][0]) + 7) % 7) + 1;
+    if ((m = p.match(new RegExp(`^Fill the gap in ${NOTE} major: (.*)$`)))) { const parts = m[2].split(' · '); const d = parts.indexOf('___'); return P(a) === (P(m[1]) + MAJ[d]) % 12 && a[0] === ALPHA[(ALPHA.indexOf(m[1][0]) + d) % 7]; }
+    if ((m = p.match(new RegExp(`^In ${NOTE} major \\(.*\\), which note is degree (\\d)\\?`)))) return P(a) === (P(m[1]) + MAJ[m[2] - 1]) % 12;
+    if ((m = p.match(new RegExp(`^In ${NOTE} major \\(.*\\), which degree is ${NOTE}\\?`)))) return MAJ[a - 1] === (P(m[2]) - P(m[1]) + 12) % 12;
+    if ((m = p.match(/^How many half steps \(frets\) make a (.*)\?/))) return +a === { 'major third': 4, 'minor third': 3, 'perfect fourth': 5, 'perfect fifth': 7 }[m[1]];
+    if ((m = p.match(new RegExp(`^Which note is a (.*) above ${NOTE}\\?`)))) return P(a) === (P(m[2]) + { 'major third': 4, 'minor third': 3, 'perfect fourth': 5, 'perfect fifth': 7 }[m[1]]) % 12;
+    if ((m = p.match(new RegExp(`^Which notes make ${NOTE} major\\?`)))) return JSON.stringify(rel(P(m[1]), notesOf(a))) === JSON.stringify(QUAL['']);
+    if ((m = p.match(/^The notes (.*) form which major triad\?/))) return P(a.replace(' major', '')) === notesOf(m[1])[0] && JSON.stringify(rel(notesOf(m[1])[0], notesOf(m[1]))) === JSON.stringify(QUAL['']);
+    if ((m = p.match(new RegExp(`^${NOTE} major is .*\\. Which notes form ${NOTE}m\\?`)))) return JSON.stringify(rel(P(m[1]), notesOf(a))) === JSON.stringify(QUAL.m);
+    if ((m = p.match(new RegExp(`^${NOTE}m is (.*)\\. Which change turns it into`)))) { const ns = notesOf(m[2]); return P(a.split(' ')[0]) === ns[1]; }
+    if ((m = p.match(/^Which (?:chord|symbol) (?:is|fits) (.*)\?$/))) { const c = chord(a), ns = notesOf(m[1]); return ns[0] === c.root && JSON.stringify(rel(c.root, ns)) === JSON.stringify(QUAL[c.q]); }
+    if ((m = p.match(new RegExp(`^In ${NOTE} major, which chord is built on degree (\\d)\\?`)))) { const c = chord(a), d = m[2] - 1; return c.root === (P(m[1]) + MAJ[d]) % 12 && c.q === DIA[d]; }
+    if ((m = p.match(/^Which notes (?:form|make) ([A-G][♯♭]?)(maj7|7|9)\?/))) return JSON.stringify(rel(P(m[1]), notesOf(a))) === JSON.stringify(QUAL[m[2]]);
+    if ((m = p.match(new RegExp(`^In ${NOTE} major, which chord starts a ii–V–I\\?`)))) { const c = chord(a); return c.root === (P(m[1]) + 2) % 12 && c.q === 'm7'; }
+    if ((m = p.match(new RegExp(`^${NOTE}m7 → ${NOTE}7 → \\? is a ii–V–I`)))) { const c = chord(a); return c.root === (P(m[2]) + 5) % 12 && c.root === (P(m[1]) + 10) % 12 && c.q === 'maj7'; }
+    if ((m = p.match(new RegExp(`^In ${NOTE} major, which chord is V7\\?`)))) { const c = chord(a); return c.root === (P(m[1]) + 7) % 12 && c.q === '7'; }
+    if ((m = p.match(new RegExp(`^In ${NOTE} major, which Roman numeral is (.*)\\?`)))) { const c = chord(m[2]), d = RN.indexOf(a); return d >= 0 && c.root === (P(m[1]) + MAJ[d]) % 12 && c.q === DIA7[d]; }
+    if ((m = p.match(new RegExp(`^In ${NOTE} major, which chord is (.*)\\?`)))) { const c = chord(a), d = RN.indexOf(m[2]); return d >= 0 && c.root === (P(m[1]) + MAJ[d]) % 12 && c.q === DIA7[d]; }
+    if ((m = p.match(new RegExp(`^In ${NOTE}7 → ${NOTE}, the third .* is ${NOTE}\\. It rises`)))) return P(m[3]) === (P(m[1]) + 4) % 12 && P(a) === (P(m[3]) + 1) % 12 && P(a) === P(m[2]);
+    if ((m = p.match(new RegExp(`^In ${NOTE}7 → ${NOTE}, the seventh .* is ${NOTE}\\. It falls`)))) return P(m[3]) === (P(m[1]) + 10) % 12 && P(a) === (P(m[3]) + 11) % 12 && P(a) === (P(m[2]) + 4) % 12;
+    if ((m = p.match(new RegExp(`^Which two notes are the guide tones of ${NOTE}(maj7|7|m7) `)))) { const r = P(m[1]), [x, y] = a.split(' and ').map(P); return x === (r + QUAL[m[2]][1]) % 12 && y === (r + QUAL[m[2]][3]) % 12; }
+    if ((m = p.match(new RegExp(`Which extra note makes ${NOTE}9\\?`)))) return P(a) === (P(m[1]) + 2) % 12;
+    if ((m = p.match(new RegExp(`^Which note is the 13th of ${NOTE}13\\?`)))) return P(a) === (P(m[1]) + 9) % 12;
+    if ((m = p.match(new RegExp(`^Which note is the 11th of ${NOTE}m11\\?`)))) return P(a) === (P(m[1]) + 5) % 12;
+    throw new Error('No independent check for: ' + p);
+  }
+  let checked = 0;
+  for (const id of ids) {
+    const kinds = new Set();
+    for (let i = 0; i < 400; i++) {
+      const q = generate(id, makeRng(`t${i}`));
+      assert.equal(q.lesson, id);
+      assert.ok(q.choices.length === 3 && new Set(q.choices).size === 3, `${id}: three different choices · ${q.prompt}`);
+      assert.ok(Number.isInteger(q.answer) && q.answer >= 0 && q.answer < 3);
+      assert.ok(![q.prompt, q.explanation, ...q.choices].some(s => /undefined|null|NaN|[#]|\bb\b|\$\{/.test(s)), `${id}: clean text · ${q.prompt} · ${q.choices}`);
+      assert.ok(!/[A-G](♯♯|♭♭)|C♭|F♭|E♯|B♯/.test(q.prompt + q.choices.join()), `${id}: no awkward spellings · ${q.prompt} ${q.choices}`);
+      assert.ok(oracle(q), `${id}: answer is right · ${q.prompt} → ${q.choices[q.answer]}`);
+      // single-note choices must sound different, so only one can be right
+      if (q.choices.every(c => /^[A-G][♯♭]?$/.test(c))) assert.equal(new Set(q.choices.map(P)).size, 3, `${id}: distinct pitches · ${q.choices}`);
+      kinds.add(q.prompt.replace(/[A-G]|\d+/g, '_'));
+      checked++;
+    }
+    assert.ok(kinds.size >= 2, `${id} asks more than one kind of question`);
+  }
+
+  // daily drills: stable within a day, different the next day, with review
+  const all = ids.slice(0, 6);
+  const today = makeDrill('ii-v-i', all, '2026-12-01');
+  assert.deepEqual(makeDrill('ii-v-i', all, '2026-12-01'), today, 'same day, same drill');
+  assert.equal(today.length, T.DRILL_NEW + T.DRILL_REVIEW);
+  assert.equal(today.filter(q => q.lesson === 'ii-v-i').length, T.DRILL_NEW);
+  assert.ok(today.filter(q => q.review).every(q => all.includes(q.lesson)), 'review comes from finished lessons');
+  assert.equal(new Set(today.map(q => q.prompt)).size, today.length, 'no repeated question in a drill');
+  assert.equal(makeDrill('letters', [], '2026-12-01').length, T.DRILL_NEW, 'no review before any lesson is finished');
+  for (const id of ids) {
+    const days = ['2026-12-01', '2026-12-02', '2026-12-03'].map(d => JSON.stringify(makeDrill(id, [], d).map(q => q.prompt).sort()));
+    assert.equal(new Set(days).size, 3, `${id}: new questions each day`);
+  }
+
+  // saved state: version 2 with a generated queue round-trips through backups
+  const theory = { ...INITIAL, answers, course: 4, lesson: 1, queue: today, size: today.length, finished: ['resolve', 'letters'] };
   assert.ok(validTheory(theory));
+  assert.ok(!validTheory({ ...theory, finished: ['nope'] }));
+  assert.ok(!validTheory({ ...theory, queue: [{ ...today[0], answer: 7 }] }));
+  assert.ok(!validTheory({ ...theory, lesson: 9 }));
   storage.writeData(THEORY_KEY, theory);
   const snapshot = JSON.parse(storage.exportBackup());
   storage.resetProgress('all');
@@ -265,5 +359,40 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
   storage.writeData(THEORY_KEY, unsure);
   storage.importBackup(storage.exportBackup());
   assert.deepEqual(JSON.parse(values.get(THEORY_KEY)), unsure);
-  console.log('PASS: all theory placement outcomes, saved course and backup validation.');
+
+  // version 1 progress (two lessons per course, numeric ids) carries over
+  const v1 = { answers, course: 3, lesson: 1, queue: [1, 0], finished: [0, 1, 2, 3, 4, 5, 6] };
+  const moved = migrateTheory(v1);
+  assert.ok(validTheory(moved));
+  assert.deepEqual(moved.finished, ['letters', 'accidentals', 'count-interval', 'scale-degree', 'major-triad', 'minor-triad', 'seventh-chords']);
+  assert.equal(COURSES[3].lessons[moved.lesson].id, 'ii-v-i', 'open lesson keeps its place');
+  assert.deepEqual(moved.queue, [], 'old fixed drill restarts with generated questions');
+  assert.deepEqual(loadTheory({ junk: true }), INITIAL);
+  const oldBackup = JSON.parse(storage.exportBackup()); oldBackup.data[THEORY_KEY] = v1;
+  storage.importBackup(JSON.stringify(oldBackup));
+  assert.deepEqual(loadTheory(JSON.parse(values.get(THEORY_KEY))), moved, 'older backups restore into the new course');
+
+  // placement opens matching Journey levels
+  storage.resetProgress('all');
+  const path = journey.CHORD_PATH, at = id => path.findIndex(p => p.id === id);
+  assert.equal(journey.nextPathStep(journey.loadJourney(), path).id, 'maj');
+  assert.ok(!journey.journeyUnlocked({ track: 'chords', level: 'maj7' }));
+  journey.placeInJourney(placementJourney(3));
+  const j = journey.loadJourney();
+  assert.deepEqual(JSON.parse(JSON.stringify(j.placed)), { ear: 'ear-M2', scales: 'sc-major', chords: 'maj7' });
+  assert.ok(journey.pathUnlocked(j, path, at('maj7')) && journey.pathUnlocked(j, path, at('dim')));
+  assert.ok(!journey.pathUnlocked(j, path, at('dom7')), 'levels past the placement stay locked');
+  assert.equal(journey.nextPathStep(j, path).id, 'maj7', 'Journey suggests the placed level');
+  assert.equal(journey.nextPathStep(j, path, l => l.kind === 'level' && l.id !== 'maj7').id, 'maj', 'falls back to the earliest open level');
+  assert.ok(journey.journeyUnlocked({ track: 'ear', level: 'ear-M2' }));
+  journey.placeInJourney(placementJourney(1));
+  assert.equal(journey.loadJourney().placed.chords, 'maj7', 'a lower placement never relocks levels');
+  const jb = JSON.parse(storage.exportBackup());
+  storage.resetProgress('journey'); storage.importBackup(JSON.stringify(jb));
+  assert.equal(journey.loadJourney().placed.chords, 'maj7', 'placement survives a backup');
+  jb.data['gl-journey-v1'].placed = { chords: 5 };
+  assert.throws(() => storage.importBackup(JSON.stringify(jb)), /Invalid Journey data/);
+  storage.resetProgress('all');
+  assert.ok(lessonById('ninth'));
+  console.log(`PASS: placement, ${ids.length} lessons, ${checked} generated questions checked independently, daily drills, migration, backups and Journey placement.`);
 }

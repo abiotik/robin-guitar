@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { Play, Square, Route, LayoutGrid, BarChart3, Check } from 'lucide-react';
+import { Play, Square, Route, LayoutGrid, BarChart3, Check, GraduationCap, Music2, Flame } from 'lucide-react';
 import { SolfegeContext } from '../App.jsx';
-import { LEVELS, CHORD_PATH, loadJourney, levelState, pathUnlocked, makeQuestion, recordAnswer } from '../journey.js';
+import { LEVELS, CHORD_PATH, loadJourney, levelState, nextPathStep, makeQuestion, recordAnswer } from '../journey.js';
 import { localDay, readData, writeData } from '../storage.js';
 import { dchord, dn, majorScale, noteForDegree } from '../theory.js';
 import { playProgression, stopAll } from '../audio.js';
@@ -19,7 +19,7 @@ const REVIEW_N = 3;
 const LEARN_N = 5;
 
 export function chooseDailyLevel(j = loadJourney()) {
-  return CHORD_PATH.find((l, i) => l.kind === 'level' && !levelState(j, l.id).done && pathUnlocked(j, CHORD_PATH, i))
+  return nextPathStep(j, CHORD_PATH, (l) => l.kind === 'level')
     || [...LEVELS].reverse().find((l) => levelState(j, l.id).done) || LEVELS[0];
 }
 
@@ -43,13 +43,21 @@ function newSession(solfege) {
   return { day: localDay(), stage: 'review', index: 0, correct: 0, lessonId: lesson.id, reviewId, question: makeDailyQuestion(LEVELS.find((l) => l.id === reviewId), solfege), picked: null, played: false, mistakes: [] };
 }
 
+// Today holds two daily routines. The switch stays visible so neither one
+// is hidden behind a link.
 export default function Today({ onNavigate }) {
   const { settings, update } = useSettings();
-  if (settings.practiceTrack !== 'jazz-tools') return <TheoryPractice onNavigate={onNavigate} onJazz={() => update({ practiceTrack: 'jazz-tools' })} />;
-  return <JazzPractice onNavigate={onNavigate} onBasics={() => update({ practiceTrack: 'basics' })} />;
+  const chords = settings.practiceTrack === 'jazz-tools';
+  return <>
+    <div className="seg today-switch" role="group" aria-label="Today’s practice">
+      <button className={chords ? '' : 'active'} aria-pressed={!chords} onClick={() => update({ practiceTrack: 'basics' })}><GraduationCap aria-hidden="true" /> Theory course</button>
+      <button className={chords ? 'active' : ''} aria-pressed={chords} onClick={() => update({ practiceTrack: 'jazz-tools' })}><Music2 aria-hidden="true" /> Chord practice</button>
+    </div>
+    {chords ? <JazzPractice onNavigate={onNavigate} /> : <TheoryPractice onNavigate={onNavigate} />}
+  </>;
 }
 
-function JazzPractice({ onNavigate, onBasics }) {
+function JazzPractice({ onNavigate }) {
   const solfege = useContext(SolfegeContext);
   const [session, setSession] = useState(() => { const d = readData(KEY, {}); return d.day === localDay() && d.stage ? d : null; });
   const [error, setError] = useState('');
@@ -106,7 +114,7 @@ function JazzPractice({ onNavigate, onBasics }) {
   return (
     <div>
       <h1>Your practice</h1>
-      <p className="sub">Daily jazz practice · <button className="btn ghost" onClick={onBasics}>Open my theory path</button></p>
+      <p className="sub">Your daily chord session: a review, a short lesson, then play it on the guitar.</p>
 
       {!session && (
         <section className="card daily-hero">
@@ -121,7 +129,7 @@ function JazzPractice({ onNavigate, onBasics }) {
           <button className="btn primary big" onClick={start}><Play /> {firstTime ? 'Start learning' : 'Start today’s practice'}</button>
           <div className="hero-stats">
             <span>{fmt(today.seconds)} of {today.goalMin} min today</span>
-            {streak > 0 && <span>🔥 {streak}-day streak</span>}
+            {streak > 0 && <span><Flame aria-hidden="true" style={{ width: 13, height: 13, verticalAlign: '-2px' }} /> {streak}-day streak</span>}
           </div>
         </section>
       )}

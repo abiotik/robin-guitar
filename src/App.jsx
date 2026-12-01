@@ -31,6 +31,7 @@ const GROUPS = [
   { label: 'Practice', items: [
     { id: 'today', label: 'Today', icon: Sun, comp: TodayTab },
     { id: 'journey', label: 'Journey', icon: Route, comp: JourneyTab },
+    { id: 'progress', label: 'Progress', icon: BarChart3, comp: ProgressTab },
   ] },
   { label: 'Learn', items: [
     { id: 'theory', label: 'Theory', icon: BookOpen, comp: TheoryTab },
@@ -48,9 +49,6 @@ const GROUPS = [
     { id: 'metronome', label: 'Metronome', icon: Timer, comp: MetronomeTab },
     { id: 'tuner', label: 'Tuner', icon: Gauge, comp: TunerTab },
   ] },
-  { label: 'You', items: [
-    { id: 'progress', label: 'Progress', icon: BarChart3, comp: ProgressTab },
-  ] },
 ];
 const TABS = GROUPS.flatMap((g) => g.items);
 const BOTTOM = ['today', 'journey', 'prog', 'tuner'];
@@ -63,6 +61,20 @@ export default function App() {
   const [storageError, setStorageError] = useState(false);
   const [audioFallback, setAudioFallback] = useState('');
   const mainRef = useRef(null);
+  const moreBtnRef = useRef(null);
+  const sheetRef = useRef(null);
+
+  // More sheet behaves like a dialog: focus moves in, Escape closes it and
+  // returns focus to the More button.
+  useEffect(() => {
+    if (!moreOpen) return undefined;
+    sheetRef.current?.querySelector('button')?.focus({ preventScroll: true });
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); setMoreOpen(false); moreBtnRef.current?.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [moreOpen]);
 
   useEffect(() => {
     const onError = () => setStorageError(true);
@@ -103,12 +115,9 @@ export default function App() {
       })}
     </div>
   );
-  const navList = (compact = false) => (
+  const navList = () => (
     <nav className="nav" aria-label="Main navigation">
-      {compact ? <>
-        {navGroup(GROUPS[0])}
-        <details className="other-tools"><summary>More practice tools</summary>{GROUPS.slice(1).map(navGroup)}</details>
-      </> : GROUPS.map(navGroup)}
+      {GROUPS.map(navGroup)}
     </nav>
   );
 
@@ -124,7 +133,7 @@ export default function App() {
 
           <aside className="sidebar" aria-label="Sidebar">
             <div className="brand"><Logo /> <span>Robin Guitar<small>jazz guitar · practice</small></span></div>
-            {navList(tab === 'today' && settings.practiceTrack !== 'jazz-tools')}
+            {navList()}
             <PracticeWidget />
             <button className="nav-settings" onClick={() => setSettingsOpen(true)}><SettingsIcon aria-hidden="true" /> <span className="label">Settings</span></button>
           </aside>
@@ -153,13 +162,13 @@ export default function App() {
                 </button>
               );
             })}
-            <button className={moreOpen || !BOTTOM.includes(tab) ? 'active' : ''} aria-expanded={moreOpen} aria-controls="more-sheet" onClick={() => setMoreOpen(!moreOpen)}>
+            <button ref={moreBtnRef} className={moreOpen || !BOTTOM.includes(tab) ? 'active' : ''} aria-expanded={moreOpen} aria-controls="more-sheet" onClick={() => setMoreOpen(!moreOpen)}>
               <MoreHorizontal aria-hidden="true" /><span>More</span>
             </button>
           </nav>
           {moreOpen && (
             <div className="sheet-backdrop" onClick={() => setMoreOpen(false)}>
-              <div className="sheet" id="more-sheet" role="dialog" aria-label="All sections" onClick={(e) => e.stopPropagation()}>
+              <div className="sheet" id="more-sheet" ref={sheetRef} role="dialog" aria-modal="true" aria-label="All sections" onClick={(e) => e.stopPropagation()}>
                 {navList()}
                 <PracticeWidget />
               </div>

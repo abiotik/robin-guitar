@@ -77,7 +77,7 @@ export default function TwoFiveOneTab() {
             const root = noteForDegree(key, p.deg);
             return (
               <div key={p.rn} className="cadence-chord">
-                <span className="chip violet">{p.rn}</span>
+                <span className="chip accent">{p.rn}</span>
                 <b>{dchord(root, p.sym, solfege)}</b>
                 <small className="muted">{chordNotes(root, p.sym).map((n) => dn(n, solfege)).join(' ')}</small>
               </div>
