@@ -2,6 +2,8 @@
 
 A free, open-source practice companion for jazz guitar, made by Tigran Tsaturyan. Robin helps you learn at your own pace, return to questions you missed, and take what you learn to the guitar.
 
+**[Open Robin Guitar](https://abiotik.github.io/robin-guitar/)** · [Source on GitHub](https://github.com/abiotik/robin-guitar)
+
 Robin runs in a browser and can be built for desktop and Android. Progress stays on your device. Once the web app has loaded its offline files, you can practise without a connection.
 
 ## Getting started
