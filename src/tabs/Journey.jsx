@@ -84,7 +84,7 @@ export default function JourneyTab({ onNavigate }) {
         <>
           <h1>Journey</h1>
           <p className="sub">
-            Practise chord names, scales and listening. New to playing? <button className="btn ghost" onClick={() => { update({ practiceTrack: 'basics' }); onNavigate('today'); }}>Start with the beginner lessons</button>
+            Practise chord names, scales and listening. Looking for a theory course that fits your level? <button className="btn ghost" onClick={() => { update({ practiceTrack: 'basics' }); onNavigate('today'); }}>Find my theory course</button>
           </p>
           <Header />
           <div className="seg" style={{ marginBottom: 16 }}>

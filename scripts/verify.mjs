@@ -226,8 +226,8 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
 }
 
 {
-  const { COURSE_KEY, START } = await import('../src/foundations.js');
-  const saved = { ...START, index: 1, completed: 1, stage: 'check', review: 0, struggled: true };
+  const { COURSE_KEY } = await import('../src/foundations.js');
+  const saved = { lastDay: '', index: 1, completed: 1, stage: 'check', review: 0, struggled: true };
   storage.writeData(COURSE_KEY, saved);
   const snapshot = JSON.parse(storage.exportBackup());
   storage.resetProgress('journey');
@@ -240,4 +240,30 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
   storage.importBackup(JSON.stringify(snapshot));
   assert.deepEqual(JSON.parse(values.get(COURSE_KEY)), saved, 'older backups preserve beginner progress');
   console.log('PASS: beginner lesson backup, restore, validation and reset.');
+}
+
+{
+  const { COURSES, INITIAL, THEORY_KEY, placementResult, validTheory } = await import('../src/theoryCourses.js');
+  const answers = [];
+  for (const [i, c] of COURSES.entries()) {
+    if (!c.placement) break;
+    assert.equal(placementResult(answers).question, c.placement[0]);
+    assert.equal(placementResult([...answers, null, c.placement[1].answer]).recommended, i);
+    answers.push(...c.placement.map(q => q.answer));
+  }
+  assert.equal(placementResult(answers).recommended, COURSES.length - 1);
+  const theory = { ...INITIAL, answers, course: 4, lesson: 1, queue: [1, 0], finished: [8] };
+  assert.ok(validTheory(theory));
+  storage.writeData(THEORY_KEY, theory);
+  const snapshot = JSON.parse(storage.exportBackup());
+  storage.resetProgress('all');
+  storage.importBackup(JSON.stringify(snapshot));
+  assert.deepEqual(JSON.parse(values.get(THEORY_KEY)), theory);
+  snapshot.data[THEORY_KEY].course = 10;
+  assert.throws(() => storage.importBackup(JSON.stringify(snapshot)), /Invalid theory course/);
+  const unsure = { ...INITIAL, answers: [null, null], course: 0 };
+  storage.writeData(THEORY_KEY, unsure);
+  storage.importBackup(storage.exportBackup());
+  assert.deepEqual(JSON.parse(values.get(THEORY_KEY)), unsure);
+  console.log('PASS: all theory placement outcomes, saved course and backup validation.');
 }

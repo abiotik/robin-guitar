@@ -36,44 +36,36 @@ page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error' && !/AudioContext/.test(m.text())) errors.push(m.text()); });
 page.setDefaultTimeout(8000);
 
-await step('Beginner course: play, retry, resume, revisit yesterday’s tricky skill and graduate', async () => {
+await step('Theory placement: resume, recommend, retry a missed drill and retain progress on reassessment', async () => {
   await page.goto(BASE);
-  await page.getByRole('heading', { name: 'Welcome to Robin Guitar' }).waitFor();
-  assert.equal(await page.locator('dialog[open]').count(), 0);
-  await page.getByRole('button', { name: 'Start my first lesson' }).click();
-  await page.getByRole('button', { name: 'Hear the thinnest string' }).click();
-  await page.getByText('Thinnest string. Try the same string on your guitar.').waitFor();
-  const { LESSONS } = await import('../src/foundations.js');
-  for (const [i, lesson] of LESSONS.entries()) {
-    await page.getByRole('heading', { name: lesson.title, exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Try the quick check' }).click();
-    if (i === 0) {
-      await page.getByRole('button', { name: lesson.choices[0], exact: true }).click();
-      await page.getByText(/Try the question again/).waitFor();
-      await page.reload();
-      await page.getByRole('heading', { name: lesson.question }).waitFor();
-    }
-    await page.getByRole('button', { name: lesson.choices[lesson.answer], exact: true }).click();
-    await page.getByRole('button', { name: 'Start the playing drill' }).click();
-    if (i === 0) {
-      await page.getByRole('button', { name: 'Help me slow it down' }).click();
-      await page.getByText('Try a smaller step').waitFor();
-    }
-    await page.getByRole('button', { name: 'I played it comfortably' }).click();
-    if (i === 0) {
-      await page.evaluate(() => {
-        const state = JSON.parse(localStorage.getItem('gl-foundations-v1'));
-        state.lastDay = '2000-01-01';
-        localStorage.setItem('gl-foundations-v1', JSON.stringify(state));
-      });
-      await page.reload();
-      await page.getByRole('button', { name: 'Start my daily drill' }).click();
-      await page.getByText('Revisit a tricky spot').waitFor();
-    } else if (i < LESSONS.length - 1) {
-      await page.getByRole('button', { name: 'Try the next lesson' }).click();
-    }
-  }
-  await page.getByRole('button', { name: 'Start jazz practice' }).click();
+  const button = name => page.getByRole('button', { name, exact: true });
+  await button('I’m not sure yet').click();
+  await page.reload();
+  await page.getByRole('heading', { name: /What does the ♭/ }).waitFor();
+  await button('I’m not sure yet').click();
+  await page.getByRole('heading', { name: 'Notes and pitch' }).waitFor();
+  await button('Choose this course').click();
+  await button('Start daily lesson').click();
+  await button('Try the daily drill').click();
+  await button('H').click();
+  await page.getByText('Let’s work it out').waitFor();
+  await button('Practise it again').click();
+  await button('D').click();
+  await button('Next question').click();
+  await page.reload();
+  await button('A').click();
+  await button('Finish daily drill').click();
+  await page.getByRole('heading', { name: 'What sharps and flats change' }).waitFor();
+  await button('Retake placement').click();
+  const { COURSES } = await import('../src/theoryCourses.js');
+  for (const q of COURSES.flatMap(c => c.placement || [])) await button(q.choices[q.answer]).click();
+  await page.getByRole('heading', { name: 'Jazz harmony in context' }).waitFor();
+  await button('Choose this course').click();
+  await page.getByRole('heading', { name: 'Hear a chord resolve' }).waitFor();
+  await page.getByText('Explore all theory courses').click();
+  await button('Open Notes and pitch').click();
+  await page.getByRole('heading', { name: 'What sharps and flats change' }).waitFor();
+  await button('Open jazz practice tools').click();
 });
 
 await step('Today: full session with keyboard', async () => {
@@ -418,7 +410,7 @@ await step('Today: microphone check finishes the playing step', async () => {
   const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${file}`] });
   micBrowsers.push(b);
   const ctx = await b.newContext();
-  await ctx.addInitScript((s) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true })); localStorage.setItem('gl-daily-v1', JSON.stringify(s)); } }, session);
+  await ctx.addInitScript((s) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true, practiceTrack: 'jazz-tools' })); localStorage.setItem('gl-daily-v1', JSON.stringify(s)); } }, session);
   const p = await ctx.newPage(); p.setDefaultTimeout(10000);
   p.on('pageerror', (e) => errors.push(e.message));
   await p.goto(`${BASE}#/today`);
@@ -452,7 +444,7 @@ await step('A broken saved session shows a recovery screen instead of a blank ap
   await ctx.addInitScript(() => {
     if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1');
     const d = new Date(); const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true }));
+    localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true, practiceTrack: 'jazz-tools' }));
     localStorage.setItem('gl-daily-v1', JSON.stringify({ day, stage: 'learn', index: 0, correct: 0, lessonId: 'maj', reviewId: 'maj', picked: null, question: { prompt: 'x' } }));
   });
   const p = await ctx.newPage(); p.setDefaultTimeout(8000);
@@ -460,7 +452,7 @@ await step('A broken saved session shows a recovery screen instead of a blank ap
   await p.getByRole('heading', { name: 'This page could not open' }).waitFor();
   assert.ok(await p.locator('.sidebar').isVisible(), 'navigation still works');
   await p.getByRole('button', { name: 'End today’s session' }).click();
-  await p.getByRole('button', { name: 'Start my first lesson' }).waitFor();
+  await p.getByRole('button', { name: /Start today|Start learning/ }).waitFor();
   await ctx.close();
 });
 

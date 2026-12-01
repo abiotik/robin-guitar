@@ -124,7 +124,7 @@ export default function App() {
 
           <aside className="sidebar" aria-label="Sidebar">
             <div className="brand"><Logo /> <span>Robin Guitar<small>jazz guitar · practice</small></span></div>
-            {navList(tab === 'today' && settings.practiceTrack !== 'jazz')}
+            {navList(tab === 'today' && settings.practiceTrack !== 'jazz-tools')}
             <PracticeWidget />
             <button className="nav-settings" onClick={() => setSettingsOpen(true)}><SettingsIcon aria-hidden="true" /> <span className="label">Settings</span></button>
           </aside>

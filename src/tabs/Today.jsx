@@ -10,9 +10,9 @@ import PlayOnGuitar from '../components/PlayOnGuitar.jsx';
 import Options, { NextButton } from '../components/Options.jsx';
 import { useTransportRunning } from '../hooks.js';
 
-import BeginnerPractice from '../components/BeginnerPractice.jsx';
+import TheoryPractice from '../components/TheoryPractice.jsx';
 import { useSettings } from '../settings.js';
-import { COURSE_KEY } from '../foundations.js';
+
 
 const KEY = 'gl-daily-v1';
 const REVIEW_N = 3;
@@ -45,9 +45,7 @@ function newSession(solfege) {
 
 export default function Today({ onNavigate }) {
   const { settings, update } = useSettings();
-  const hasJazzSession = readData(KEY, {}).day === localDay();
-  const showJazz = settings.practiceTrack === 'jazz' || (!settings.practiceTrack && hasJazzSession && !readData(COURSE_KEY, null));
-  if (!showJazz) return <BeginnerPractice onJazz={() => update({ practiceTrack: 'jazz' })} />;
+  if (settings.practiceTrack !== 'jazz-tools') return <TheoryPractice onNavigate={onNavigate} onJazz={() => update({ practiceTrack: 'jazz-tools' })} />;
   return <JazzPractice onNavigate={onNavigate} onBasics={() => update({ practiceTrack: 'basics' })} />;
 }
 
@@ -108,7 +106,7 @@ function JazzPractice({ onNavigate, onBasics }) {
   return (
     <div>
       <h1>Your practice</h1>
-      <p className="sub">Daily jazz practice · <button className="btn ghost" onClick={onBasics}>Open beginner lessons</button></p>
+      <p className="sub">Daily jazz practice · <button className="btn ghost" onClick={onBasics}>Open my theory path</button></p>
 
       {!session && (
         <section className="card daily-hero">

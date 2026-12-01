@@ -579,15 +579,15 @@ details.card > summary { cursor: pointer; font-weight: 650; }
 .neck-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 @media (max-width: 700px) { .neck-scroll .fret-diagram { min-width: 640px; } .neck-scroll { margin: 0 -8px; padding: 0 8px; } }
 
-.beginner { max-width: 760px; }
-.beginner-step h2 { margin-top: 0.7em; }
-.beginner-step p { max-width: 62ch; }
+.theory-path { max-width: 760px; }
+.theory-lesson h2 { margin-top: 0.7em; }
+.theory-lesson p { max-width: 62ch; }
 .lesson-example { display: grid; gap: 12px; margin: 18px 0; padding: 16px; background: var(--surface2); border-radius: var(--radius-s); }
-.lesson-example .fret-diagram { display: block; margin-bottom: 10px; }
+.theory-lessons li { margin: 8px 0; }
 .lesson-example small, .course-outline small { color: var(--muted); display: block; }
-.play-pattern { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
-.play-pattern li { text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; }
-.answer-stack { display: grid; justify-items: start; gap: 8px; margin: 16px 0; }
+.answer-stack { display: grid; max-width: 36rem; gap: 8px; margin: 16px 0; }
+.answer-stack .btn { justify-content: flex-start; min-height: 44px; padding-inline: 16px; text-align: left; }
+.answer-stack .btn.ghost { justify-self: start; }
 .warm-up { margin: 14px 0; padding: 10px 16px; border-left: 3px solid var(--accent); background: var(--accent-dim); }
 .warm-up p { margin: 3px 0; }
 .course-outline summary { cursor: pointer; font-weight: 650; }
@@ -596,11 +596,6 @@ details.card > summary { cursor: pointer; font-weight: 650; }
 .course-outline li::marker { color: var(--muted); }
 .course-outline .chip, .course-outline button { margin-top: 5px; }
 .other-tools summary { cursor: pointer; padding: 10px; color: var(--muted); }
-.open-strings { display: grid; gap: 2px; }
-.open-string { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 4px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
-.open-string span { min-width: 105px; text-align: start; }
-.open-string i { flex: 1; background: var(--string); border-radius: 4px; }
-.open-string:hover, .open-string:focus-visible { border-color: var(--accent); }
 .scale-hint { margin: 12px 0; }
 .scale-hint summary { cursor: pointer; color: var(--accent); }
 .scale-hint ol { display: flex; flex-wrap: wrap; gap: 8px 28px; padding-left: 24px; }
