@@ -12,6 +12,7 @@ import { chordMidis, scaleMidis, SCALES } from '../theory.js';
 import PlayOnGuitar from '../components/PlayOnGuitar.jsx';
 import { playChord, playMelodic } from '../audio.js';
 import Options, { NextButton } from '../components/Options.jsx';
+import { useSettings } from '../settings.js';
 import { useHotkeys } from '../hooks.js';
 
 const SPEED_SECONDS = 60;
@@ -52,7 +53,8 @@ const TRACKS = {
   },
 };
 
-export default function JourneyTab() {
+export default function JourneyTab({ onNavigate }) {
+  const { update } = useSettings();
   const solfege = useContext(SolfegeContext);
   const [track, setTrack] = useState(() => {
     const t = localStorage.getItem('gl-track');
@@ -82,7 +84,7 @@ export default function JourneyTab() {
         <>
           <h1>Journey</h1>
           <p className="sub">
-            One step at a time — levels build mastery, checkpoints prove it. Wrong answers teach: you'll see exactly what went sideways.
+            Practise chord names, scales and listening. New to playing? <button className="btn ghost" onClick={() => { update({ practiceTrack: 'basics' }); onNavigate('today'); }}>Start with the beginner lessons</button>
           </p>
           <Header />
           <div className="seg" style={{ marginBottom: 16 }}>

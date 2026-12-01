@@ -224,3 +224,20 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
  for (const bad of [[{prompt:'broken'}], 'x', [q,q,q,q,q,q,q,q,q], [{...q,options:[]}], [{...q,root:'H'}]]) assert.throws(()=>storage.importBackup(make(bad)),/Invalid daily session/,JSON.stringify(bad).slice(0,40));
  console.log('PASS: daily-session mistakes list validated in backups.');
 }
+
+{
+  const { COURSE_KEY, START } = await import('../src/foundations.js');
+  const saved = { ...START, index: 1, completed: 1, stage: 'check', review: 0, struggled: true };
+  storage.writeData(COURSE_KEY, saved);
+  const snapshot = JSON.parse(storage.exportBackup());
+  storage.resetProgress('journey');
+  assert.equal(values.has(COURSE_KEY), false);
+  storage.importBackup(JSON.stringify(snapshot));
+  assert.deepEqual(JSON.parse(values.get(COURSE_KEY)), saved);
+  snapshot.data[COURSE_KEY].index = 100;
+  assert.throws(() => storage.importBackup(JSON.stringify(snapshot)), /beginner lessons/);
+  delete snapshot.data[COURSE_KEY];
+  storage.importBackup(JSON.stringify(snapshot));
+  assert.deepEqual(JSON.parse(values.get(COURSE_KEY)), saved, 'older backups preserve beginner progress');
+  console.log('PASS: beginner lesson backup, restore, validation and reset.');
+}

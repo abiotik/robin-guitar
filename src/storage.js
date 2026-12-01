@@ -1,4 +1,5 @@
 import { CHORD_BY_SYM, DRILL_ROOTS } from './theory.js';
+import { COURSE_KEY, validCourse } from './foundations.js';
 const CHORD_LEVEL_IDS = new Set(['maj','min','dim','aug','sus','maj7','dom7','m7','half','six','nine','eleven','thirteen']);
 export const DATA_KEYS = ['gl-stats-v1', 'gl-journey-v1', 'gl-practice-v1', 'gl-daily-v1', 'gl-playing-v1'];
 // Your own chord charts: included in backups, never cleared by progress resets.
@@ -15,7 +16,7 @@ export function writeData(key, value) {
   catch { window.dispatchEvent(new Event('gl-storage-error')); return false; }
 }
 export function exportBackup() {
-  return JSON.stringify({ app: 'Guitar Learner', version: 1, exportedAt: new Date().toISOString(), data: Object.fromEntries([...DATA_KEYS, CHARTS_KEY].map(key => [key, readData(key, {})])) }, null, 2);
+  return JSON.stringify({ app: 'Guitar Learner', version: 1, exportedAt: new Date().toISOString(), data: Object.fromEntries([...DATA_KEYS, CHARTS_KEY, COURSE_KEY].map(key => [key, readData(key, {})])) }, null, 2);
 }
 // A stored daily-session question (also used for the "practice your mistakes" list).
 function validQuestion(q) {
@@ -68,7 +69,12 @@ export function importBackup(text) {
   if (charts !== undefined) {
     if (!validObject(charts) || (charts.charts !== undefined && (!Array.isArray(charts.charts) || charts.charts.length > 500 || charts.charts.some(c => !validObject(c) || typeof c.id !== 'string' || c.id.length > 40 || typeof c.name !== 'string' || c.name.length > 80 || typeof c.text !== 'string' || c.text.length > CHART_TEXT_MAX || typeof c.key !== 'string' || !/^[A-G][#b]?$/.test(c.key) || !Number.isFinite(c.tempo) || c.tempo < 40 || c.tempo > 300)))) throw new Error('Invalid chord charts.');
   }
-  const keys = charts === undefined ? DATA_KEYS : [...DATA_KEYS, CHARTS_KEY];
+  const keys = charts === undefined ? [...DATA_KEYS] : [...DATA_KEYS, CHARTS_KEY];
+  const course = backup.data[COURSE_KEY];
+  if (course !== undefined) {
+    if (!validObject(course) || (Object.keys(course).length && !validCourse(course))) throw new Error('Invalid beginner lessons.');
+    keys.push(COURSE_KEY);
+  }
   const previous = keys.map(key => [key, localStorage.getItem(key)]);
   try { for (const key of keys) localStorage.setItem(key, JSON.stringify(backup.data[key])); }
   catch {
@@ -78,7 +84,7 @@ export function importBackup(text) {
   window.dispatchEvent(new Event('gl-data-change'));
 }
 export function resetProgress(scope) {
-  const keys = { drills: ['gl-stats-v1'], journey: ['gl-journey-v1'], practice: ['gl-practice-v1','gl-daily-v1','gl-playing-v1'], all: DATA_KEYS }[scope];
+  const keys = { drills: ['gl-stats-v1'], journey: ['gl-journey-v1', COURSE_KEY], practice: ['gl-practice-v1','gl-daily-v1','gl-playing-v1'], all: [...DATA_KEYS, COURSE_KEY] }[scope];
   if (!keys) return;
   keys.forEach(key => localStorage.removeItem(key));
   window.dispatchEvent(new Event('gl-data-change'));

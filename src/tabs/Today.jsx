@@ -3,12 +3,16 @@ import { Play, Square, Route, LayoutGrid, BarChart3, Check } from 'lucide-react'
 import { SolfegeContext } from '../App.jsx';
 import { LEVELS, CHORD_PATH, loadJourney, levelState, pathUnlocked, makeQuestion, recordAnswer } from '../journey.js';
 import { localDay, readData, writeData } from '../storage.js';
-import { dchord, noteForDegree } from '../theory.js';
+import { dchord, dn, majorScale, noteForDegree } from '../theory.js';
 import { playProgression, stopAll } from '../audio.js';
 import { getToday, getStreak, fmt } from '../practice.js';
 import PlayOnGuitar from '../components/PlayOnGuitar.jsx';
 import Options, { NextButton } from '../components/Options.jsx';
 import { useTransportRunning } from '../hooks.js';
+
+import BeginnerPractice from '../components/BeginnerPractice.jsx';
+import { useSettings } from '../settings.js';
+import { COURSE_KEY } from '../foundations.js';
 
 const KEY = 'gl-daily-v1';
 const REVIEW_N = 3;
@@ -40,6 +44,14 @@ function newSession(solfege) {
 }
 
 export default function Today({ onNavigate }) {
+  const { settings, update } = useSettings();
+  const hasJazzSession = readData(KEY, {}).day === localDay();
+  const showJazz = settings.practiceTrack === 'jazz' || (!settings.practiceTrack && hasJazzSession && !readData(COURSE_KEY, null));
+  if (!showJazz) return <BeginnerPractice onJazz={() => update({ practiceTrack: 'jazz' })} />;
+  return <JazzPractice onNavigate={onNavigate} onBasics={() => update({ practiceTrack: 'basics' })} />;
+}
+
+function JazzPractice({ onNavigate, onBasics }) {
   const solfege = useContext(SolfegeContext);
   const [session, setSession] = useState(() => { const d = readData(KEY, {}); return d.day === localDay() && d.stage ? d : null; });
   const [error, setError] = useState('');
@@ -96,7 +108,7 @@ export default function Today({ onNavigate }) {
   return (
     <div>
       <h1>Your practice</h1>
-      <p className="sub">A little progress, one step at a time.</p>
+      <p className="sub">Daily jazz practice · <button className="btn ghost" onClick={onBasics}>Open beginner lessons</button></p>
 
       {!session && (
         <section className="card daily-hero">
@@ -138,6 +150,11 @@ export default function Today({ onNavigate }) {
               {session.stage === 'retry' ? `Practice your mistakes · ${(session.mistakes || []).length} left` : <>{session.stage === 'review' ? (isReviewOfLesson ? `Warm-up · ${lesson.name}` : 'Review') : `Learn · ${lesson.name}`}{' '}· question {session.index + 1} of {session.stage === 'review' ? REVIEW_N : LEARN_N}</>}
             </span>
             <h2 className="quiz-prompt">{q.prompt}</h2>
+            {q.levelId === 'maj' && <details className="scale-hint" key={session.stage + session.index + q.prompt}>
+              <summary>Help me count the notes</summary>
+              <p>Start with {dn(q.root, solfege)} as one. Choose notes one, three and five to make its major chord.</p>
+              <ol>{majorScale(q.root).map((n) => <li key={n}>{dn(n, solfege)}</li>)}</ol>
+            </details>}
             <Options options={q.options} picked={session.picked} onPick={pick} onNext={next} layout="wide" />
             {session.picked !== null && (
               <div className={`explain ${q.options[session.picked].correct ? 'good' : 'bad'}`} role="status">

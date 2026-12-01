@@ -8,18 +8,24 @@ Robin runs in a browser and can be built for desktop and Android. Progress stays
 
 ## Getting started
 
-1. Open Robin and choose **Start learning** under Today.
-2. Answer a short set of review and lesson questions. Robin explains your answers and brings missed questions back for another try.
-3. Pick up your guitar and practise the chord. Use the optional microphone check, or mark it as played.
-4. Return to **Journey** to continue your next lesson, or explore the tuner, metronome and play-along tools.
+1. Open **Today → Start my first lesson** with a six-string guitar. Tap a string on screen, listen, then try it on your guitar.
+2. Follow one short lesson per practice day. Each one teaches a skill, checks your understanding and gives you a playing drill. **Help me slow it down** breaks the drill into smaller movements. A tricky skill comes back as a warm-up.
+3. Return to **Today** to resume a lesson or start the next one. You can repeat a finished drill or continue early at your own pace.
 
-New to jazz? Start with the major-triad lesson. The full learning path and reference sections are available whenever you need them.
+| Sessions | What you will play |
+|---|---|
+| 1–3 | Pluck an open string, keep four even beats and press your first fret. |
+| 4–6 | Play a four-note tune, strum E minor and count while the chord rings. |
+| 7–9 | Learn A minor, change chords in a four-bar piece and hear the three notes of C major. |
+| 10 | Build major triads by counting notes in a scale, then try the jazz chord drills. |
+
+Already comfortable with those skills? Choose **Go to jazz practice** on Today for the chord quizzes, microphone checks and backing tracks. **Open beginner lessons** brings you back.
 
 ## What it does
 
 | Area | Features |
 |---|---|
-| **Practice** | **Microphone check**: play each chord tone and the app confirms it hears the right notes. *Today*: an 8-minute daily session (3 review questions, 5 questions on your next topic, then one chord on the guitar with a backing track). *Journey*: a gated path through triads → 13th chords, scales and modes, and intervals by ear, with checkpoints, speed rounds and achievements. Wrong answers explain exactly which degree went wrong. |
+| **Practice** | **Microphone check**: play each chord tone and the app confirms it hears the right notes. *Today*: ten beginner lessons or an 8-minute jazz session (3 review questions, 5 questions on your next topic, then one chord on the guitar with a backing track). *Journey*: a gated path through triads → 13th chords, scales and modes, and intervals by ear, with checkpoints, speed rounds and achievements. Wrong answers explain exactly which degree went wrong. |
 | **Learn** | Theory lessons with live, correctly spelled examples. Every scale and chord in every key. Scale boxes and movable jazz grips on the fretboard. |
 | **Train** | Scale-degree and chord-spelling drills, interval and chord-quality ear training, fretboard notes (name the note, or find it on the neck), ii–V–I in major and minor. |
 | **Play** | Play-along charts (jazz, Bird and minor blues, six standards, and **your own charts**) in any key with guitar or piano comping, walking bass and swing drums, count-in and live tempo. A **scale guide** shows what to play over each chord on the neck as the chart plays. Metronome with time signatures, subdivisions, tap tempo and a speed trainer. Chromatic tuner with alternate tunings. |

@@ -108,6 +108,14 @@ await step('Pixel 7 landscape: pages fit and bottom bar stays usable', async () 
 const { ctx, p } = await androidPage('Pixel 7');
 await step('Today by touch: answer, practise the mistake, check playing with the mic, finish', async () => {
   await p.goto(`${BASE}#/today`);
+  await p.getByRole('button', { name: 'Start my first lesson' }).tap();
+  await p.getByRole('button', { name: 'Hear the thickest string' }).tap();
+  await p.getByRole('button', { name: 'Try the quick check' }).tap();
+  await p.getByRole('button', { name: 'Pluck it without pressing it down' }).tap();
+  await p.getByRole('button', { name: 'Start the playing drill' }).tap();
+  await noOverflow(p, 'beginner playing drill');
+  await p.getByRole('button', { name: 'I played it comfortably' }).tap();
+  await p.getByRole('button', { name: /Go to jazz practice/ }).tap();
   await p.getByRole('button', { name: /Start today|Start learning/ }).tap();
   let first = true;
   for (let i = 0; i < 8; i++) {

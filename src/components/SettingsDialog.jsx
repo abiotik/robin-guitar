@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useSettings } from '../settings.js';
 import { getToday, setGoalMin } from '../practice.js';
-import Logo from './Logo.jsx';
 
 const VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
 
@@ -16,7 +15,7 @@ function Seg({ value, options, onChange, label }) {
   );
 }
 
-export default function SettingsDialog({ open, onClose, welcome }) {
+export default function SettingsDialog({ open, onClose }) {
   const { settings, update } = useSettings();
   const ref = useRef(null);
   const [goal, setGoal] = useState(() => String(getToday().goalMin));
@@ -39,21 +38,9 @@ export default function SettingsDialog({ open, onClose, welcome }) {
       onClick={(e) => { if (e.target === ref.current) onClose(); }}>
       <div className="dialog-body">
         <div className="dialog-head">
-          <h2 id="settings-title">{welcome ? <><Logo size={26} /> Welcome to Robin Guitar</> : 'Settings'}</h2>
+          <h2 id="settings-title">Settings</h2>
           <button className="icon-btn" aria-label="Close" onClick={onClose}><X /></button>
         </div>
-
-        {welcome && (
-          <div className="welcome">
-            <p>Your guitar journey, one small step at a time. Learn at your pace and play music you enjoy.</p>
-            <ol>
-              <li><b>Today</b> gives you a short daily session: review, one new step, then playing.</li>
-              <li><b>Journey</b> is the full path from triads to 13th chords, scales and intervals.</li>
-              <li><b>Play-along, Metronome and Tuner</b> are always one tap away.</li>
-            </ol>
-            <p className="muted small-text">Your progress stays on this device. Nothing is uploaded. Export a backup from Progress at any time.</p>
-          </div>
-        )}
 
         <div className="setting">
           <div><b>Theme</b><small>Follow the system, or choose one.</small></div>
@@ -75,7 +62,7 @@ export default function SettingsDialog({ open, onClose, welcome }) {
           </label>
         </div>
 
-        <details className="shortcuts" open={!welcome}>
+        <details className="shortcuts" open>
           <summary>Keyboard shortcuts</summary>
           <dl>
             <dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Choose an answer</dd>
@@ -88,7 +75,7 @@ export default function SettingsDialog({ open, onClose, welcome }) {
 
         <div className="dialog-foot">
           <span className="muted small-text">Made by Tigran Tsaturyan · Free for everyone · Version {VERSION}</span>
-          <button className="btn primary" onClick={onClose}>{welcome ? 'Start practising' : 'Done'}</button>
+          <button className="btn primary" onClick={onClose}>Done</button>
         </div>
       </div>
     </dialog>

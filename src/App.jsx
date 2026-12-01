@@ -59,7 +59,7 @@ export default function App() {
   const { settings, update } = useSettingsState();
   const [tab, navigateRaw] = useHashRoute(TABS.map((t) => t.id), 'today');
   const [moreOpen, setMoreOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(() => !settings.welcomed);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [storageError, setStorageError] = useState(false);
   const [audioFallback, setAudioFallback] = useState('');
   const mainRef = useRef(null);
@@ -89,22 +89,26 @@ export default function App() {
 
   useEffect(() => { document.title = `${active.label} · Robin Guitar`; }, [active]);
 
-  const navList = () => (
+  const navGroup = (g) => (
+    <div className="nav-group" key={g.label}>
+      <div className="nav-group-label">{g.label}</div>
+      {g.items.map((t) => {
+        const Icon = t.icon;
+        return (
+          <button key={t.id} title={t.label} aria-current={t.id === tab ? 'page' : undefined}
+            className={t.id === tab ? 'active' : ''} onClick={() => navigate(t.id)}>
+            <Icon aria-hidden="true" /> <span className="label">{t.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+  const navList = (compact = false) => (
     <nav className="nav" aria-label="Main navigation">
-      {GROUPS.map((g) => (
-        <div className="nav-group" key={g.label}>
-          <div className="nav-group-label">{g.label}</div>
-          {g.items.map((t) => {
-            const Icon = t.icon;
-            return (
-              <button key={t.id} title={t.label} aria-current={t.id === tab ? 'page' : undefined}
-                className={t.id === tab ? 'active' : ''} onClick={() => navigate(t.id)}>
-                <Icon aria-hidden="true" /> <span className="label">{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      ))}
+      {compact ? <>
+        {navGroup(GROUPS[0])}
+        <details className="other-tools"><summary>More practice tools</summary>{GROUPS.slice(1).map(navGroup)}</details>
+      </> : GROUPS.map(navGroup)}
     </nav>
   );
 
@@ -120,7 +124,7 @@ export default function App() {
 
           <aside className="sidebar" aria-label="Sidebar">
             <div className="brand"><Logo /> <span>Robin Guitar<small>jazz guitar · practice</small></span></div>
-            {navList()}
+            {navList(tab === 'today' && settings.practiceTrack !== 'jazz')}
             <PracticeWidget />
             <button className="nav-settings" onClick={() => setSettingsOpen(true)}><SettingsIcon aria-hidden="true" /> <span className="label">Settings</span></button>
           </aside>
@@ -161,7 +165,7 @@ export default function App() {
               </div>
             </div>
           )}
-          <SettingsDialog open={settingsOpen} onClose={() => { setSettingsOpen(false); if (!settings.welcomed) update({ welcomed: true }); }} welcome={!settings.welcomed} />
+          <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
         </div>
       </SolfegeContext.Provider>
     </SettingsContext.Provider>

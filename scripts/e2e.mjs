@@ -36,12 +36,44 @@ page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error' && !/AudioContext/.test(m.text())) errors.push(m.text()); });
 page.setDefaultTimeout(8000);
 
-await step('first run shows the welcome dialog', async () => {
+await step('Beginner course: play, retry, resume, revisit yesterday’s tricky skill and graduate', async () => {
   await page.goto(BASE);
-  await page.getByRole('heading', { name: /Welcome to Robin Guitar/ }).waitFor();
-  await page.getByRole('button', { name: 'Start practising' }).click();
+  await page.getByRole('heading', { name: 'Welcome to Robin Guitar' }).waitFor();
   assert.equal(await page.locator('dialog[open]').count(), 0);
-  assert.ok(JSON.parse(await page.evaluate(() => localStorage.getItem('gl-settings-v1'))).welcomed);
+  await page.getByRole('button', { name: 'Start my first lesson' }).click();
+  await page.getByRole('button', { name: 'Hear the thinnest string' }).click();
+  await page.getByText('Thinnest string. Try the same string on your guitar.').waitFor();
+  const { LESSONS } = await import('../src/foundations.js');
+  for (const [i, lesson] of LESSONS.entries()) {
+    await page.getByRole('heading', { name: lesson.title, exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Try the quick check' }).click();
+    if (i === 0) {
+      await page.getByRole('button', { name: lesson.choices[0], exact: true }).click();
+      await page.getByText(/Try the question again/).waitFor();
+      await page.reload();
+      await page.getByRole('heading', { name: lesson.question }).waitFor();
+    }
+    await page.getByRole('button', { name: lesson.choices[lesson.answer], exact: true }).click();
+    await page.getByRole('button', { name: 'Start the playing drill' }).click();
+    if (i === 0) {
+      await page.getByRole('button', { name: 'Help me slow it down' }).click();
+      await page.getByText('Try a smaller step').waitFor();
+    }
+    await page.getByRole('button', { name: 'I played it comfortably' }).click();
+    if (i === 0) {
+      await page.evaluate(() => {
+        const state = JSON.parse(localStorage.getItem('gl-foundations-v1'));
+        state.lastDay = '2000-01-01';
+        localStorage.setItem('gl-foundations-v1', JSON.stringify(state));
+      });
+      await page.reload();
+      await page.getByRole('button', { name: 'Start my daily drill' }).click();
+      await page.getByText('Revisit a tricky spot').waitFor();
+    } else if (i < LESSONS.length - 1) {
+      await page.getByRole('button', { name: 'Try the next lesson' }).click();
+    }
+  }
+  await page.getByRole('button', { name: 'Start jazz practice' }).click();
 });
 
 await step('Today: full session with keyboard', async () => {
@@ -428,7 +460,7 @@ await step('A broken saved session shows a recovery screen instead of a blank ap
   await p.getByRole('heading', { name: 'This page could not open' }).waitFor();
   assert.ok(await p.locator('.sidebar').isVisible(), 'navigation still works');
   await p.getByRole('button', { name: 'End today’s session' }).click();
-  await p.getByRole('button', { name: /Start today|Start learning/ }).waitFor();
+  await p.getByRole('button', { name: 'Start my first lesson' }).waitFor();
   await ctx.close();
 });
 
