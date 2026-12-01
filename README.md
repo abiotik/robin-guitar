@@ -8,13 +8,29 @@ You can practise without picking up a guitar. Fit a short quiz into your commute
 
 ## Installation
 
-### Phone or computer
+### Android
 
-1. [Open Robin Guitar](https://abiotik.github.io/robin-guitar/).
-2. To install it, choose **Install app** in a supported browser, or **Add to Home Screen** from your phone’s browser menu.
-3. Let the app finish loading online before using it offline.
+1. Open [Robin Guitar](https://abiotik.github.io/robin-guitar/) in Chrome.
+2. Open the **⋮** menu and choose **Add to Home screen → Install**, or **Install app**.
+3. Launch Robin Guitar from your home screen.
 
-No account or subscription is required.
+### iPhone or iPad
+
+1. Open [Robin Guitar](https://abiotik.github.io/robin-guitar/) in Safari.
+2. Tap **Share → Add to Home Screen**. Enable **Open as Web App** if shown, then tap **Add**.
+3. Launch Robin Guitar from your home screen.
+
+Let the app finish loading online before using it offline. No account or subscription is required.
+
+### Mac (.dmg)
+
+To create a Mac installer, follow the source setup below, then run:
+
+```sh
+npm run dist
+```
+
+Find the **.dmg file in the project's `release/` folder**. Open it and drag **Robin Guitar** into **Applications**. The filename includes the version and Mac architecture. A downloadable DMG has not yet been published on GitHub.
 
 ### Run from source
 
