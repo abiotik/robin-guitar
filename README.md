@@ -34,6 +34,13 @@ android/app/build/outputs/apk/debug/app-debug.apk
 
 Copy the APK to your phone, open it and follow Android's installation prompts. This is a debug build. An APK download has not yet been published on GitHub.
 
+**If Android blocks installation**
+
+- If prompted to allow this source, tap **Settings → Allow from this source** for the browser or file manager opening the APK, then return and tap **Install**. You can also find this under **Settings → Apps → Special app access → Install unknown apps**. Menu names vary by phone.
+- Grant this permission only for an APK you built yourself or obtained from a source you trust. Turn it off again after installation.
+- If Play Protect or developer verification blocks the APK, read the warning and follow the [official Android guidance](https://support.google.com/android/answer/17588095). Keep Play Protect enabled. You can also use the [browser version](https://abiotik.github.io/robin-guitar/) and add it to your home screen.
+- On a work-managed phone, installation may require your administrator's approval.
+
 ### iPhone or iPad
 
 1. Open [Robin Guitar](https://abiotik.github.io/robin-guitar/) in Safari.
