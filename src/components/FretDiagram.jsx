@@ -1,0 +1,85 @@
+import React, { useContext } from 'react';
+import { SettingsContext } from '../settings.js';
+
+// Horizontal fretboard diagram (high E on top, as a player looks down).
+// dots: [{ string 0(lowE)..5(highE), fret, label, isRoot, dim, highlight }]
+// from/to: fret window to display. mutedStrings: indices shown with ✕.
+// Mirrors automatically when the left-handed setting is on.
+const INLAYS = [3, 5, 7, 9, 15, 17, 19, 21];
+const NAMES = ['low E', 'A', 'D', 'G', 'B', 'high E'];
+
+export default function FretDiagram({
+  dots, from = 0, to = 15, mutedStrings = [], stringLabels = ['E', 'A', 'D', 'G', 'B', 'E'],
+  fretWidth = 54, compact = false, label, onFretClick,
+}) {
+  const { settings } = useContext(SettingsContext);
+  const lefty = !!settings?.leftHanded;
+  const showOpen = from === 0;
+  const pad = { l: showOpen ? 50 : 30, r: 16, t: 14, b: 26 };
+  const rowH = compact ? 24 : 28;
+  const nFrets = Math.max(1, to - from);
+  const w = pad.l + nFrets * fretWidth + pad.r;
+  const h = pad.t + 5 * rowH + pad.b;
+  const stringY = (s) => pad.t + (5 - s) * rowH;
+  const fretX = (f) => pad.l + (f - from) * fretWidth; // fret wire position
+  const dotX = (f) => (f === 0 ? pad.l - 15 : fretX(f) - fretWidth / 2); // between wires
+  const r = compact ? 9.5 : 11;
+  const visible = dots.filter((d) => d.fret >= (showOpen ? 0 : from + 1) && d.fret <= to);
+  const X = (x) => (lefty ? w - x : x); // mirror horizontally for left-handed view
+
+  const desc = label || `Fretboard diagram, frets ${from}–${to}. ` + visible
+    .filter((d) => !d.dim).slice(0, 24)
+    .map((d) => `${NAMES[d.string]} string fret ${d.fret}${d.label ? ` (${d.label})` : ''}`).join('; ');
+
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className="fret-diagram" style={{ maxWidth: w }} role="img" aria-label={desc}>
+      {/* board */}
+      <rect x={Math.min(X(pad.l), X(w - pad.r))} y={stringY(5) - 6} width={w - pad.l - pad.r} height={5 * rowH + 12} rx="4" fill="var(--board)" />
+      {/* fret wires */}
+      {Array.from({ length: nFrets + 1 }, (_, i) => {
+        const f = from + i;
+        const nut = f === 0;
+        return <line key={f} x1={X(fretX(f))} y1={stringY(5) - 6} x2={X(fretX(f))} y2={stringY(0) + 6} stroke={nut ? 'var(--nut)' : 'var(--fret)'} strokeWidth={nut ? 6 : 2} />;
+      })}
+      {/* inlays */}
+      {Array.from({ length: nFrets }, (_, i) => from + i + 1).filter((f) => INLAYS.includes(f) || f === 12 || f === 24).map((f) => (
+        f % 12 === 0
+          ? <g key={`in${f}`}><circle cx={X(dotX(f))} cy={(stringY(4) + stringY(3)) / 2} r="3.6" fill="var(--inlay)" /><circle cx={X(dotX(f))} cy={(stringY(2) + stringY(1)) / 2} r="3.6" fill="var(--inlay)" /></g>
+          : <circle key={`in${f}`} cx={X(dotX(f))} cy={(stringY(2) + stringY(3)) / 2} r="3.6" fill="var(--inlay)" />
+      ))}
+      {/* strings + labels */}
+      {stringLabels.map((sl, s) => (
+        <g key={s}>
+          <line x1={X(pad.l - (showOpen ? 0 : 6))} y1={stringY(s)} x2={X(w - pad.r)} y2={stringY(s)} stroke="var(--string)" strokeWidth={0.9 + (5 - s) * 0.28} />
+          <text x={X(10)} y={stringY(s) + 4} fontSize="11" textAnchor="middle" fill={mutedStrings.includes(s) ? 'var(--red)' : 'var(--muted)'} fontWeight="600">
+            {mutedStrings.includes(s) ? '✕' : sl}
+          </text>
+        </g>
+      ))}
+      {/* fret numbers */}
+      {Array.from({ length: nFrets }, (_, i) => from + i + 1).map((f) => (
+        <text key={`n${f}`} x={X(dotX(f))} y={h - 6} fontSize="10.5" fill="var(--muted)" textAnchor="middle"
+          fontWeight={INLAYS.includes(f) || f === 12 ? 700 : 400}>{f}</text>
+      ))}
+      {/* clickable fret cells (quiz "find the note" mode) */}
+      {onFretClick && [0, 1, 2, 3, 4, 5].flatMap((s) => Array.from({ length: nFrets + (showOpen ? 1 : 0) }, (_, i) => {
+        const f = showOpen ? i : from + 1 + i;
+        const cx = dotX(f);
+        return <rect key={`c${s}-${f}`} className="fret-hit" x={Math.min(X(cx - fretWidth / 2), X(cx + fretWidth / 2))} y={stringY(s) - rowH / 2} width={f === 0 ? 28 : fretWidth} height={rowH}
+          onClick={() => onFretClick(s, f)} />;
+      }))}
+      {/* note dots */}
+      {visible.map((d, i) => (
+        <g key={i} opacity={d.dim ? 0.22 : 1}>
+          <circle cx={X(dotX(d.fret))} cy={stringY(d.string)} r={r}
+            fill={d.highlight ? 'var(--amber)' : d.isRoot ? 'var(--accent-strong)' : 'var(--dot)'}
+            stroke={d.highlight ? 'var(--amber)' : d.isRoot ? 'var(--accent)' : 'var(--dot-stroke)'} strokeWidth="1.4" />
+          {d.label && (
+            <text x={X(dotX(d.fret))} y={stringY(d.string) + 3.8} fontSize={compact ? 9.5 : 10.5} fontWeight="700" textAnchor="middle"
+              fill={d.isRoot || d.highlight ? '#fff' : 'var(--text)'}>{d.label}</text>
+          )}
+        </g>
+      ))}
+    </svg>
+  );
+}

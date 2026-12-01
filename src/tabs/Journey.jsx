@@ -1,0 +1,488 @@
+import React, { useState, useEffect, useRef, useContext } from 'react';
+import { Lock, CheckCircle2, Play, Zap, Trophy, ArrowLeft, Volume2, Flame, Ear, Music2, ListMusic, Flag } from 'lucide-react';
+import { SolfegeContext } from '../App.jsx';
+import {
+  LEVELS, CHORD_PATH, EAR_PATH, SCALE_PATH, SCALE_LEVELS, PASS_POINTS, CP_QUESTIONS, CP_PASS,
+  loadJourney, levelState, pathUnlocked, recordAnswer, recordCheckpoint, recordSpeed,
+  makeQuestion, makeCheckpointQuestion, makeEarQuestion, makeEarCheckpointQuestion,
+  makeScaleQuestion, makeScaleCheckpointQuestion, makeRootDeck, checkAchievements,
+} from '../journey.js';
+import { getToday, getStreak, fmt } from '../practice.js';
+import { chordMidis, scaleMidis, SCALES } from '../theory.js';
+import PlayOnGuitar from '../components/PlayOnGuitar.jsx';
+import { playChord, playMelodic } from '../audio.js';
+import Options, { NextButton } from '../components/Options.jsx';
+import { useHotkeys } from '../hooks.js';
+
+const SPEED_SECONDS = 60;
+const playInterval = (midis) => playMelodic(midis, 0.62, 0.58, 'nylon');
+const SC_D = Object.fromEntries(SCALES.map((sc) => [sc.name, sc.d]));
+const playScale = (q) => playMelodic(scaleMidis(q.root, SC_D[q.name]), 0.24, 0.22);
+
+const TRACKS = {
+  chords: {
+    label: 'Chords',
+    path: CHORD_PATH,
+    makeQ: (lvl, solfege, reviews, draw) => makeQuestion(lvl, solfege, reviews, draw),
+    makeCpQ: (cp, solfege, draw) => makeCheckpointQuestion(cp, solfege, draw),
+    reviewPool: (lvl, j) => LEVELS.filter((l) => l.id !== lvl.id && levelState(j, l.id).done),
+    reveal: (q) => playChord(chordMidis(q.root, q.sym), 2),
+    hearLabel: 'Hear it',
+    autoplay: false,
+  },
+  scales: {
+    label: 'Scales',
+    path: SCALE_PATH,
+    makeQ: (lvl, solfege, reviews, draw) => makeScaleQuestion(lvl, solfege, reviews, draw),
+    makeCpQ: (cp, solfege, draw) => makeScaleCheckpointQuestion(cp, solfege, draw),
+    reviewPool: (lvl, j) => SCALE_LEVELS.filter((l) => l.id !== lvl.id && levelState(j, l.id).done),
+    reveal: (q) => playScale(q),
+    hearLabel: 'Hear the scale',
+    autoplay: false,
+  },
+  ear: {
+    label: 'Ear · intervals',
+    path: EAR_PATH,
+    makeQ: (lvl) => makeEarQuestion(lvl),
+    makeCpQ: (cp) => makeEarCheckpointQuestion(cp),
+    reviewPool: () => [],
+    reveal: null,
+    hearLabel: 'Hear it again',
+    autoplay: true,
+  },
+};
+
+export default function JourneyTab() {
+  const solfege = useContext(SolfegeContext);
+  const [track, setTrack] = useState(() => {
+    const t = localStorage.getItem('gl-track');
+    return TRACKS[t] ? t : 'chords';
+  });
+  const [view, setView] = useState({ mode: 'path' });
+  const [toasts, setToasts] = useState([]);
+  const [, force] = useState(0);
+  const refresh = () => force((n) => n + 1);
+  const cfg = TRACKS[track];
+
+  const timers = useRef([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const toast = (list) => {
+    if (!list.length) return;
+    setToasts((t) => [...t, ...list]);
+    timers.current.push(setTimeout(() => setToasts((t) => t.slice(list.length)), 4200));
+  };
+
+  useEffect(() => { toast(checkAchievements()); }, []);
+  const pickTrack = (t) => { setTrack(t); localStorage.setItem('gl-track', t); setView({ mode: 'path' }); };
+  const exit = () => { setView({ mode: 'path' }); refresh(); };
+
+  return (
+    <div>
+      {view.mode === 'path' && (
+        <>
+          <h1>Journey</h1>
+          <p className="sub">
+            One step at a time — levels build mastery, checkpoints prove it. Wrong answers teach: you'll see exactly what went sideways.
+          </p>
+          <Header />
+          <div className="seg" style={{ marginBottom: 16 }}>
+            {Object.entries(TRACKS).map(([id, t]) => (
+              <button key={id} className={track === id ? 'active' : ''} onClick={() => pickTrack(id)}>
+                {id === 'chords' && <Music2 style={{ width: 14, height: 14, marginRight: 5, verticalAlign: '-2px' }} />}
+                {id === 'scales' && <ListMusic style={{ width: 14, height: 14, marginRight: 5, verticalAlign: '-2px' }} />}
+                {id === 'ear' && <Ear style={{ width: 14, height: 14, marginRight: 5, verticalAlign: '-2px' }} />}
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <Path cfg={cfg} track={track} onStart={(item, mode) => setView({ mode, item })} />
+        </>
+      )}
+      {view.mode === 'session' && <MasterySession cfg={cfg} solfege={solfege} lvl={view.item} onExit={exit} onToast={toast} />}
+      {view.mode === 'checkpoint' && <CheckpointRun cfg={cfg} solfege={solfege} cp={view.item} onExit={exit} onToast={toast} />}
+      {view.mode === 'speed' && <Speed cfg={cfg} solfege={solfege} lvl={view.item} onExit={exit} onToast={toast} />}
+      <div className="toasts" role="status" aria-live="polite">
+        {toasts.map((a, i) => (
+          <div className="toast" key={`${a.id}${i}`}>
+            <span className="toast-icon">{a.icon}</span>
+            <div><b>{a.name}</b><small>{a.desc}</small></div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Header() {
+  const today = getToday();
+  const streak = getStreak();
+  return (
+    <div className="row" style={{ marginBottom: 14, gap: 10 }}>
+      <span className="chip violet"><Flame style={{ width: 13, height: 13, verticalAlign: '-2px' }} /> {streak}-day streak</span>
+      <span className="chip">{today.seconds >= today.goalSec ? 'today\u2019s goal met ✓' : `today ${fmt(today.seconds)} / ${today.goalMin} min`}</span>
+    </div>
+  );
+}
+
+// ─── path ────────────────────────────────────────────────────────────────
+function Path({ cfg, track, onStart }) {
+  const j = loadJourney();
+  const path = cfg.path;
+  const doneCount = path.filter((p) => levelState(j, p.id).done).length;
+  const nextStep = path.find((item, i) => !levelState(j, item.id).done && pathUnlocked(j, path, i));
+  const allLevelsDone = track === 'chords' && LEVELS.every((l) => levelState(j, l.id).done);
+
+  return (
+    <div>
+      <div className="row" style={{ marginBottom: 12 }}>
+        <span className="chip amber">{doneCount}/{path.length} steps</span>
+      </div>
+      {nextStep && <section className="card next-step"><span className="eyebrow">Your next step</span><h2>{nextStep.name}</h2><p className="muted">{nextStep.blurb}</p><button className="btn primary" onClick={() => onStart(nextStep, nextStep.kind === 'checkpoint' ? 'checkpoint' : 'session')}><Play /> Continue learning</button></section>}
+      <details className="path-details" open={!nextStep}>
+      <summary>{nextStep ? 'Explore the full learning path' : 'The full learning path'}</summary>
+      <div className="path">
+        {path.map((item, i) => {
+          const s = levelState(j, item.id);
+          const unlocked = pathUnlocked(j, path, i);
+          const state = s.done ? 'done' : unlocked ? 'active' : 'locked';
+          const isCp = item.kind === 'checkpoint';
+          return (
+            <div className={`level-card ${state} ${isCp ? 'checkpoint' : ''}`} key={item.id}>
+              <div className="level-head">
+                <span className="level-num">{isCp ? <Flag style={{ width: 13, height: 13 }} /> : path.slice(0, i + 1).filter((p) => p.kind === 'level').length}</span>
+                <div className="level-title">
+                  <b>{item.name}</b>
+                  <small>{item.blurb}</small>
+                </div>
+                {state === 'done' && <CheckCircle2 className="level-check" />}
+                {state === 'locked' && <Lock className="level-lock" />}
+              </div>
+              {state !== 'locked' && (
+                <>
+                  {!isCp && (
+                    <div className="mastery">
+                      <div className="mastery-fill" style={{ width: `${(100 * s.points) / PASS_POINTS}%` }} />
+                    </div>
+                  )}
+                  <div className="row" style={{ marginTop: 8, gap: 8 }}>
+                    {isCp ? (
+                      <button className="btn small primary" onClick={() => onStart(item, 'checkpoint')}>
+                        <Flag /> {s.done ? `Retake · best ${s.best || 0}/${CP_QUESTIONS}` : `Take checkpoint (${CP_QUESTIONS} questions, pass ${CP_PASS})`}
+                      </button>
+                    ) : (
+                      <>
+                        <button className="btn small primary" onClick={() => onStart(item, 'session')}>
+                          <Play /> {s.done ? 'Review' : `Practice ${s.points}/${PASS_POINTS}`}
+                        </button>
+                        {s.done && (
+                          <button className="btn small" onClick={() => onStart(item, 'speed')}>
+                            <Zap /> Speed{j.speed[item.id] ? ` · best ${j.speed[item.id]}` : ''}
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          );
+        })}
+
+        {track === 'chords' && (
+          <div className={`level-card ${allLevelsDone ? 'active mix' : 'locked'}`}>
+            <div className="level-head">
+              <span className="level-num"><Trophy style={{ width: 15, height: 15 }} /></span>
+              <div className="level-title">
+                <b>Mastery mix</b>
+                <small>Everything from major triads to 13ths, against the clock.</small>
+              </div>
+              {!allLevelsDone && <Lock className="level-lock" />}
+            </div>
+            {allLevelsDone && (
+              <div className="row" style={{ marginTop: 8 }}>
+                <button className="btn small primary" onClick={() => onStart({ id: 'mix', name: 'Mastery mix', syms: LEVELS.flatMap((l) => l.syms) }, 'speed')}>
+                  <Zap /> Speed round{loadJourney().speed.mix ? ` · best ${loadJourney().speed.mix}` : ''}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      </details>
+    </div>
+  );
+}
+
+// ─── mastery session (all tracks) ────────────────────────────────────────
+function MasterySession({ cfg, solfege, lvl, onExit, onToast }) {
+  const deck = useRef(makeRootDeck());
+  const reviews = cfg.reviewPool(lvl, loadJourney());
+  const makeQ = () => cfg.makeQ(lvl, solfege, reviews, deck.current);
+  const [q, setQ] = useState(makeQ);
+  const [picked, setPicked] = useState(null);
+  const [points, setPoints] = useState(() => levelState(loadJourney(), lvl.id).points);
+  const [done, setDone] = useState(() => levelState(loadJourney(), lvl.id).done);
+  const [celebrate, setCelebrate] = useState(false);
+  const [retry, setRetry] = useState(null);
+  const [retrying, setRetrying] = useState(false);
+
+  useEffect(() => {
+    if (cfg.autoplay) { const t = setTimeout(() => playInterval(q.midis), 350); return () => clearTimeout(t); }
+    return undefined;
+  }, [q, cfg.autoplay]);
+
+  const answer = (opt) => {
+    if (picked) return;
+    setPicked(opt);
+    if (!opt.correct) setRetry(q);
+    else if (retrying) setRetry(null);
+    const res = recordAnswer(q.levelId || lvl.id, opt.correct);
+    setPoints(levelState(loadJourney(), lvl.id).points);
+    if (res.justCompleted && (q.levelId || lvl.id) === lvl.id) { setDone(true); setCelebrate(true); }
+    onToast(checkAchievements());
+    if (cfg.reveal) cfg.reveal(q);
+  };
+
+  // A missed question comes back until it is answered correctly. A new object
+  // makes React treat it as a new question, so ear questions play again.
+  const next = () => {
+    setPicked(null); setCelebrate(false);
+    if (retry && !retrying) { setQ({ ...retry }); setRetrying(true); }
+    else if (retrying && !picked.correct) { setQ({ ...retry }); }
+    else { setRetrying(false); setQ(makeQ()); }
+  };
+  const hear = () => (cfg.autoplay ? playInterval(q.midis) : cfg.reveal(q));
+  useHotkeys({ r: () => { if (cfg.autoplay || picked) hear(); } });
+
+  return (
+    <div>
+      <div className="row" style={{ marginBottom: 12 }}>
+        <button className="btn small" onClick={onExit}><ArrowLeft /> Path</button>
+        <b style={{ fontSize: 16 }}>{lvl.name}</b>
+        {done && <span className="chip">completed — reviewing</span>}
+      </div>
+      {!done && (
+        <div className="mastery big">
+          <div className="mastery-fill" style={{ width: `${(100 * points) / PASS_POINTS}%` }} />
+          <span className="mastery-label">{points} / {PASS_POINTS}</span>
+        </div>
+      )}
+      <div className="card" style={{ marginTop: 14 }}>
+        <div className="row" style={{ marginBottom: 12 }}>
+          {q.isReview && <span className="chip">review</span>}
+          {retrying && <span className="chip">Let’s try that again</span>}
+          <h2 style={{ margin: 0 }}>{q.prompt}</h2>
+          {cfg.autoplay && <button className="btn small" onClick={hear}><Volume2 /> Replay</button>}
+        </div>
+        <QOptions q={q} picked={picked} onPick={answer} onNext={next} />
+        {picked && (
+          <Explain q={q} picked={picked} onNext={next}
+            extra={
+              <>
+                <button className="btn small" onClick={hear}><Volume2 /> {cfg.hearLabel}</button>
+                {cfg.autoplay && !picked.correct && picked.st !== undefined && picked.st !== q.st && (
+                  <button className="btn small" onClick={() => playInterval([q.root, q.root + picked.st])}>
+                    <Volume2 /> Hear your answer
+                  </button>
+                )}
+              </>
+            }
+          />
+        )}
+        {celebrate && (
+          <div className="celebrate">
+            🏆 <b>{lvl.name} complete!</b> The next step is unlocked — and this one joins your review rotation.
+          </div>
+        )}
+      </div>
+      {picked && q.sym !== undefined && <details className="card"><summary>Practice this chord on the guitar</summary><PlayOnGuitar root={q.root} sym={q.sym} /></details>}
+    </div>
+  );
+}
+
+// ─── checkpoint run: fixed 8 questions, pass with 7 ─────────────────────
+function CheckpointRun({ cfg, solfege, cp, onExit, onToast }) {
+  const deck = useRef(makeRootDeck());
+  const makeQ = () => cfg.makeCpQ(cp, solfege, deck.current);
+  const [qNum, setQNum] = useState(1);
+  const [q, setQ] = useState(makeQ);
+  const [picked, setPicked] = useState(null);
+  const [correct, setCorrect] = useState(0);
+  const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    if (cfg.autoplay && !result) { const t = setTimeout(() => playInterval(q.midis), 350); return () => clearTimeout(t); }
+    return undefined;
+  }, [q, result, cfg.autoplay]);
+
+  const answer = (opt) => {
+    if (picked) return;
+    setPicked(opt);
+    if (opt.correct) setCorrect((c) => c + 1);
+    if (cfg.reveal) cfg.reveal(q);
+  };
+
+  const next = () => {
+    if (qNum >= CP_QUESTIONS) {
+      const res = recordCheckpoint(cp.id, correct, CP_QUESTIONS);
+      setResult(res);
+      onToast(checkAchievements());
+      return;
+    }
+    setQNum((n) => n + 1);
+    setPicked(null);
+    setQ(makeQ());
+  };
+
+  const restart = () => { setQNum(1); setCorrect(0); setPicked(null); setResult(null); setQ(makeQ()); };
+  useHotkeys({ r: () => { if (cfg.autoplay) playInterval(q.midis); else if (picked) cfg.reveal(q); } }, !result);
+
+  if (result) {
+    return (
+      <div>
+        <div className="row" style={{ marginBottom: 12 }}>
+          <button className="btn small" onClick={onExit}><ArrowLeft /> Path</button>
+          <b style={{ fontSize: 16 }}>🚩 {cp.name}</b>
+        </div>
+        <div className="card" style={{ textAlign: 'center' }}>
+          <h2>{result.passed ? 'Checkpoint passed! 🏁' : 'Not this time'}</h2>
+          <p style={{ fontSize: 34, margin: '6px 0', fontWeight: 800 }}>{correct} / {CP_QUESTIONS}</p>
+          <p className="muted">
+            {result.passed
+              ? correct === CP_QUESTIONS ? 'Perfect run — flawless.' : `Passed with ${correct} of ${CP_QUESTIONS} — the path continues.`
+              : `You need ${CP_PASS} to pass. Every miss came with its explanation — one more run.`}
+          </p>
+          <div className="row" style={{ justifyContent: 'center', marginTop: 10 }}>
+            {!result.passed && <button className="btn primary" onClick={restart}><Play /> Try again</button>}
+            <button className="btn" onClick={onExit}>Back to path</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="row" style={{ marginBottom: 12 }}>
+        <button className="btn small" onClick={onExit}><ArrowLeft /> Path</button>
+        <b style={{ fontSize: 16 }}>🚩 {cp.name}</b>
+        <span className="chip violet">Q {qNum}/{CP_QUESTIONS}</span>
+        <span className="chip amber">{correct} correct</span>
+      </div>
+      <div className="card">
+        <div className="row" style={{ marginBottom: 12 }}>
+          <h2 style={{ margin: 0 }}>{q.prompt}</h2>
+          {cfg.autoplay && <button className="btn small" onClick={() => playInterval(q.midis)}><Volume2 /> Replay</button>}
+        </div>
+        <QOptions q={q} picked={picked} onPick={answer} onNext={next} />
+        {picked && (
+          <Explain q={q} picked={picked} onNext={next}
+            nextLabel={qNum >= CP_QUESTIONS ? 'Finish' : 'Next'}
+            extra={
+              <button className="btn small" onClick={() => (cfg.autoplay ? playInterval(q.midis) : cfg.reveal(q))}>
+                <Volume2 /> {cfg.hearLabel}
+              </button>
+            }
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── speed round (all tracks) ────────────────────────────────────────────
+function Speed({ cfg, solfege, lvl, onExit, onToast }) {
+  const deck = useRef(makeRootDeck());
+  const makeQ = () => cfg.makeQ(lvl, solfege, [], deck.current);
+  const [q, setQ] = useState(makeQ);
+  const [left, setLeft] = useState(SPEED_SECONDS);
+  const [score, setScore] = useState(0);
+  const [misses, setMisses] = useState(0);
+  const [flash, setFlash] = useState('');
+  const [over, setOver] = useState(null);
+  const scoreRef = useRef(0);
+
+  useEffect(() => {
+    if (over) return undefined;
+    const t = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(t);
+  }, [over]);
+  useHotkeys({ r: () => { if (cfg.autoplay && !over) playInterval(q.midis); } });
+
+  useEffect(() => {
+    if (cfg.autoplay && !over) playInterval(q.midis);
+  }, [q, over, cfg.autoplay]);
+
+  useEffect(() => {
+    if (left <= 0 && !over) {
+      const res = recordSpeed(lvl.id, scoreRef.current);
+      setOver(res);
+      onToast(checkAchievements());
+    }
+    // runs once when the clock reaches 0; onToast is a new function each parent render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [left, over]);
+
+  const answer = (opt) => {
+    if (over || left <= 0) return;
+    if (opt.correct) { scoreRef.current += 1; setScore(scoreRef.current); setFlash('right'); }
+    else { setMisses((m) => m + 1); setFlash('wrong'); }
+    setTimeout(() => setFlash(''), 180);
+    setQ(makeQ());
+  };
+
+  return (
+    <div>
+      <div className="row" style={{ marginBottom: 12 }}>
+        <button className="btn small" onClick={onExit}><ArrowLeft /> Path</button>
+        <b style={{ fontSize: 16 }}><Zap style={{ width: 15, height: 15, verticalAlign: '-2px' }} /> Speed · {lvl.name}</b>
+      </div>
+      {!over ? (
+        <div className={`card speed-card ${flash}`}>
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <span className="chip violet" style={{ fontSize: 14 }}>⏱ {left}s</span>
+            <span className="chip amber" style={{ fontSize: 14 }}>{score} correct</span>
+          </div>
+          <div className="row" style={{ margin: '14px 0' }}>
+            <h2 style={{ margin: 0 }}>{q.prompt}</h2>
+            {cfg.autoplay && <button className="btn small" onClick={() => playInterval(q.midis)}><Volume2 /> Replay</button>}
+          </div>
+          <QOptions q={q} picked={null} onPick={answer} />
+        </div>
+      ) : (
+        <div className="card" style={{ textAlign: 'center' }}>
+          <h2>Time!</h2>
+          <p style={{ fontSize: 34, margin: '6px 0', fontWeight: 800 }}>{score}</p>
+          <p className="muted">{misses} missed · best: {over.best}{over.isBest && score > 0 ? ' — new record! 🎉' : ''}</p>
+          <div className="row" style={{ justifyContent: 'center', marginTop: 10 }}>
+            <button className="btn primary" onClick={() => { scoreRef.current = 0; setScore(0); setMisses(0); setLeft(SPEED_SECONDS); setOver(null); setQ(makeQ()); }}>
+              <Play /> Again
+            </button>
+            <button className="btn" onClick={onExit}>Back to path</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── shared bits ─────────────────────────────────────────────────────────
+function QOptions({ q, picked, onPick, onNext }) {
+  const idx = picked ? q.options.indexOf(picked) : null;
+  return <Options options={q.options} picked={idx} onPick={(i) => onPick(q.options[i])} onNext={onNext} layout="wide" />;
+}
+
+function Explain({ q, picked, onNext, extra, nextLabel = 'Next' }) {
+  return (
+    <div className={`explain ${picked.correct ? 'good' : 'bad'}`} role="status">
+      <b>{picked.correct ? 'Right.' : 'Not quite — here\u2019s what happened:'}</b>
+      <ul>
+        {q.explain(picked).map((line, i) => <li key={i}>{line}</li>)}
+      </ul>
+      <div className="row">
+        {extra}
+        <NextButton onClick={onNext}>{nextLabel}</NextButton>
+      </div>
+    </div>
+  );
+}

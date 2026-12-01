@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Robin Guitar</string>
+    <string name="title_activity_main">Robin Guitar</string>
+    <string name="package_name">com.tik.guitarlearner</string>
+    <string name="custom_url_scheme">com.tik.guitarlearner</string>
+</resources>

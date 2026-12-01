@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Robin Guitar</title>
+    <meta name="description" content="Free jazz guitar practice app: daily sessions, chord and scale theory, ear training, fretboard drills, play-along backing tracks, metronome and tuner." />
+    <meta name="theme-color" content="#14241e" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <script>
+      // Apply the saved theme before first paint (no flash of the wrong theme).
+      try {
+        var s = JSON.parse(localStorage.getItem('gl-settings-v1') || '{}').theme || 'system';
+        var light = s === 'light' || (s === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches);
+        document.documentElement.dataset.theme = light ? 'light' : 'dark';
+      } catch (e) { document.documentElement.dataset.theme = 'dark'; }
+    </script>
+    <style>html[data-theme='dark'], html[data-theme='dark'] body { background: #14241e; } html[data-theme='light'], html[data-theme='light'] body { background: #f7f4eb; } body { margin: 0; }</style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Robin Guitar needs JavaScript to run.</noscript>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
