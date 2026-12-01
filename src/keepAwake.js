@@ -5,7 +5,8 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 // Reasons (a backing track or metronome running, the microphone listening,
 // a "play it on the guitar" card on screen) each hold a token; the screen
 // may sleep again once none is held. Android uses a small native plugin
-// (KeepAwakePlugin.java) because its WebView has no Screen Wake Lock API.
+// (KeepAwakePlugin.java) that sets the window's keep-screen-on flag, so it
+// does not depend on WebView support for the Screen Wake Lock API.
 const holders = new Set();
 const native = Capacitor.isNativePlatform() ? registerPlugin('KeepAwake') : null;
 let lock = null;
