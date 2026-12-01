@@ -1,0 +1,208 @@
+// ─── The learner profile: one learning path for the whole app ───────────
+// Placement evidence, the current course, finished lessons, how lessons went
+// and the daily session all live here, saved under the theory-course key as
+// version 3. Learn, Practice and Library read the same profile, so the next
+// step agrees everywhere. Versions 1 and 2 (4.2 and earlier) are migrated.
+import { COURSES, PLACEMENT, THEORY_KEY, generate, lessonById, makeRng, placementJourney } from './theoryCourses.js';
+import { EMPTY, migrateProfile } from './profile.js';
+import { placeInJourney } from './journey.js';
+import { localDay, readData, writeData } from './storage.js';
+
+export { EMPTY, PROFILE_VERSION, validProfile, migrateProfile } from './profile.js';
+export const WARMUP_MAX = 2; // review questions before the new lesson
+export const PRACTICE_NEW = 4; // practice questions on the new lesson
+
+export function loadProfile(today = localDay()) {
+  const raw = readData(THEORY_KEY, null);
+  const p = raw ? migrateProfile(raw, today) : null;
+  const profile = p || structuredClone(EMPTY);
+  // A finished session belongs to its day; a new day starts fresh.
+  if (profile.session?.stage === 'done' && profile.session.day !== today) profile.session = null;
+  return profile;
+}
+export const saveProfile = (p) => writeData(THEORY_KEY, p);
+
+// ─── placement ───────────────────────────────────────────────────────────
+// Two questions per topic, in course order. The check stops early once two
+// topics in a row show clear gaps; later topics count as "not checked".
+const pair = (answers, course) => [answers[course * 2], answers[course * 2 + 1]];
+const right = (answers, i) => answers[i] === PLACEMENT[i].answer;
+export function topicResults(placement) {
+  return COURSES.map((c, course) => {
+    if (placement.source === 'self') {
+      const known = placement.known.includes(course);
+      return { course, status: known ? 'known' : 'gap', self: true, right: 0, asked: 0, unsure: 0, questions: [] };
+    }
+    const idx = [course * 2, course * 2 + 1].filter((i) => i < placement.answers.length && PLACEMENT[i]);
+    if (!idx.length) return { course, status: 'unchecked', right: 0, asked: 0, unsure: 0, questions: [] };
+    const r = idx.filter((i) => right(placement.answers, i)).length;
+    const unsure = idx.filter((i) => placement.answers[i] === null).length;
+    const status = idx.length < 2 ? 'unchecked' : r === 2 ? 'known' : r === 1 ? 'partly' : 'gap';
+    return { course, status, right: r, asked: idx.length, unsure, questions: idx.map((i) => ({ ...PLACEMENT[i], chosen: placement.answers[i] })) };
+  });
+}
+export function nextPlacementIndex(placement) {
+  const a = placement.answers;
+  if (a.length >= PLACEMENT.length) return null;
+  // Two topics in a row with no right answers: enough to place the learner.
+  const topicsDone = Math.floor(a.length / 2);
+  if (a.length % 2 === 0 && topicsDone >= 2) {
+    const gap = (c) => pair(a, c).every((v, k) => !right(a, c * 2 + k));
+    if (gap(topicsDone - 1) && gap(topicsDone - 2)) return null;
+  }
+  return a.length;
+}
+// The first topic that is not clearly known. Everything known: the last course.
+export function recommendedCourse(placement) {
+  const first = topicResults(placement).findIndex((t) => t.status !== 'known');
+  return first < 0 ? COURSES.length - 1 : first;
+}
+
+// ─── courses and lessons ────────────────────────────────────────────────
+export const lessonsOf = (course) => COURSES[course].lessons.map((l) => l.id);
+export function nextLessonId(p, course = p.course) {
+  if (course === null) return null;
+  return lessonsOf(course).find((id) => !p.finished.includes(id)) || null;
+}
+export const courseDone = (p, course) => lessonsOf(course).every((id) => p.finished.includes(id));
+
+// Accuracy of first attempts in one course's lessons.
+export function courseAccuracy(p, course) {
+  let right = 0; let total = 0;
+  for (const id of lessonsOf(course)) { right += p.stats[id]?.right || 0; total += p.stats[id]?.total || 0; }
+  return { right, total, rate: total ? right / total : null };
+}
+
+// Lesson performance refines the placement: very high accuracy suggests
+// moving on; low accuracy suggests reviewing the course before.
+export function suggestion(p) {
+  if (p.course === null || p.session) return null;
+  const { total, rate } = courseAccuracy(p, p.course);
+  if (total >= 8 && rate >= 0.9 && p.course < COURSES.length - 1 && !courseDone(p, p.course)) {
+    const key = `ahead-${p.course}`;
+    return p.nudge === key ? null : { key, kind: 'ahead', course: p.course + 1 };
+  }
+  if (total >= 6 && rate < 0.5 && p.course > 0) {
+    const key = `back-${p.course}`;
+    return p.nudge === key ? null : { key, kind: 'back', course: p.course - 1 };
+  }
+  return null;
+}
+
+// The Practice drill that matches the current course.
+export function practiceFor(p) {
+  if (p.course === null) return null;
+  return { ...COURSES[p.course].journey, course: p.course };
+}
+
+// ─── changes to the profile (each returns a new profile) ────────────────
+export function answerPlacement(p, choice) {
+  return { ...p, placement: { ...p.placement, answers: [...p.placement.answers, choice], source: 'check', intro: true } };
+}
+export function undoPlacement(p) {
+  return { ...p, placement: { ...p.placement, answers: p.placement.answers.slice(0, -1) } };
+}
+export function finishPlacement(p) {
+  return { ...p, placement: { ...p.placement, done: true } };
+}
+export function restartPlacement(p, { intro = false } = {}) {
+  return { ...p, course: null, session: null, placement: { ...EMPTY.placement, intro } };
+}
+export function selfPlacement(p, known) {
+  return { ...p, placement: { ...EMPTY.placement, done: true, source: 'self', known: [...known].sort(), intro: true } };
+}
+export function chooseCourse(p, course) {
+  placeInJourney(placementJourney(course));
+  return { ...p, course, session: null, nudge: '' };
+}
+export const dismissSuggestion = (p, key) => ({ ...p, nudge: key });
+
+// Lessons to warm up with: unresolved mistakes first, then other finished
+// lessons from earlier days.
+function warmupLessons(p, lessonId, r) {
+  const missed = Object.entries(p.mistakes).filter(([id, n]) => n > 0 && id !== lessonId).sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  const rest = r.shuffle(p.finished.filter((id) => id !== lessonId && !missed.includes(id)));
+  return [...missed, ...rest].slice(0, WARMUP_MAX);
+}
+function questionsFor(id, r, n, taken, part) {
+  const out = [];
+  for (let i = 0; i < 60 && out.length < n; i++) {
+    const q = generate(id, r);
+    if (!taken.has(q.prompt)) { taken.add(q.prompt); out.push({ ...q, part }); }
+  }
+  return out;
+}
+
+// A daily session: warm-up review, one lesson taught in short steps, then
+// practice with new notes and keys. `warmup: false` when the learner keeps
+// going after finishing a lesson today.
+export function startSession(p, lessonId, { today = localDay(), warmup = true, seed } = {}) {
+  const repeat = p.finished.includes(lessonId);
+  const r = makeRng(seed || `${today}|${lessonId}${repeat ? `|repeat|${Date.now()}` : ''}`);
+  const taken = new Set();
+  const warm = warmup ? warmupLessons(p, lessonId, r).flatMap((id) => questionsFor(id, r, 1, taken, 'warmup')) : [];
+  const practice = questionsFor(lessonId, r, PRACTICE_NEW, taken, 'practice');
+  return {
+    ...p,
+    session: { day: today, lessonId, stage: warm.length ? 'warmup' : 'learn', step: 0, picked: null, repeat, warmup: warm, practice, results: { right: 0, total: 0, fixed: [], open: [] } },
+  };
+}
+export const currentQuestion = (s) => (s?.stage === 'warmup' ? s.warmup[0] : s?.stage === 'practice' ? s.practice[0] : null);
+
+export function pickAnswer(p, choice) {
+  const s = p.session; const q = currentQuestion(s);
+  if (!q || s.picked !== null) return p;
+  const correct = choice === q.answer;
+  const stats = { ...p.stats }; const mistakes = { ...p.mistakes };
+  const results = { ...s.results, fixed: [...s.results.fixed], open: [...s.results.open] };
+  if (!q.retry) {
+    const st = stats[q.lesson] || { right: 0, total: 0 };
+    stats[q.lesson] = { right: st.right + (correct ? 1 : 0), total: st.total + 1 };
+    results.total += 1; if (correct) results.right += 1;
+  }
+  if (!correct) {
+    mistakes[q.lesson] = (mistakes[q.lesson] || 0) + 1;
+    if (!results.open.includes(q.fixes || q.prompt)) results.open.push(q.fixes || q.prompt);
+  } else if (q.retry || q.part === 'warmup') {
+    // A later right answer resolves one earlier miss of this concept.
+    if (mistakes[q.lesson]) mistakes[q.lesson] -= 1;
+    if (!mistakes[q.lesson]) delete mistakes[q.lesson];
+    if (q.retry) {
+      results.fixed.push(q.fixes);
+      results.open = results.open.filter((x) => x !== q.fixes);
+    }
+  }
+  return { ...p, stats, mistakes, session: { ...s, picked: choice, results } };
+}
+
+// After feedback: a missed question comes back as a similar one with
+// different notes after one more question (straight away if none is left).
+export function continueSession(p, { now = Date.now() } = {}) {
+  const s = p.session; const q = currentQuestion(s);
+  if (!q || s.picked === null) return p;
+  const part = s.stage === 'warmup' ? 'warmup' : 'practice';
+  const list = [...s[part]].slice(1);
+  if (s.picked !== q.answer) {
+    const again = { ...generate(q.lesson, makeRng(`${q.prompt}|${now}`)), part, retry: true, fixes: q.fixes || q.prompt };
+    list.splice(Math.min(1, list.length), 0, again);
+  }
+  let session = { ...s, [part]: list, picked: null };
+  if (!list.length) session = part === 'warmup' ? { ...session, stage: 'learn', step: 0 } : { ...session, stage: 'done' };
+  let next = { ...p, session };
+  if (session.stage === 'done') next = completeLesson(next);
+  return next;
+}
+export function learnStep(p, step) { return { ...p, session: { ...p.session, step } }; }
+export function startPractice(p) { return { ...p, session: { ...p.session, stage: 'practice', picked: null } }; }
+
+function completeLesson(p) {
+  const id = p.session.lessonId;
+  const finished = p.finished.includes(id) ? p.finished : [...p.finished, id];
+  const course = lessonById(id).course;
+  const next = { ...p, finished, lastDone: p.session.day };
+  // Finishing a course opens its practice level and the next course's levels.
+  if (courseDone(next, course)) placeInJourney(placementJourney(Math.min(course + 1, COURSES.length - 1)));
+  return next;
+}
+// "Finish for today" keeps the finished session so Learn shows today's summary.
+export const endSession = (p) => ({ ...p, session: null });

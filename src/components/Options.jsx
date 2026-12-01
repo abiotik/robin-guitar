@@ -30,8 +30,9 @@ export default function Options({ options, picked, onPick, onNext, layout = 'aut
           >
             {i < 9 && <kbd className="opt-key" aria-hidden="true">{i + 1}</kbd>}
             <span className="opt-label">{o.label}</span>
-            {state === 'correct' && <Check className="opt-icon" aria-label="correct answer" />}
-            {state === 'wrong' && <X className="opt-icon" aria-label="your answer" />}
+            {/* Words, not only colour: the learner's choice stays named. */}
+            {state === 'correct' && <span className="opt-tag good"><Check className="opt-icon" aria-hidden="true" />{i === picked ? 'Your answer · correct' : 'Correct answer'}</span>}
+            {state === 'wrong' && <span className="opt-tag bad"><X className="opt-icon" aria-hidden="true" />Your answer</span>}
           </button>
         );
       })}

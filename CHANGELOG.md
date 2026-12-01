@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+### One learning path
+- **Learn is the one home:** the welcome screen, the placement check, the course path and today's lesson all live there. Practice and the Library follow the same course, using one learner profile.
+- **Placement check:**
+  - An introduction explains what Robin teaches and how the check works.
+  - Up to 10 questions across five topics, with two new jazz harmony questions. "I'm not sure yet" is always available.
+  - The check stops early after two topics in a row are new.
+  - The result is a starting suggestion that shows what each topic's answers showed. Unasked topics are marked "not checked", never known.
+  - You can choose another course or retake the check.
+- **Courses:** each course lists its outcomes and what it builds on. Lessons show Done, Up next or Later, with a one-line outcome.
+- **Daily lesson:**
+  - A warm-up on past mistakes.
+  - The lesson in short steps, with new words explained first and a worked example with playable, highlighted notes.
+  - Practice in new keys.
+  - A completion screen with what you learned, corrected mistakes, what comes next, and "Finish for today" or "Continue learning".
+  - Interrupted lessons resume exactly; "Stop for now" keeps your place.
+- **Mistake feedback** (all quizzes): your answer and the correct answer are labelled in words, the explanation says what went wrong, and the button says Continue. A missed question returns as a similar one after one more, and repeated misses come back in later warm-ups.
+- **Adjusting suggestions:** if you answer nearly everything right first time, Learn suggests moving on to the next course. If a course is a struggle, it suggests reviewing the one before.
+- **Practice (was Journey):**
+  - It opens with the drill for your course instead of its own next step.
+  - Chord session (the old Today "Chord practice"), Chord drill, Fretboard, Ear training and ii–V–I are practice tools, each with the course it builds on.
+- **Library (was Theory):** the theory chapters plus Scales & chords and Boxes & grips. Lessons link to the matching chapter.
+- **Navigation:** the sidebar is Learn, Practice, Library and Progress, plus Tools (Play-along, Metronome, Tuner). The phone bar is Learn, Practice, Fretboard, Chords, Library and More.
+- **Readability:** muted text now meets 7:1 contrast in the light theme, and answer feedback uses readable green and red labels. Learning screens use 48px buttons.
+- **Saved progress:** 4.2 progress (placement answers, course, finished lessons and an unfinished drill) moves into the new profile automatically. Older backups still restore.
+
 ### Hands on the guitar
 - The screen stays on while a backing track, the metronome or play-along is running, while the microphone listens (tuner and note checks), and while a "Put it on the guitar" card is open. Android uses a small native plugin; the desktop app now allows the screen wake lock.
 - After you answer, the Continue / Next button scrolls into view above the bottom bar, so you no longer scroll to reach it.

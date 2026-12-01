@@ -1,9 +1,9 @@
 import React, { createContext, useEffect, useRef, useState } from 'react';
 import {
-  Sun, Route, BookOpen, Layers, LayoutGrid, Target, Ear, Repeat, ListMusic, Guitar, Timer, BarChart3,
-  Settings as SettingsIcon, Gauge, MoreHorizontal, X,
+  GraduationCap, Dumbbell, BookOpen, Layers, LayoutGrid, Target, Ear, Repeat, ListMusic, Guitar, Timer, BarChart3,
+  Settings as SettingsIcon, Gauge, MoreHorizontal, X, Music2,
 } from 'lucide-react';
-import TodayTab from './tabs/Today.jsx';
+import TodayTab, { ChordSession } from './tabs/Today.jsx';
 import JourneyTab from './tabs/Journey.jsx';
 import TheoryTab from './tabs/Theory.jsx';
 import ReferenceTab from './tabs/Reference.jsx';
@@ -30,38 +30,46 @@ import { useKeepAwake } from './keepAwake.js';
 // Kept for existing components: true when solfège note names are on.
 export const SolfegeContext = createContext(false);
 
-const GROUPS = [
-  { label: 'Practice', items: [
-    { id: 'today', label: 'Today', icon: Sun, comp: TodayTab },
-    { id: 'journey', label: 'Journey', icon: Route, comp: JourneyTab },
-    { id: 'progress', label: 'Progress', icon: BarChart3, comp: ProgressTab },
-  ] },
-  { label: 'Learn', items: [
-    { id: 'theory', label: 'Theory', icon: BookOpen, comp: TheoryTab },
-    { id: 'reference', label: 'Scales & chords', icon: Layers, comp: ReferenceTab },
-    { id: 'boxes', label: 'Boxes & grips', icon: LayoutGrid, comp: BoxesTab },
-  ] },
-  { label: 'Train', items: [
-    { id: 'drill', label: 'Chord drill', icon: Target, comp: DrillTab },
-    { id: 'ear', label: 'Ear training', icon: Ear, comp: EarTab },
-    { id: 'fretboard', label: 'Fretboard notes', icon: Guitar, comp: FretboardTab },
-    { id: '251', label: 'ii–V–I', icon: Repeat, comp: TwoFiveOneTab },
-  ] },
-  { label: 'Play', items: [
-    { id: 'prog', label: 'Play-along', icon: ListMusic, comp: ProgressionsTab },
-    { id: 'metronome', label: 'Metronome', icon: Timer, comp: MetronomeTab },
-    { id: 'tuner', label: 'Tuner', icon: Gauge, comp: TunerTab },
-  ] },
+// Every page. `parent` is the hub a page is reached from: the hub stays
+// highlighted in the navigation while the page is open.
+const TABS = [
+  { id: 'today', label: 'Learn', icon: GraduationCap, comp: TodayTab },
+  { id: 'journey', label: 'Practice', icon: Dumbbell, comp: JourneyTab },
+  { id: 'theory', label: 'Library', icon: BookOpen, comp: TheoryTab },
+  { id: 'progress', label: 'Progress', icon: BarChart3, comp: ProgressTab },
+  { id: 'session', label: 'Chord session', icon: Music2, comp: ChordSession, parent: 'journey' },
+  { id: 'drill', label: 'Chord drill', icon: Target, comp: DrillTab, parent: 'journey' },
+  { id: 'ear', label: 'Ear training', icon: Ear, comp: EarTab, parent: 'journey' },
+  { id: 'fretboard', label: 'Fretboard notes', icon: Guitar, comp: FretboardTab, parent: 'journey' },
+  { id: '251', label: 'ii–V–I', icon: Repeat, comp: TwoFiveOneTab, parent: 'journey' },
+  { id: 'reference', label: 'Scales & chords', icon: Layers, comp: ReferenceTab, parent: 'theory' },
+  { id: 'boxes', label: 'Boxes & grips', icon: LayoutGrid, comp: BoxesTab, parent: 'theory' },
+  { id: 'prog', label: 'Play-along', icon: ListMusic, comp: ProgressionsTab },
+  { id: 'metronome', label: 'Metronome', icon: Timer, comp: MetronomeTab },
+  { id: 'tuner', label: 'Tuner', icon: Gauge, comp: TunerTab },
 ];
-const TABS = GROUPS.flatMap((g) => g.items);
-// Phone bottom bar: the learning sections. Play-along, Tuner and the rest
-// are in More. Short labels so six items fit a 360px-wide phone.
-const BOTTOM = ['today', 'journey', 'fretboard', 'theory', 'drill'];
+const byId = (id) => TABS.find((t) => t.id === id);
+// Desktop sidebar: one learning home, two hubs, progress, and the tools.
+const SIDEBAR = [
+  { label: null, items: ['today', 'journey', 'theory', 'progress'] },
+  { label: 'Tools', items: ['prog', 'metronome', 'tuner'] },
+];
+// Phone "More" sheet: every page, grouped.
+const SHEET = [
+  { label: 'Learn', items: ['today', 'journey', 'theory', 'progress'] },
+  { label: 'Practice', items: ['session', 'drill', 'ear', 'fretboard', '251'] },
+  { label: 'Library', items: ['reference', 'boxes'] },
+  { label: 'Tools', items: ['prog', 'metronome', 'tuner'] },
+];
+// Phone bottom bar: Learn first, then practice and reading. Short labels so
+// six items fit a 360px-wide phone.
+const BOTTOM = ['today', 'journey', 'fretboard', 'drill', 'theory'];
 const SHORT = { fretboard: 'Fretboard', drill: 'Chords' };
 
 export default function App() {
   const { settings, update } = useSettingsState();
   const [tab, navigateRaw] = useHashRoute(TABS.map((t) => t.id), 'today');
+  const hub = byId(tab)?.parent || tab; // highlighted in the navigation
   const [moreOpen, setMoreOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [storageError, setStorageError] = useState(false);
@@ -109,23 +117,24 @@ export default function App() {
 
   useEffect(() => { document.title = settings.welcomed ? `${active.label} · Robin Guitar` : 'Welcome · Robin Guitar'; }, [active, settings.welcomed]);
 
-  const navGroup = (g) => (
-    <div className="nav-group" key={g.label}>
-      <div className="nav-group-label">{g.label}</div>
-      {g.items.map((t) => {
-        const Icon = t.icon;
+  const navGroup = (g, highlight) => (
+    <div className="nav-group" key={g.label || 'main'}>
+      {g.label && <div className="nav-group-label">{g.label}</div>}
+      {g.items.map((id) => {
+        const t = byId(id); const Icon = t.icon;
+        const on = id === tab || (highlight && id === hub);
         return (
-          <button key={t.id} title={t.label} aria-current={t.id === tab ? 'page' : undefined}
-            className={t.id === tab ? 'active' : ''} onClick={() => navigate(t.id)}>
+          <button key={id} aria-current={id === tab ? 'page' : on ? 'true' : undefined}
+            className={on ? 'active' : ''} onClick={() => navigate(id)}>
             <Icon aria-hidden="true" /> <span className="label">{t.label}</span>
           </button>
         );
       })}
     </div>
   );
-  const navList = () => (
+  const navList = (groups, highlight) => (
     <nav className="nav" aria-label="Main navigation">
-      {GROUPS.map(navGroup)}
+      {groups.map((g) => navGroup(g, highlight))}
     </nav>
   );
 
@@ -135,7 +144,7 @@ export default function App() {
       <SettingsContext.Provider value={{ settings, update }}>
         <Welcome onChoose={(choice) => {
           applyStart(choice);
-          update({ welcomed: true, practiceTrack: 'basics' });
+          update({ welcomed: true });
           navigateRaw('today');
         }} />
       </SettingsContext.Provider>
@@ -154,7 +163,7 @@ export default function App() {
 
           <aside className="sidebar" aria-label="Sidebar">
             <div className="brand"><Logo /> <span>Robin Guitar<small>jazz guitar · practice</small></span></div>
-            {navList()}
+            {navList(SIDEBAR, true)}
             <PracticeWidget />
             <button className="nav-settings" onClick={() => setSettingsOpen(true)}><SettingsIcon aria-hidden="true" /> <span className="label">Settings</span></button>
           </aside>
@@ -168,30 +177,31 @@ export default function App() {
             )}
             {storageError && <div className="banner warn" role="alert">Progress could not be saved. Free some device storage, then export a backup from Progress.</div>}
             <ErrorBoundary resetKey={active.id}
-              onReset={active.id === 'today' ? () => { try { localStorage.removeItem('gl-daily-v1'); } catch { /* ignore */ } } : undefined}
-              resetLabel="End today’s session">
+              onReset={active.id === 'session' ? () => { try { localStorage.removeItem('gl-daily-v1'); } catch { /* ignore */ } } : undefined}
+              resetLabel="End this chord session">
               <Comp key={active.id} onNavigate={navigate} />
             </ErrorBoundary>
           </main>
 
           <nav className="bottom-nav" aria-label="Quick navigation">
             {BOTTOM.map((id) => {
-              const t = TABS.find((x) => x.id === id); const Icon = t.icon;
+              const t = byId(id); const Icon = t.icon;
+              const on = tab === id || (hub === id && !BOTTOM.includes(tab));
               return (
-                <button key={id} className={tab === id ? 'active' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => navigate(id)}
+                <button key={id} className={on ? 'active' : ''} aria-current={tab === id ? 'page' : on ? 'true' : undefined} onClick={() => navigate(id)}
                   aria-label={SHORT[id] && t.label.startsWith(SHORT[id]) ? t.label : undefined}>
                   <Icon aria-hidden="true" /><span>{SHORT[id] || t.label}</span>
                 </button>
               );
             })}
-            <button ref={moreBtnRef} className={moreOpen || !BOTTOM.includes(tab) ? 'active' : ''} aria-expanded={moreOpen} aria-controls="more-sheet" onClick={() => setMoreOpen(!moreOpen)}>
+            <button ref={moreBtnRef} className={moreOpen || !BOTTOM.includes(hub) ? 'active' : ''} aria-expanded={moreOpen} aria-controls="more-sheet" onClick={() => setMoreOpen(!moreOpen)}>
               <MoreHorizontal aria-hidden="true" /><span>More</span>
             </button>
           </nav>
           {moreOpen && (
             <div className="sheet-backdrop" onClick={() => setMoreOpen(false)}>
               <div className="sheet" id="more-sheet" ref={sheetRef} role="dialog" aria-modal="true" aria-label="All sections" onClick={(e) => e.stopPropagation()}>
-                {navList()}
+                {navList(SHEET, false)}
                 <PracticeWidget />
               </div>
             </div>

@@ -20,6 +20,8 @@
   --green-dim: rgba(74, 222, 128, 0.14);
   --red: #f87171;
   --red-dim: rgba(248, 113, 113, 0.14);
+  --good-text: #4ade80;
+  --bad-text: #fca5a5;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   /* fretboard */
   --board: #24382d;
@@ -41,7 +43,7 @@
   --surface3: #e1eadd;
   --border: #d2ded1;
   --text: #20382b;
-  --muted: #52695a;
+  --muted: #3f5447; /* 7:1 on the cream background (WCAG AAA) */
   --accent: #286445;
   --accent-strong: #286445;
   --accent-dim: rgba(40, 100, 69, 0.1);
@@ -51,6 +53,8 @@
   --green-dim: rgba(19, 128, 74, 0.1);
   --red: #c7362f;
   --red-dim: rgba(199, 54, 47, 0.09);
+  --good-text: #0b5c33;
+  --bad-text: #9e2620;
   --shadow: 0 10px 30px rgba(20, 40, 30, 0.14);
   --board: #f4efe6;
   --fret: #c9bfa9;
@@ -227,9 +231,9 @@ label.check svg { width: 16px; height: 16px; color: var(--accent); }
 .opt-key { flex-shrink: 0; font-size: 11px; min-width: 20px; text-align: center; }
 .opt-label { flex: 1; }
 .opt-icon { width: 18px; height: 18px; }
-.option.correct { background: var(--green-dim); border-color: var(--green); color: var(--green); }
-.option.wrong { background: var(--red-dim); border-color: var(--red); color: var(--red); }
-.option.dim { opacity: 0.45; }
+.option.correct { background: var(--green-dim); border-color: var(--green); color: var(--text); }
+.option.wrong { background: var(--red-dim); border-color: var(--red); color: var(--text); }
+.option.dim { color: var(--muted); }
 .explain {
   margin-top: 14px; padding: 13px 16px; border-radius: var(--radius-s); font-size: 14px;
   border: 1px solid var(--border); background: var(--surface2);
@@ -591,11 +595,7 @@ details.card > summary { cursor: pointer; font-weight: 650; }
 .theory-lesson h2 { margin-top: 0.7em; }
 .theory-lesson p { max-width: 62ch; }
 .lesson-example { display: grid; gap: 12px; margin: 18px 0; padding: 16px; background: var(--surface2); border-radius: var(--radius-s); }
-.theory-lessons li { margin: 8px 0; }
 .lesson-example small, .course-outline small { color: var(--muted); display: block; }
-.answer-stack { display: grid; max-width: 36rem; gap: 8px; margin: 16px 0; }
-.answer-stack .btn { justify-content: flex-start; min-height: 44px; padding-inline: 16px; text-align: left; }
-.answer-stack .btn.ghost { justify-self: start; }
 .warm-up { margin: 14px 0; padding: 10px 16px; border-left: 3px solid var(--accent); background: var(--accent-dim); }
 .warm-up p { margin: 3px 0; }
 .course-outline summary { cursor: pointer; font-weight: 650; }
@@ -607,15 +607,6 @@ details.card > summary { cursor: pointer; font-weight: 650; }
 .scale-hint summary { cursor: pointer; color: var(--accent); }
 .scale-hint ol { display: flex; flex-wrap: wrap; gap: 8px 28px; padding-left: 24px; }
 
-/* Today: always-visible switch between the theory course and chord practice */
-.today-switch { margin-bottom: 14px; }
-.today-switch button { display: inline-flex; align-items: center; gap: 6px; }
-.answer-stack .btn.correct, .answer-stack .btn.correct:disabled { background: var(--green-dim); border-color: var(--green); color: var(--green); opacity: 1; }
-.answer-stack .btn.wrong, .answer-stack .btn.wrong:disabled { background: var(--red-dim); border-color: var(--red); color: var(--red); opacity: 1; }
-.drill-count { margin: 0 0 6px; }
-.drill-result { max-width: 760px; margin-bottom: 14px; }
-.journey-link { max-width: 760px; margin-top: 14px; }
-.journey-link .eyebrow svg { width: 14px; height: 14px; vertical-align: -2px; }
 
 /* Fretboard: string-by-string plan */
 .fret-plan h2 { margin-top: 0; font-size: 1.05rem; }
@@ -624,9 +615,6 @@ details.card > summary { cursor: pointer; font-weight: 650; }
 .fret-tips ul { padding-left: 18px; margin: 8px 0 0; }
 .fret-tips li { margin-bottom: 6px; line-height: 1.45; }
 .landmarks { margin-top: 6px; }
-.course-intro { max-width: 760px; margin-bottom: 14px; }
-.course-intro summary { font-weight: 600; cursor: pointer; }
-.course-intro p { line-height: 1.55; margin: 10px 0 0; }
 
 /* ─── Welcome: first launch, full screen, no navigation ─── */
 .welcome { min-height: 100vh; min-height: 100dvh; display: flex; justify-content: center; background: var(--bg);
@@ -658,3 +646,109 @@ details.card > summary { cursor: pointer; font-weight: 650; }
 .welcome .btn { min-height: 48px; padding: 10px 18px; font-size: 15px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+
+/* Answer states name the choice in words; colour and icon support them. */
+.opt-tag { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-size: 13px; font-weight: 700; }
+.opt-tag .opt-icon { width: 16px; height: 16px; }
+.option.correct, .option.wrong { border-width: 2px; }
+.opt-tag.good { color: var(--good-text); }
+.opt-tag.bad { color: var(--bad-text); }
+
+/* ─── Learn: the learning home, placement, lessons and feedback ─── */
+.learn { max-width: 760px; }
+.learn .btn { min-height: 48px; padding: 10px 18px; font-size: 15px; }
+.learn .btn svg { width: 18px; height: 18px; }
+.learn h2 { font-size: 20px; line-height: 1.3; }
+.learn-hero h2 { font-size: 24px; margin: 4px 0 8px; }
+.learn-hero p, .learn .card > p { font-size: 16px; line-height: 1.55; max-width: 62ch; }
+.learn-step { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; font-weight: 600; margin: 0 0 6px; }
+.learn-step svg { width: 16px; height: 16px; color: var(--good-text); }
+.learn-dots { display: flex; gap: 6px; margin: 0 0 14px; }
+.learn-dots span { flex: 1; height: 4px; border-radius: 2px; background: var(--border); }
+.learn-dots span.done { background: var(--accent); }
+.learn-dots span.now { background: var(--accent); opacity: .55; }
+.learn-card { display: flex; flex-direction: column; gap: 14px; }
+.learn-question { font-size: 22px; line-height: 1.35; margin: 0; }
+.learn-text { font-size: 19px; line-height: 1.55; margin: 0; max-width: 36em; }
+.learn-sub { font-size: 15px; margin: 18px 0 6px; }
+.learn-list { margin: 6px 0 12px; padding-left: 20px; }
+.learn-list li { margin: 5px 0; line-height: 1.5; }
+.learn-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+.learn-nav { display: flex; gap: 10px; justify-content: space-between; align-items: center; margin-top: 6px; }
+.learn-main { margin-left: 0; }
+.learn-nav .learn-main { margin-left: auto; }
+.learn-pause { margin-top: 14px; }
+.learn-tip { border-color: var(--accent); }
+.feedback-title { display: flex; align-items: center; gap: 6px; font-weight: 750; font-size: 17px; margin: 0 0 4px; }
+.explain.good .feedback-title { color: var(--good-text); }
+.explain.bad .feedback-title { color: var(--bad-text); }
+.explain p { margin: 6px 0; }
+.explain .btn { margin-top: 8px; }
+
+/* New words, taught before they are tested */
+.terms { margin: 0; padding: 12px 14px; border-radius: var(--radius-s); background: var(--surface2); border: 1px solid var(--border); }
+.terms-title { margin: 0 0 6px; font-weight: 750; font-size: 14px; }
+.terms dl { margin: 0; }
+.terms div { display: flex; flex-wrap: wrap; gap: 0 6px; margin: 4px 0; font-size: 15px; line-height: 1.45; }
+.terms dt { font-weight: 700; }
+.terms dt::after { content: ':'; }
+.terms dd { margin: 0; }
+
+/* Playable note examples */
+.note-strip { display: grid; gap: 10px; }
+.note-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.note-btn { min-width: 52px; min-height: 52px; padding: 8px 12px; font: inherit; font-size: 18px; font-weight: 750; cursor: pointer;
+  border: 2px solid var(--border); border-radius: var(--radius-s); background: var(--surface2); color: var(--text); }
+.note-btn:hover { border-color: var(--accent); }
+.note-btn.on { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
+
+/* Placement evidence */
+.evidence { list-style: none; padding: 0; margin: 8px 0 12px; }
+.evidence li { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+.evidence li:first-child { border-top: 0; }
+.evidence p { margin: 3px 0 0; color: var(--muted); }
+.topic-icon { width: 20px; height: 20px; flex-shrink: 0; margin-top: 2px; color: var(--muted); }
+.topic-icon.known { color: var(--good-text); }
+.topic-icon.partly { color: var(--amber); }
+.topic-status { font-size: 13px; font-weight: 700; margin-left: 6px; color: var(--muted); }
+.topic-status.known { color: var(--good-text); }
+.evidence-q summary { cursor: pointer; color: var(--accent); font-weight: 650; min-height: 44px; display: flex; align-items: center; }
+.evidence-q p { color: var(--text); font-size: 14px; line-height: 1.5; }
+
+/* Course path: done, up next and later are distinct in words and shape */
+.lesson-rows { list-style: none; padding: 0; margin: 6px 0 0; }
+.lesson-rows li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+.lesson-rows li > div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.lesson-rows small { color: var(--muted); font-size: 14px; }
+.row-icon { width: 20px; height: 20px; flex-shrink: 0; color: var(--muted); }
+.lesson-rows li.done .row-icon { color: var(--good-text); }
+.lesson-rows li.current { background: var(--accent-dim); border-radius: var(--radius-s); padding: 12px; margin: 4px -12px; border-top-color: transparent; }
+.lesson-rows li.current .row-icon { color: var(--accent); }
+.row-state { font-size: 12px; font-weight: 750; letter-spacing: .02em; color: var(--muted); }
+.lesson-rows li.current .row-state { color: var(--accent); }
+.lesson-rows li.done .row-state { color: var(--good-text); }
+.course-list { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 12px; }
+.course-list li { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.course-list li h2 { margin: 0 0 4px; }
+.course-list li p { margin: 2px 0; }
+.learn-links p { margin: 4px 0; }
+
+/* Practice and Library hubs */
+.practice-tools { margin: 20px 0 8px; max-width: 760px; }
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 10px 0 18px; max-width: 760px; }
+.tool-card { display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 14px; min-height: 72px; cursor: pointer; font: inherit;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.tool-card:hover { border-color: var(--accent); }
+.tool-card > svg { width: 22px; height: 22px; flex-shrink: 0; color: var(--accent); margin-top: 2px; }
+.tool-card span { display: flex; flex-direction: column; gap: 3px; }
+.tool-card small { color: var(--muted); font-size: 14px; line-height: 1.4; }
+.tool-card .tool-after { font-size: 13px; }
+.drill-tracks-title { margin-top: 8px; }
+@media (max-width: 700px) {
+  .learn-hero h2 { font-size: 22px; }
+  .learn-question { font-size: 20px; }
+  .learn-text { font-size: 18px; }
+  .learn-actions .btn { flex: 1 1 auto; justify-content: center; }
+  .learn-nav .btn { flex: 1; justify-content: center; }
+}
+.learn-card [aria-live] { display: grid; gap: 14px; }

@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef, useContext } from 'react';
-import { Lock, CheckCircle2, Play, Zap, Trophy, ArrowLeft, Volume2, Flame, Ear, Music2, ListMusic, Flag } from 'lucide-react';
+import { Lock, CheckCircle2, Play, Zap, Trophy, ArrowLeft, Volume2, Flame, Ear, Music2, ListMusic, Flag, Target, Guitar, Repeat, GraduationCap } from 'lucide-react';
 import { SolfegeContext } from '../App.jsx';
 import {
   LEVELS, CHORD_PATH, EAR_PATH, SCALE_PATH, SCALE_LEVELS, PASS_POINTS, CP_QUESTIONS, CP_PASS,
-  loadJourney, levelState, pathUnlocked, nextPathStep, recordAnswer, recordCheckpoint, recordSpeed,
+  loadJourney, levelState, pathUnlocked, recordAnswer, recordCheckpoint, recordSpeed,
   makeQuestion, makeCheckpointQuestion, makeEarQuestion, makeEarCheckpointQuestion,
   makeScaleQuestion, makeScaleCheckpointQuestion, makeRootDeck, checkAchievements,
 } from '../journey.js';
@@ -12,7 +12,8 @@ import { chordMidis, scaleMidis, SCALES } from '../theory.js';
 import PlayOnGuitar from '../components/PlayOnGuitar.jsx';
 import { playChord, playMelodic } from '../audio.js';
 import Options, { NextButton } from '../components/Options.jsx';
-import { useSettings } from '../settings.js';
+import { COURSES } from '../theoryCourses.js';
+import { loadProfile, practiceFor } from '../learner.js';
 import { useHotkeys } from '../hooks.js';
 
 const SPEED_SECONDS = 60;
@@ -53,8 +54,16 @@ const TRACKS = {
   },
 };
 
+// Practice tools beyond the drill tracks, with the course they build on.
+const TOOLS = [
+  { id: 'session', icon: Music2, title: 'Chord session', text: 'Review, learn one chord type and play it with a backing track.', after: 2 },
+  { id: 'drill', icon: Target, title: 'Chord drill', text: 'Spell chords and name scale degrees in every key.', after: 2 },
+  { id: 'fretboard', icon: Guitar, title: 'Fretboard notes', text: 'Find any note on the neck, string by string.', after: 0 },
+  { id: 'ear', icon: Ear, title: 'Ear training', text: 'Hear intervals and chord qualities.', after: 1 },
+  { id: '251', icon: Repeat, title: 'ii–V–I', text: 'Play the progression in every key.', after: 3 },
+];
+
 export default function JourneyTab({ onNavigate }) {
-  const { update } = useSettings();
   const solfege = useContext(SolfegeContext);
   const [track, setTrack] = useState(() => {
     const t = localStorage.getItem('gl-track');
@@ -85,11 +94,20 @@ export default function JourneyTab({ onNavigate }) {
     <div>
       {view.mode === 'path' && (
         <>
-          <h1>Journey</h1>
-          <p className="sub">
-            Practise chord names, scales and listening. Looking for a theory course that fits your level? <button className="btn ghost" onClick={() => { update({ practiceTrack: 'basics' }); onNavigate('today'); }}>Find my theory course</button>
-          </p>
+          <h1>Practice</h1>
+          <p className="sub">Short drills that turn what you learn into quick recall. The first one matches your theory course.</p>
           <Header />
+          <ForYourCourse onNavigate={onNavigate} onStart={(t, item) => { pickTrack(t); setView({ mode: item.kind === 'checkpoint' ? 'checkpoint' : 'session', item }); }} />
+          <section className="practice-tools" aria-labelledby="tools-title">
+            <h2 id="tools-title" className="h-inline">Practice tools</h2>
+            <div className="tool-grid">{TOOLS.map((t) => {
+              const Icon = t.icon;
+              return <button key={t.id} className="tool-card" onClick={() => onNavigate(t.id)}>
+                <Icon aria-hidden="true" /><span><b>{t.title}</b><small>{t.text}</small><small className="tool-after">Best after {COURSES[t.after].title}</small></span>
+              </button>;
+            })}</div>
+          </section>
+          <h2 className="h-inline drill-tracks-title">Drill tracks</h2>
           <div className="seg" style={{ marginBottom: 16 }}>
             {Object.entries(TRACKS).map(([id, t]) => (
               <button key={id} className={track === id ? 'active' : ''} onClick={() => pickTrack(id)}>
@@ -118,6 +136,33 @@ export default function JourneyTab({ onNavigate }) {
   );
 }
 
+// The drill that matches the learner's current theory course (learner.js),
+// so Practice never suggests a different next step from Learn.
+function ForYourCourse({ onNavigate, onStart }) {
+  const profile = loadProfile();
+  const target = practiceFor(profile);
+  if (!target) {
+    return <section className="card next-step">
+      <h2>Start in Learn</h2>
+      <p className="muted">Practice suggestions follow your theory course. Find your starting point first.</p>
+      <button className="btn primary" onClick={() => onNavigate('today')}><GraduationCap aria-hidden="true" /> Go to Learn</button>
+    </section>;
+  }
+  const path = TRACKS[target.track].path;
+  const idx = path.findIndex((x) => x.id === target.level);
+  const item = path[idx];
+  const j = loadJourney();
+  const open = idx >= 0 && pathUnlocked(j, path, idx);
+  const done = item && levelState(j, item.id).done;
+  return <section className="card next-step">
+    <p className="learn-step">For your course · {COURSES[target.course].title}</p>
+    <h2>{target.name}</h2>
+    <p className="muted">{item.name !== target.name ? `${item.name} · ` : ''}{item.blurb}</p>
+    {open ? <button className="btn primary" onClick={() => onStart(target.track, item)}><Play aria-hidden="true" /> {done ? 'Practise again' : `Practise ${target.name}`}</button>
+      : <p>This drill opens as you work through {COURSES[target.course].title} in Learn.</p>}
+  </section>;
+}
+
 // Streak only: the practice timer already lives in the sidebar / More sheet.
 function Header() {
   const streak = getStreak();
@@ -136,7 +181,7 @@ function Path({ cfg, track, focus, onStart }) {
   const doneCount = path.filter((p) => levelState(j, p.id).done).length;
   const focusIdx = focus ? path.findIndex((p) => p.id === focus) : -1;
   const focused = focusIdx >= 0 && pathUnlocked(j, path, focusIdx) ? path[focusIdx] : null;
-  const nextStep = focused || nextPathStep(j, path);
+  const nextStep = focused;
   const allLevelsDone = track === 'chords' && LEVELS.every((l) => levelState(j, l.id).done);
 
   return (
@@ -146,9 +191,8 @@ function Path({ cfg, track, focus, onStart }) {
           <span className="chip amber">{doneCount}/{path.length} steps</span>
         </div>
       )}
-      {nextStep && <section className="card next-step">{focused && <span className="eyebrow">From your theory course</span>}<h2>{nextStep.name}</h2><p className="muted">{nextStep.blurb}</p><button className="btn primary" onClick={() => onStart(nextStep, nextStep.kind === 'checkpoint' ? 'checkpoint' : 'session')}><Play /> Continue learning</button></section>}
-      <details className="path-details" open={!nextStep}>
-      <summary>{nextStep ? 'Explore the full learning path' : 'The full learning path'}</summary>
+      <details className="path-details" open>
+      <summary>{cfg.label} track{nextStep ? ` · ${nextStep.name} is highlighted` : ''}</summary>
       <div className="path">
         {path.map((item, i) => {
           const s = levelState(j, item.id);

@@ -1,6 +1,7 @@
 import { CHORD_BY_SYM, DRILL_ROOTS } from './theory.js';
 import { COURSE_KEY, validCourse } from './foundations.js';
-import { THEORY_KEY, migrateTheory, validTheory } from './theoryCourses.js';
+import { THEORY_KEY } from './theoryCourses.js';
+import { migrateProfile } from './profile.js';
 const CHORD_LEVEL_IDS = new Set(['maj','min','dim','aug','sus','maj7','dom7','m7','half','six','nine','eleven','thirteen']);
 export const DATA_KEYS = ['gl-stats-v1', 'gl-journey-v1', 'gl-practice-v1', 'gl-daily-v1', 'gl-playing-v1'];
 // Your own chord charts: included in backups, never cleared by progress resets.
@@ -79,7 +80,8 @@ export function importBackup(text) {
   }
   const theory = backup.data[THEORY_KEY];
   if (theory !== undefined) {
-    if (!validObject(theory) || (Object.keys(theory).length && !validTheory(migrateTheory(theory)))) throw new Error('Invalid theory course.');
+    // Version 3 learner profiles, and 4.2-and-earlier theory plans (migrated on load).
+    if (!validObject(theory) || (Object.keys(theory).length && !migrateProfile(theory, localDay()))) throw new Error('Invalid theory course.');
     keys.push(THEORY_KEY);
   }
   const previous = keys.map(key => [key, localStorage.getItem(key)]);

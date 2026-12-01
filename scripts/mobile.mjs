@@ -106,23 +106,36 @@ await step('Pixel 7 landscape: pages fit and bottom bar stays usable', async () 
 });
 
 const { ctx, p } = await androidPage('Pixel 7');
-await step('Today by touch: answer, practise the mistake, check playing with the mic, finish', async () => {
+await step('Learn by touch: placement intro, check, lesson steps, a wrong answer and completion fit the phone', async () => {
   await p.goto(`${BASE}#/today`);
-  await p.getByRole('button', { name: 'I’m not sure yet' }).tap();
-  await p.getByRole('button', { name: 'I’m not sure yet' }).tap();
-  await noOverflow(p, 'theory placement result');
-  await p.getByRole('button', { name: 'Choose this course' }).tap();
-  await p.getByRole('button', { name: 'Start daily lesson' }).tap();
-  await p.getByRole('button', { name: 'Try the daily drill' }).tap();
-  await noOverflow(p, 'theory drill');
-  const tq = await p.evaluate(() => JSON.parse(localStorage.getItem('gl-theory-course-v1')).queue[0]);
-  await p.getByRole('button', { name: tq.choices[tq.answer], exact: true }).tap();
-  await p.getByText('Correct', { exact: true }).waitFor();
-  await noOverflow(p, 'theory drill feedback');
-  await p.getByRole('button', { name: 'Course overview' }).tap();
-  await noOverflow(p, 'course home with Journey link');
-  await p.getByRole('button', { name: 'Chord practice', exact: true }).tap();
-  await p.getByRole('button', { name: /Start today|Start learning/ }).tap();
+  await p.getByRole('heading', { name: 'How the check works' }).waitFor();
+  await noOverflow(p, 'placement intro');
+  await p.getByRole('button', { name: /Start the check/ }).tap();
+  for (let i = 0; i < 4; i++) await p.getByRole('button', { name: 'I’m not sure yet' }).tap();
+  await p.getByRole('heading', { name: 'Your starting suggestion' }).waitFor();
+  await noOverflow(p, 'placement result with evidence');
+  await p.getByRole('button', { name: 'Start Notes and pitch' }).tap();
+  await noOverflow(p, 'course home');
+  await p.getByRole('button', { name: /Start today’s lesson/ }).tap();
+  while (!(await p.getByRole('button', { name: /Start practice/ }).count())) await p.getByRole('button', { name: /^Next/ }).tap();
+  await noOverflow(p, 'worked example');
+  await p.getByRole('button', { name: /Start practice/ }).tap();
+  for (let i = 0; i < 10; i++) {
+    const s = await p.evaluate(() => JSON.parse(localStorage.getItem('gl-theory-course-v1')).session);
+    if (s.stage !== 'practice') break;
+    const tq = s.practice[0];
+    await p.locator('.option').nth(i === 0 ? (tq.answer + 1) % tq.choices.length : tq.answer).tap();
+    if (i === 0) await noOverflow(p, 'wrong-answer feedback');
+    await p.getByRole('button', { name: 'Continue' }).tap();
+  }
+  await p.getByRole('heading', { name: 'Lesson complete' }).waitFor();
+  await noOverflow(p, 'lesson completion');
+  await p.getByRole('button', { name: 'Finish for today' }).tap();
+});
+
+await step('Chord session by touch: answer, practise the mistake, check playing with the mic, finish', async () => {
+  await p.goto(`${BASE}#/session`);
+  await p.getByRole('button', { name: /Start a chord session/ }).tap();
   let first = true;
   for (let i = 0; i < 8; i++) {
     await p.locator('.option').first().waitFor();
@@ -153,7 +166,7 @@ await step('Bottom bar: the learning sections, six items that fit a 360px phone'
   await p.setViewportSize({ width: 360, height: 780 });
   await p.goto(`${BASE}#/today`);
   const items = p.locator('.bottom-nav button');
-  assert.deepEqual(await items.allInnerTexts(), ['Today', 'Journey', 'Fretboard', 'Theory', 'Chords', 'More']);
+  assert.deepEqual(await items.allInnerTexts(), ['Learn', 'Practice', 'Fretboard', 'Chords', 'Library', 'More']);
   const fit = await p.evaluate(() => [...document.querySelectorAll('.bottom-nav button')].map((b) => {
     const r = b.getBoundingClientRect(); const s = b.querySelector('span');
     return { w: r.width, h: r.height, clipped: s.scrollWidth > s.clientWidth + 1 || s.getBoundingClientRect().right > r.right };
@@ -161,8 +174,8 @@ await step('Bottom bar: the learning sections, six items that fit a 360px phone'
   for (const f of fit) assert.ok(f.w >= 48 && f.h >= 48 && !f.clipped, JSON.stringify(f));
   await items.filter({ hasText: 'Chords' }).tap();
   await p.getByRole('heading', { name: 'Chord drill' }).waitFor();
-  await items.filter({ hasText: 'Theory' }).tap();
-  await p.getByRole('heading', { name: 'Theory', exact: true }).waitFor();
+  await items.filter({ hasText: 'Library' }).tap();
+  await p.getByRole('heading', { name: 'Library', exact: true }).waitFor();
   await p.setViewportSize({ width: 390, height: 844 });
 });
 
@@ -174,7 +187,7 @@ await step('Android Back button goes to the previous page', async () => {
   await p.locator('.sheet').getByRole('button', { name: 'Metronome' }).tap();
   await p.getByRole('heading', { name: 'Metronome' }).waitFor();
   await p.goBack(); await p.getByRole('heading', { name: 'Fretboard notes' }).waitFor();
-  await p.goBack(); await p.getByRole('heading', { name: 'Your practice' }).waitFor();
+  await p.goBack(); await p.getByRole('heading', { name: 'Learn', exact: true }).waitFor();
 });
 
 await step('Tuner and chord-tone check with the microphone (touch)', async () => {

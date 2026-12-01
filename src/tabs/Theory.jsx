@@ -1,4 +1,5 @@
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useEffect } from 'react';
+import { Layers, LayoutGrid } from 'lucide-react';
 import { SolfegeContext } from '../App.jsx';
 import {
   majorScale, noteForDegree, chordNotes, dn, dchord, ddeg, jazzBlues,
@@ -221,13 +222,25 @@ const LESSONS = [
   { title: '8 · The 12-bar jazz blues', comp: LessonBlues },
 ];
 
-export default function TheoryTab() {
-  const [idx, setIdx] = useState(0);
+// Library: reference to read at any time. Lessons in Learn link to the
+// matching chapter (gl-theory-chapter).
+export default function TheoryTab({ onNavigate }) {
+  const [idx, setIdx] = useState(() => {
+    let i = 0;
+    try { i = Number(localStorage.getItem('gl-theory-chapter')) || 0; } catch { /* ignore */ }
+    return LESSONS[i] ? i : 0;
+  });
+  useEffect(() => { try { localStorage.removeItem('gl-theory-chapter'); } catch { /* ignore */ } }, []);
   const Lesson = LESSONS[idx].comp;
   return (
     <div>
-      <h1>Theory</h1>
-      <p className="sub">Jazz harmony from the ground up — every example is generated live, so the spellings are always right.</p>
+      <h1>Library</h1>
+      <p className="sub">Reference to read whenever you like. Your lessons in Learn link here when a chapter goes deeper.</p>
+      <div className="tool-grid library-links">
+        <button className="tool-card" onClick={() => onNavigate?.('reference')}><Layers aria-hidden="true" /><span><b>Scales & chords</b><small>Every scale and chord, spelled in any key.</small></span></button>
+        <button className="tool-card" onClick={() => onNavigate?.('boxes')}><LayoutGrid aria-hidden="true" /><span><b>Boxes & grips</b><small>Scale boxes and chord shapes on the neck.</small></span></button>
+      </div>
+      <h2 className="h-inline">Theory chapters</h2>
       <div className="lesson-layout">
         <div className="lesson-list">
           {LESSONS.map((l, i) => (

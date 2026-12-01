@@ -36,98 +36,130 @@ page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error' && !/AudioContext/.test(m.text())) errors.push(m.text()); });
 page.setDefaultTimeout(8000);
 
+const profile = (pg = page) => pg.evaluate(() => JSON.parse(localStorage.getItem('gl-theory-course-v1')));
+const { PLACEMENT } = await import('../src/theoryCourses.js');
+
 await step('First launch: welcome screen only; "new to theory" and "choose what I know" open a course', async () => {
   await page.goto(BASE);
   await page.getByRole('heading', { name: 'Where should we start?' }).waitFor();
   assert.equal(await page.locator('.bottom-nav, .sidebar').count(), 0, 'no app navigation on the welcome screen');
   await page.getByRole('button', { name: /I’m new to music theory/ }).click();
-  await page.getByText('Why notes and pitch matters').waitFor();
-  assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem('gl-theory-course-v1')))).course, 0);
-  // Choose what I know: tick the first two courses, start at the third.
+  await page.getByRole('heading', { name: 'Up next: The seven note letters' }).waitFor();
+  assert.equal((await profile()).course, 0);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.getByRole('button', { name: /Choose what I know/ }).click();
   await page.getByText('Notes and pitch', { exact: true }).click();
   await page.getByText('Scales and intervals', { exact: true }).click();
   await page.getByRole('button', { name: 'Start with How chords are built' }).click();
-  await page.getByText('Why how chords are built matters').waitFor();
-  assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem('gl-theory-course-v1')))).course, 2);
-  // Back to a clean first launch for the placement path below.
+  await page.getByRole('heading', { name: 'Up next: Build a major triad' }).waitFor();
+  assert.equal((await profile()).course, 2);
   await page.evaluate(() => localStorage.clear());
 });
 
-await step('Theory course: placement, generated daily drill with retry, Journey link and the Today switch', async () => {
+await step('Uncertain learner: the check stops early, explains its evidence, and Practice follows the course', async () => {
   await page.goto(BASE);
-  const button = name => page.getByRole('button', { name, exact: true });
-  const plan = () => page.evaluate(() => JSON.parse(localStorage.getItem('gl-theory-course-v1')));
-  await page.getByRole('button', { name: /Take a 2-minute check/ }).click();
-  await button('I’m not sure yet').click();
-  await page.reload();
-  await page.getByRole('heading', { name: /What does the ♭/ }).waitFor();
-  await button('I’m not sure yet').click();
-  await page.getByRole('heading', { name: 'Notes and pitch' }).waitFor();
-  await page.getByText('Half and whole steps by ear').first().waitFor();
-  await button('Choose this course').click();
-  await page.getByText('Why notes and pitch matters').waitFor();
-  assert.ok(await page.locator('details.course-intro').evaluate(d => d.open), 'intro is open before the first lesson');
-  await button('Start daily lesson').click();
-  await page.getByRole('heading', { name: 'The seven note letters' }).waitFor();
-  await button('Try the daily drill').click();
-  let p = await plan();
-  assert.equal(p.queue.length, 4, 'four new questions and no review yet');
-  assert.ok(p.queue.every(q => q.lesson === 'letters'));
-  // miss the first question on purpose: it returns as a similar question
-  await button(p.queue[0].choices[(p.queue[0].answer + 1) % 3]).click();
-  await page.getByText('Let’s work it out').waitFor();
-  await button('Practise it again').click();
-  p = await plan();
-  assert.equal(p.queue.length, 4);
-  assert.ok(p.queue.at(-1).retry && p.queue.at(-1).lesson === 'letters');
-  await page.reload();
-  for (let i = 0; i < 10; i++) {
-    p = await plan();
-    if (!p.queue.length) break;
-    if (p.queue[0].retry) await page.getByText(/A similar question/).waitFor();
-    await button(p.queue[0].choices[p.queue[0].answer]).click();
-    await page.getByText('Correct', { exact: true }).waitFor();
-    await page.getByRole('button', { name: /Next question|Finish daily drill/ }).click();
-  }
-  await page.getByRole('heading', { name: 'Half steps and whole steps' }).waitFor();
-  p = await plan();
-  assert.deepEqual(p.finished, ['letters']);
-  // the course links to the matching Journey level
-  await button('Practise Half and whole steps by ear in the Journey').click();
-  await page.getByText('From your theory course').waitFor();
-  await page.getByRole('heading', { name: 'Major 2nd', level: 2 }).waitFor();
-  await page.goto(`${BASE}#/today`);
-  await button('Retake placement').click();
-  const { COURSES } = await import('../src/theoryCourses.js');
-  for (const q of COURSES.flatMap(c => c.placement || [])) await button(q.choices[q.answer]).click();
-  await page.getByRole('heading', { name: 'Jazz harmony in context' }).waitFor();
-  await button('Choose this course').click();
-  await page.getByRole('heading', { name: 'Hear a chord resolve' }).waitFor();
-  const placed = await page.evaluate(() => JSON.parse(localStorage.getItem('gl-journey-v1')).placed);
-  assert.deepEqual(placed, { ear: 'ear-M2', scales: 'sc-major', chords: 'nine' });
-  await page.getByText('Explore all theory courses').click();
-  await button('Open Notes and pitch').click();
-  await page.getByRole('heading', { name: 'Half steps and whole steps' }).waitFor();
-  await button('Repeat The seven note letters').waitFor();
-  // Journey's chord path now starts at the placed level
-  await page.goto(`${BASE}#/journey`);
-  await page.getByRole('button', { name: 'Chords', exact: true }).click();
-  await page.getByRole('heading', { name: '9th chords', level: 2 }).waitFor();
-  // the Today switch is always visible
-  await page.goto(`${BASE}#/today`);
-  await button('Chord practice').click();
-  await page.getByRole('heading', { name: 'Your practice', level: 1 }).waitFor();
-  await button('Theory course').click();
-  await page.getByRole('heading', { name: 'Notes and pitch', level: 1 }).waitFor();
-  await button('Chord practice').click();
+  await page.getByRole('button', { name: /Find my starting point/ }).click();
+  await page.getByText('Topic 1 of 5 · Note names · question 1 of up to 10').waitFor();
+  await page.keyboard.press(String(PLACEMENT[0].answer + 1)); // keyboard answer
+  await page.getByText('question 2 of up to 10').waitFor();
+  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'I’m not sure yet' }).click();
+  await page.getByRole('heading', { name: 'Your starting suggestion' }).waitFor();
+  await page.getByRole('heading', { name: 'Notes and pitch', level: 2 }).waitFor();
+  assert.equal(await page.getByText('Not checked', { exact: true }).count(), 2, 'unasked topics are shown as not checked');
+  await page.getByText('Partly known').waitFor();
+  await page.getByRole('button', { name: 'Start Notes and pitch' }).click();
+  await page.getByRole('heading', { name: 'Up next: The seven note letters' }).waitFor();
+  // Practice recommends the drill for this course, never a different path.
+  await page.getByRole('button', { name: /Practise Half and whole steps by ear/ }).click();
+  await page.getByText('For your course · Notes and pitch').waitFor();
+  await page.getByRole('heading', { name: 'Half and whole steps by ear' }).waitFor();
 });
 
-await step('Today: full session with keyboard', async () => {
+await step('Lesson by keyboard: steps, a wrong answer with named answers, retry after one more, completion', async () => {
   await page.goto(`${BASE}#/today`);
-  await page.getByRole('button', { name: /Start today|Start learning/ }).click();
+  await page.getByRole('button', { name: /Start today’s lesson/ }).click();
+  await page.getByText('New words').waitFor();
+  for (let i = 0; i < 4 && !(await page.getByRole('button', { name: /Start practice/ }).count()); i++) await page.keyboard.press('ArrowRight');
+  await page.getByRole('button', { name: 'Play A' }).first().waitFor(); // playable worked example
+  await page.getByRole('button', { name: /Start practice/ }).click();
+  let q = (await profile()).session.practice[0];
+  const wrong = (q.answer + 1) % q.choices.length;
+  await page.keyboard.press(String(wrong + 1));
+  await page.getByText('Not quite.').waitFor();
+  await page.getByText(`You chose ${q.choices[wrong]}. The correct answer is ${q.choices[q.answer]}.`).waitFor();
+  await page.locator('.option.wrong').getByText('Your answer').waitFor();
+  await page.locator('.option.correct').getByText('Correct answer').waitFor();
+  await page.getByText('We’ll come back to a similar question after one more.').waitFor();
+  assert.match(await page.evaluate(() => document.activeElement.innerText.trim()), /^Continue/, 'focus moves to Continue');
+  await page.keyboard.press('Enter');
+  let p = await profile();
+  assert.ok(p.session.practice[1].retry, 'the missed question returns after one more');
+  // Interrupted: reload mid-session and carry on from the same question.
+  await page.reload();
+  await page.getByText('Practice · ').waitFor();
+  for (let i = 0; i < 10; i++) {
+    p = await profile();
+    if (p.session.stage !== 'practice') break;
+    q = p.session.practice[0];
+    if (q.retry) await page.getByText('A similar question to one you missed').waitFor();
+    await page.keyboard.press(String(q.answer + 1));
+    await page.getByText('Correct.').waitFor();
+    await page.keyboard.press('Enter');
+  }
+  await page.getByRole('heading', { name: 'Lesson complete' }).waitFor();
+  await page.getByText('Mistakes you corrected').waitFor();
+  await page.getByText('Next lesson: Half steps and whole steps.').waitFor();
+  assert.deepEqual((await profile()).finished, ['letters']);
+  await page.getByRole('button', { name: 'Finish for today' }).click();
+  await page.getByRole('heading', { name: 'Today’s lesson is done' }).waitFor();
+  await page.reload();
+  await page.getByRole('heading', { name: 'Today’s lesson is done' }).waitFor();
+  await page.locator('.lesson-rows li.done').getByText('Done').waitFor();
+  await page.locator('.lesson-rows li.current').getByText('Up next').waitFor();
+});
+
+await step('Returning the next day: warm-up on yesterday’s lesson, then the next lesson', async () => {
+  await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('gl-theory-course-v1')); p.session.day = '2020-01-01'; p.lastDone = '2020-01-01'; p.mistakes = { letters: 1 }; localStorage.setItem('gl-theory-course-v1', JSON.stringify(p)); });
+  await page.reload();
+  await page.getByRole('heading', { name: 'Up next: Half steps and whole steps' }).waitFor();
+  await page.getByRole('button', { name: /Start today’s lesson/ }).click();
+  await page.getByText('Warm-up · review of The seven note letters').waitFor();
+  await page.getByRole('heading', { name: 'Half steps and whole steps', level: 1 }).waitFor();
+  await page.getByRole('button', { name: /Stop for now/ }).click();
+  await page.getByRole('heading', { name: 'Continue: Half steps and whole steps' }).waitFor();
+});
+
+await step('Knowledgeable learner: retake, all right, then choose another course', async () => {
+  await page.goto(`${BASE}#/today`);
+  await page.getByRole('button', { name: 'Retake the check' }).click();
+  await page.getByRole('heading', { name: 'How the check works' }).waitFor(); // intro before the first question
+  await page.getByRole('button', { name: /Start the check/ }).click();
+  for (const q of PLACEMENT) await page.locator('.option', { hasText: q.choices[q.answer] }).first().click();
+  await page.getByRole('heading', { name: 'Jazz harmony in context', level: 2 }).waitFor();
+  assert.equal(await page.getByText('Known', { exact: true }).count(), 5);
+  await page.getByRole('button', { name: 'Choose another course' }).click();
+  await page.getByRole('button', { name: 'Start Sevenths and chord progressions' }).click();
+  await page.getByRole('heading', { name: 'Up next: Read a seventh chord' }).waitFor();
+  const placed = await page.evaluate(() => JSON.parse(localStorage.getItem('gl-journey-v1')).placed);
+  assert.deepEqual(placed, { ear: 'ear-M2', scales: 'sc-major', chords: 'maj7' });
+  assert.deepEqual((await profile()).finished, ['letters'], 'finished lessons are kept');
+});
+
+await step('Older progress: a 4.2 plan with an unfinished drill opens in Learn and resumes', async () => {
+  const { generate, makeRng } = await import('../src/theoryCourses.js');
+  const r = makeRng('old');
+  const v2 = { version: 2, answers: [1, 2, null, null], course: 1, lesson: 0, queue: [generate('count-interval', r), generate('count-interval', r)], size: 2, finished: ['letters'] };
+  await page.evaluate((v) => localStorage.setItem('gl-theory-course-v1', JSON.stringify(v)), v2);
+  await page.reload();
+  await page.getByRole('heading', { name: 'Count an interval', level: 1 }).waitFor();
+  await page.getByText('Practice · 2 new questions left').waitFor();
+  await page.locator('.option').first().waitFor();
+});
+
+await step('Chord session (Practice): full session with keyboard', async () => {
+  await page.goto(`${BASE}#/session`);
+  await page.getByRole('button', { name: /Start a chord session/ }).click();
   for (let i = 0; i < 8; i++) {
     await page.locator('.option').first().waitFor();
     const correct = await page.evaluate(() => JSON.parse(localStorage.getItem('gl-daily-v1')).question.options.findIndex((o) => o.correct));
@@ -140,7 +172,7 @@ await step('Today: full session with keyboard', async () => {
   await page.getByText('Session complete').waitFor();
 });
 
-await step('Today: missed question returns until answered correctly', async () => {
+await step('Chord session: missed question returns until answered correctly', async () => {
   await page.getByRole('button', { name: 'Another session' }).click();
   let missed;
   for (let i = 0; i < 8; i++) {
@@ -168,32 +200,17 @@ await step('Today: missed question returns until answered correctly', async () =
   await page.getByRole('button', { name: 'Finish session' }).click();
 });
 
-await step('Today: wrong answers explain the mistake', async () => {
-  await page.getByRole('button', { name: 'Another session' }).click();
-  const opts = page.locator('.option');
-  await opts.first().waitFor();
-  const n = await opts.count();
-  for (let i = 0; i < n; i++) {
-    // pick an option that is wrong: read the stored session to find it
-    const correctIdx = await page.evaluate(() => JSON.parse(localStorage.getItem('gl-daily-v1')).question.options.findIndex((o) => o.correct));
-    const wrong = correctIdx === 0 ? 1 : 0;
-    await opts.nth(wrong).click();
-    break;
-  }
-  await page.getByText('Not quite').waitFor();
-  assert.ok((await page.locator('.explain li').count()) >= 1);
-});
-
-await step('Journey: mastery session answers and advances', async () => {
+await step('Practice: the drill for the course answers and advances', async () => {
   await page.goto(`${BASE}#/journey`);
-  await page.getByRole('button', { name: 'Continue learning' }).click();
+  await page.getByRole('heading', { name: 'Practice', level: 1 }).waitFor();
+  await page.locator('.next-step .btn.primary').click();
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press('2');
     await page.locator('.explain').waitFor();
     await page.keyboard.press('Enter');
   }
   await page.getByRole('button', { name: 'Path' }).click();
-  await page.getByRole('heading', { name: 'Journey' }).waitFor();
+  await page.getByRole('heading', { name: 'Practice', level: 1 }).waitFor();
 });
 
 await step('Hash routing: Back returns to the previous page', async () => {
@@ -201,7 +218,7 @@ await step('Hash routing: Back returns to the previous page', async () => {
   await page.getByRole('button', { name: 'Metronome' }).first().click();
   await page.getByRole('heading', { name: 'Metronome' }).waitFor();
   await page.goBack();
-  await page.getByRole('heading', { name: 'Theory' }).waitFor();
+  await page.getByRole('heading', { name: 'Library', level: 1 }).waitFor();
 });
 
 await step('Metronome: Space starts and stops, beats light up', async () => {
@@ -495,7 +512,7 @@ await step('Microphone with real guitar recordings: tuner and Cdim7 chord-tone c
   await b.close();
 });
 
-await step('Today: microphone check finishes the playing step', async () => {
+await step('Chord session: microphone check finishes the playing step', async () => {
   // Start at the "Play" stage with a known chord (C major: C, E, G).
   const file = join(tmp, 'c.wav');
   wav(file, [{ midi: null, sec: 0.6 }, ...[48, 52, 55].flatMap((m) => [{ midi: m, sec: 0.9 }, { midi: null, sec: 0.25 }]), { midi: null, sec: 1.5 }]);
@@ -505,10 +522,10 @@ await step('Today: microphone check finishes the playing step', async () => {
   const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${file}`] });
   micBrowsers.push(b);
   const ctx = await b.newContext();
-  await ctx.addInitScript((s) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true, practiceTrack: 'jazz-tools' })); localStorage.setItem('gl-daily-v1', JSON.stringify(s)); } }, session);
+  await ctx.addInitScript((s) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true, })); localStorage.setItem('gl-daily-v1', JSON.stringify(s)); } }, session);
   const p = await ctx.newPage(); p.setDefaultTimeout(10000);
   p.on('pageerror', (e) => errors.push(e.message));
-  await p.goto(`${BASE}#/today`);
+  await p.goto(`${BASE}#/session`);
   assert.ok(await p.getByRole('button', { name: 'Finish session' }).isDisabled(), 'finish needs playing first');
   await p.getByRole('button', { name: 'Check my playing' }).click();
   await p.getByRole('button', { name: 'Start microphone check' }).click();
@@ -539,15 +556,15 @@ await step('A broken saved session shows a recovery screen instead of a blank ap
   await ctx.addInitScript(() => {
     if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1');
     const d = new Date(); const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true, practiceTrack: 'jazz-tools' }));
+    localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true, }));
     localStorage.setItem('gl-daily-v1', JSON.stringify({ day, stage: 'learn', index: 0, correct: 0, lessonId: 'maj', reviewId: 'maj', picked: null, question: { prompt: 'x' } }));
   });
   const p = await ctx.newPage(); p.setDefaultTimeout(8000);
-  await p.goto(`${BASE}#/today`);
+  await p.goto(`${BASE}#/session`);
   await p.getByRole('heading', { name: 'This page could not open' }).waitFor();
   assert.ok(await p.locator('.sidebar').isVisible(), 'navigation still works');
-  await p.getByRole('button', { name: 'End today’s session' }).click();
-  await p.getByRole('button', { name: /Start today|Start learning/ }).waitFor();
+  await p.getByRole('button', { name: 'End this chord session' }).click();
+  await p.getByRole('button', { name: /Start a chord session/ }).waitFor();
   await ctx.close();
 });
 
@@ -576,9 +593,28 @@ await step('Accessibility: no WCAG 2 A/AA violations on any page, dark and light
     };
     await q.goto(`${BASE}#/today`); await q.getByRole('heading', { name: 'Where should we start?' }).waitFor(); await scan('welcome');
     await q.getByRole('button', { name: /Choose what I know/ }).click(); await q.getByRole('heading', { name: 'What do you already know?' }).waitFor(); await scan('topics');
+    // Every Learn state: question, evidence, course home, lesson step, wrong-answer feedback, completion.
+    await q.getByRole('button', { name: /Back/ }).click();
+    await q.getByRole('button', { name: /Find my starting point/ }).click(); await q.getByText('question 1 of up to 10').waitFor(); await scan('placement question');
+    for (let i = 0; i < 4; i++) await q.getByRole('button', { name: 'I’m not sure yet' }).click();
+    await q.getByRole('heading', { name: 'Your starting suggestion' }).waitFor(); await q.getByText('See the questions').first().click(); await scan('placement evidence');
+    await q.getByRole('button', { name: 'Start Notes and pitch' }).click(); await q.getByRole('heading', { name: /Up next/ }).waitFor(); await scan('course home');
+    await q.getByRole('button', { name: /Start today’s lesson/ }).click(); await q.getByText('New words').waitFor(); await scan('lesson step');
+    while (!(await q.getByRole('button', { name: /Start practice/ }).count())) await q.getByRole('button', { name: /^Next/ }).click();
+    await scan('worked example');
+    await q.getByRole('button', { name: /Start practice/ }).click();
+    for (let i = 0; i < 10; i++) {
+      const s = await q.evaluate(() => JSON.parse(localStorage.getItem('gl-theory-course-v1')).session);
+      if (s.stage !== 'practice') break;
+      const x = s.practice[0];
+      await q.locator('.option').nth(i === 0 ? (x.answer + 1) % x.choices.length : x.answer).click();
+      if (i === 0) { await q.getByText('Not quite.').waitFor(); await scan('wrong-answer feedback'); }
+      await q.getByRole('button', { name: /^Continue/ }).click();
+    }
+    await q.getByRole('heading', { name: 'Lesson complete' }).waitFor(); await scan('completion');
     await fresh.close();
   }
-  assert.deepEqual(found, []);
+  assert.deepEqual(found, [], found.join('\n'));
 });
 
 await step('no uncaught errors in the console', async () => { assert.deepEqual(errors, []); });

@@ -243,14 +243,90 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
 }
 
 {
-  // "Choose what I know": each choice behaves like a placement result for that course.
-  const { COURSES, placementResult, selfReportedAnswers, validTheory, INITIAL } = await import('../src/theoryCourses.js');
-  for (let i = 0; i < COURSES.length; i++) {
-    const answers = selfReportedAnswers(i);
-    assert.equal(placementResult(answers).recommended, i, `self-reported start ${i}`);
-    assert.ok(validTheory({ ...INITIAL, answers, course: i }), `valid plan for course ${i}`);
-  }
-  console.log('PASS: topic-based starting points for every theory course.');
+  const eq = (x, y, m) => assert.deepEqual(JSON.parse(JSON.stringify(x)), JSON.parse(JSON.stringify(y)), m);
+  // ─── Learner profile: placement evidence, migration, daily session ───
+  const L = await load('src/learner.js');
+  const T = await import('../src/theoryCourses.js');
+  const { PLACEMENT, INITIAL } = T;
+  const ask = (answers) => ({ ...L.EMPTY.placement, answers, source: 'check', intro: true });
+  assert.equal(PLACEMENT.length, 10, 'two questions for each of five topics');
+  // Everything right: every topic known, the last course suggested.
+  const allRight = PLACEMENT.map(q => q.answer);
+  assert.equal(L.nextPlacementIndex(ask(allRight)), null);
+  assert.ok(L.topicResults(ask(allRight)).every(t => t.status === 'known'));
+  assert.equal(L.recommendedCourse(ask(allRight)), 4);
+  // Unsure learner: one right, then "not sure". Stops after two gap topics in a row.
+  const unsure = [PLACEMENT[0].answer, null, null, null, null, null];
+  assert.equal(L.nextPlacementIndex(ask(unsure.slice(0, 4))), 4, 'one gap topic is not enough to stop');
+  assert.equal(L.nextPlacementIndex(ask(unsure)), null, 'two gap topics in a row end the check');
+  eq(L.topicResults(ask(unsure)).map(t => t.status), ['partly', 'gap', 'gap', 'unchecked', 'unchecked']);
+  assert.equal(L.recommendedCourse(ask(unsure)), 0, 'unchecked topics are never treated as known');
+  // Gaps that are not consecutive keep the check going; the first gap decides.
+  const mixed = [...allRight.slice(0, 2), null, null, ...allRight.slice(4, 6)];
+  assert.equal(L.nextPlacementIndex(ask(mixed)), 6);
+  assert.equal(L.recommendedCourse(ask(mixed)), 1);
+  // Choosing topics yourself.
+  const self = L.selfPlacement(structuredClone(L.EMPTY), [1, 0]);
+  assert.equal(L.recommendedCourse(self.placement), 2);
+  assert.ok(L.validProfile(self));
+
+  // Migration: a 4.2 plan with an unfinished drill keeps its course, lessons and questions.
+  const rng = T.makeRng('m');
+  const queue = [T.generate('resolve', rng), { ...T.generate('letters', rng), review: true }];
+  const v2 = { ...INITIAL, answers: allRight.slice(0, 8), course: 4, lesson: 0, queue, size: 2, finished: ['letters'] };
+  const v3 = L.migrateProfile(v2, '2026-12-01');
+  assert.ok(L.validProfile(v3));
+  assert.equal(v3.course, 4); eq(v3.finished, ['letters']);
+  assert.equal(v3.session.stage, 'practice'); assert.equal(v3.session.practice.length, 2);
+  eq(v3.placement.answers, v2.answers); assert.equal(v3.placement.source, 'migrated');
+  assert.equal(L.topicResults(v3.placement)[4].status, 'unchecked', 'jazz harmony was not asked in 4.2');
+  const v1 = { answers: allRight.slice(0, 8), course: 3, lesson: 1, queue: [1, 0], finished: [0, 1, 2] };
+  eq(L.migrateProfile(v1, '2026-12-01').finished, ['letters', 'accidentals', 'count-interval']);
+  assert.equal(L.migrateProfile({ junk: true }, '2026-12-01'), null);
+  assert.ok(!L.validProfile({ ...v3, course: 9 }));
+  assert.ok(!L.validProfile({ ...v3, session: { ...v3.session, picked: 7 } }));
+
+  // A session: no warm-up on the first lesson; a miss returns after one more question.
+  let p = L.chooseCourse(structuredClone(L.EMPTY), 0);
+  p = L.startSession(p, 'letters', { today: '2026-12-01', seed: 's1' });
+  assert.equal(p.session.stage, 'learn'); assert.equal(p.session.warmup.length, 0); assert.equal(p.session.practice.length, L.PRACTICE_NEW);
+  p = L.startPractice(p);
+  const first = L.currentQuestion(p.session);
+  p = L.pickAnswer(p, (first.answer + 1) % first.choices.length);
+  assert.equal(p.mistakes.letters, 1); eq(p.session.results.open, [first.prompt]);
+  p = L.continueSession(p, { now: 1 });
+  assert.ok(p.session.practice[1].retry && p.session.practice[1].fixes === first.prompt, 'similar question after one more');
+  while (p.session.stage === 'practice') { const q = L.currentQuestion(p.session); p = L.continueSession(L.pickAnswer(p, q.answer), { now: 2 }); }
+  assert.equal(p.session.stage, 'done');
+  eq(p.finished, ['letters']); assert.equal(p.lastDone, '2026-12-01');
+  eq(p.session.results.fixed, [first.prompt]); eq(p.session.results.open, []);
+  eq(p.mistakes, {}, 'answering the similar question resolves the mistake');
+  assert.equal(p.session.results.total, L.PRACTICE_NEW, 'retries are not counted twice');
+  assert.equal(L.nextLessonId(p), 'half-steps');
+  // The next day: warm-up questions come first, starting with unresolved mistakes.
+  p = L.startSession(L.endSession({ ...p, mistakes: { letters: 2 } }), 'half-steps', { today: '2026-12-02', seed: 's2' });
+  assert.equal(p.session.stage, 'warmup'); assert.equal(p.session.warmup[0].lesson, 'letters');
+  // Lesson performance refines the suggestion.
+  const st = (r, t) => ({ right: r, total: t });
+  const fast = { ...L.EMPTY, course: 0, finished: ['letters'], stats: { letters: st(9, 9), 'half-steps': st(1, 1) } };
+  assert.equal(L.suggestion(fast).kind, 'ahead');
+  assert.equal(L.suggestion({ ...fast, nudge: 'ahead-0' }), null, 'a dismissed suggestion stays dismissed');
+  assert.equal(L.suggestion({ ...L.EMPTY, course: 2, stats: { 'major-triad': st(2, 8) } }).kind, 'back');
+  assert.equal(L.practiceFor({ ...L.EMPTY, course: 0 }).level, 'ear-M2', 'Practice follows the current course');
+
+  // Backups: a version 3 profile round-trips; damaged ones are refused; 4.2 plans still restore.
+  storage.writeData(T.THEORY_KEY, v3);
+  const snap = JSON.parse(storage.exportBackup());
+  storage.resetProgress('all');
+  storage.importBackup(JSON.stringify(snap));
+  eq(JSON.parse(values.get(T.THEORY_KEY)), v3);
+  snap.data[T.THEORY_KEY].course = 9;
+  assert.throws(() => storage.importBackup(JSON.stringify(snap)), /Invalid theory course/);
+  snap.data[T.THEORY_KEY] = v2;
+  storage.importBackup(JSON.stringify(snap));
+  assert.ok(L.validProfile(L.migrateProfile(JSON.parse(values.get(T.THEORY_KEY)), '2026-12-01')));
+  storage.resetProgress('all');
+  console.log('PASS: learner profile: placement evidence and early stop, self placement, 4.2 migration, sessions with retries, warm-ups, suggestions and backups.');
 }
 
 {
@@ -258,9 +334,8 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
   const { COURSES, INITIAL, THEORY_KEY, placementResult, validTheory, migrateTheory, loadTheory, makeDrill, generate, makeRng, placementJourney, lessonById } = T;
   // placement: every stopping point recommends the course whose prerequisite was missed
   const answers = [];
-  for (const [i, c] of COURSES.entries()) {
-    if (!c.placement) break;
-    assert.equal(placementResult(answers).question, c.placement[0]);
+  for (const [i, c] of COURSES.slice(0, 4).entries()) { // the 4.2 rule used four courses
+    assert.equal(placementResult(answers).question.prompt, c.placement[0].prompt);
     assert.equal(placementResult([...answers, null, c.placement[1].answer]).recommended, i);
     answers.push(...c.placement.map(q => q.answer));
   }

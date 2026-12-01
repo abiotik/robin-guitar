@@ -17,7 +17,8 @@ function hasProgress() {
   const filled = (key) => { const v = readData(key, null); return v && typeof v === 'object' && Object.keys(v).length > 0; };
   const theory = readData('gl-theory-course-v1', null);
   return ['gl-journey-v1', 'gl-daily-v1', 'gl-stats-v1', 'gl-foundations-v1'].some(filled)
-    || !!(theory && ((theory.answers && theory.answers.length) || theory.course != null || (theory.finished && theory.finished.length)));
+    || !!(theory && ((theory.answers && theory.answers.length) || (theory.placement && (theory.placement.done || theory.placement.answers?.length))
+      || theory.course != null || (theory.finished && theory.finished.length)));
 }
 
 export function loadSettings() {

@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { Play, Square, Route, LayoutGrid, BarChart3, Check, GraduationCap, Music2, Flame } from 'lucide-react';
+import { Play, Square, Route, LayoutGrid, BarChart3, Check, Flame } from 'lucide-react';
 import { SolfegeContext } from '../App.jsx';
 import { LEVELS, CHORD_PATH, loadJourney, levelState, nextPathStep, makeQuestion, recordAnswer } from '../journey.js';
 import { localDay, readData, writeData } from '../storage.js';
@@ -10,8 +10,7 @@ import PlayOnGuitar from '../components/PlayOnGuitar.jsx';
 import Options, { NextButton } from '../components/Options.jsx';
 import { useTransportRunning } from '../hooks.js';
 
-import TheoryPractice from '../components/TheoryPractice.jsx';
-import { useSettings } from '../settings.js';
+import Learn from '../components/Learn.jsx';
 
 
 const KEY = 'gl-daily-v1';
@@ -43,18 +42,15 @@ function newSession(solfege) {
   return { day: localDay(), stage: 'review', index: 0, correct: 0, lessonId: lesson.id, reviewId, question: makeDailyQuestion(LEVELS.find((l) => l.id === reviewId), solfege), picked: null, played: false, mistakes: [] };
 }
 
-// Today holds two daily routines. The switch stays visible so neither one
-// is hidden behind a link.
+// Learn: the one learning home (theory course, placement and daily lesson).
 export default function Today({ onNavigate }) {
-  const { settings, update } = useSettings();
-  const chords = settings.practiceTrack === 'jazz-tools';
-  return <>
-    <div className="seg today-switch" role="group" aria-label="Today’s practice">
-      <button className={chords ? '' : 'active'} aria-pressed={!chords} onClick={() => update({ practiceTrack: 'basics' })}><GraduationCap aria-hidden="true" /> Theory course</button>
-      <button className={chords ? 'active' : ''} aria-pressed={chords} onClick={() => update({ practiceTrack: 'jazz-tools' })}><Music2 aria-hidden="true" /> Chord practice</button>
-    </div>
-    {chords ? <JazzPractice onNavigate={onNavigate} /> : <TheoryPractice onNavigate={onNavigate} />}
-  </>;
+  return <Learn onNavigate={onNavigate} />;
+}
+
+// Chord session: a practice tool (review, a chord type, then play it with a
+// backing track). Lives under Practice so it never competes with Learn.
+export function ChordSession({ onNavigate }) {
+  return <JazzPractice onNavigate={onNavigate} />;
 }
 
 function JazzPractice({ onNavigate }) {
@@ -71,7 +67,6 @@ function JazzPractice({ onNavigate }) {
   const start = () => { stopAll(); setSession(newSession(solfege)); };
   const lesson = LEVELS.find((l) => l.id === session?.lessonId) || chooseDailyLevel();
   const q = session?.question;
-  const firstTime = !session && Object.keys(loadJourney().levels).length === 0;
   const isReviewOfLesson = session && session.reviewId === session.lessonId;
 
   const pick = (index) => {
@@ -113,12 +108,12 @@ function JazzPractice({ onNavigate }) {
 
   return (
     <div>
-      <h1>Your practice</h1>
-      <p className="sub">Your daily chord session: a review, a short lesson, then play it on the guitar.</p>
+      <h1>Chord session</h1>
+      <p className="sub">Practise chord types on the guitar: a quick review, eight questions on one chord type, then play it with a backing track.</p>
 
       {!session && (
         <section className="card daily-hero">
-          <span className="eyebrow">{firstTime ? 'Start here · about 8 minutes' : 'Your next session · about 8 minutes'}</span>
+          <span className="eyebrow">Chord session · about 8 minutes</span>
           <h2>{lesson.name}</h2>
           <p>{lesson.blurb}</p>
           <ul className="hero-steps">
@@ -126,7 +121,7 @@ function JazzPractice({ onNavigate }) {
             <li><b>{LEARN_N}</b> questions on {lesson.name.toLowerCase()}</li>
             <li><b>1</b> chord to play with a backing track</li>
           </ul>
-          <button className="btn primary big" onClick={start}><Play /> {firstTime ? 'Start learning' : 'Start today’s practice'}</button>
+          <button className="btn primary big" onClick={start}><Play /> Start a chord session</button>
           <div className="hero-stats">
             <span>{fmt(today.seconds)} of {today.goalMin} min today</span>
             {streak > 0 && <span><Flame aria-hidden="true" style={{ width: 13, height: 13, verticalAlign: '-2px' }} /> {streak}-day streak</span>}
@@ -197,7 +192,7 @@ function JazzPractice({ onNavigate }) {
             <h2>Nice work.</h2>
             <p>{session.correct} of {REVIEW_N + LEARN_N} answers correct, and you put {dchord(q.root, q.sym, solfege)} on the guitar.</p>
             <div className="row">
-              <button className="btn primary" onClick={() => onNavigate('journey')}><Route /> Continue the Journey</button>
+              <button className="btn primary" onClick={() => onNavigate('today')}><Route /> Back to Learn</button>
               <button className="btn" onClick={start}>Another session</button>
             </div>
           </section>
@@ -207,7 +202,7 @@ function JazzPractice({ onNavigate }) {
 
       <h2 className="explore-title">Explore at your own pace</h2>
       <div className="quick-links">
-        <button className="link-card" onClick={() => onNavigate('journey')}><Route /><b>Journey</b><small>The full learning path</small></button>
+        <button className="link-card" onClick={() => onNavigate('today')}><Route /><b>Learn</b><small>Your theory course and today’s lesson</small></button>
         <button className="link-card" onClick={() => onNavigate('boxes')}><LayoutGrid /><b>Boxes & grips</b><small>Scales and chord shapes on the neck</small></button>
         <button className="link-card" onClick={() => onNavigate('progress')}><BarChart3 /><b>Progress</b><small>Streaks, history and backups</small></button>
       </div>

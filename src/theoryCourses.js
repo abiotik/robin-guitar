@@ -355,6 +355,10 @@ export const COURSES = [
     topic: 'guide tones and extensions',
     intro: 'Here the notes inside the chords start to move. Following the 3rd and 7th from chord to chord, and adding the 9th, 11th and 13th, is how jazz players make a simple progression sound rich.',
     journey: { track: 'chords', level: 'nine', name: '9th chords' },
+    placement: [
+      question('Which two notes are the guide tones of G7 (G B D F)?', ['G and D', 'B and F', 'D and F'], 1, 'Guide tones are the third and seventh: B and F.'),
+      question('C7 is C E G B♭. What does the 9 in C9 add?', ['D, the second an octave up', 'A, the sixth', 'E♭, a minor third'], 0, 'Counting past the octave, the second becomes the ninth: D.'),
+    ],
     lessons: [
       { id: 'resolve', title: 'Hear a chord resolve',
         teach: 'Guide tones are the third and seventh of a chord. Follow where they go when the chord changes. In G7, B and F are the guide tones. Moving B up to C and F down to E gives a smooth resolution into C major.',
@@ -409,6 +413,7 @@ export const COURSES = [
 // ─── lesson ids and daily drills ─────────────────────────────────────────
 const LESSONS = COURSES.flatMap((c, course) => c.lessons.map((l, lesson) => ({ ...l, course, lesson })));
 const BY_ID = Object.fromEntries(LESSONS.map((l) => [l.id, l]));
+export const ALL_LESSONS = LESSONS;
 export const lessonId = (course, lesson) => COURSES[course].lessons[lesson].id;
 export const lessonById = (id) => BY_ID[id];
 export const DRILL_NEW = 4;
@@ -446,7 +451,11 @@ export function makeDrill(id, finished, seed) {
 // ─── placement and saved state ───────────────────────────────────────────
 export const THEORY_KEY = 'gl-theory-course-v1';
 export const INITIAL = { version: 2, answers: [], course: null, lesson: null, queue: [], finished: [] };
-const placement = COURSES.flatMap((c) => c.placement || []);
+// Two questions per course, in course order. Each carries its course index.
+export const PLACEMENT = COURSES.flatMap((c, course) => (c.placement || []).map((q) => ({ ...q, course })));
+// Version 2 saves (4.2 and earlier) used only the first eight questions and
+// stopped at the first course with a miss. Kept to read those saves.
+const placement = PLACEMENT.slice(0, 8);
 export function placementResult(answers) {
   for (let i = 0; i < placement.length; i += 2) {
     if (answers.length < i + 2) return { question: placement[answers.length] };
@@ -454,20 +463,11 @@ export function placementResult(answers) {
   }
   return { recommended: COURSES.length - 1 };
 }
-// "Choose what I know": record the learner's own answer as placement
-// answers, so the plan stays valid and behaves exactly as if the check had
-// recommended `start`. Topics before it count as known; for `start` itself
-// the learner is "not sure yet" (null), unless it is the last course.
-export function selfReportedAnswers(start) {
-  const pairs = Math.min(start, COURSES.length - 1);
-  const known = placement.slice(0, pairs * 2).map((q) => q.answer);
-  return start < COURSES.length - 1 ? [...known, null, null] : known;
-}
-// Journey levels that match what the placement showed the learner knows:
-// every course up to and including the recommended one.
+// Journey levels that match the start of a course: every course up to and
+// including it.
 export const placementJourney = (recommended) => COURSES.slice(0, recommended + 1).map((c) => c.journey);
 
-function validQuestion(q) {
+export function validQuestion(q) {
   return q && typeof q === 'object' && typeof q.prompt === 'string' && q.prompt.length <= 400
     && Array.isArray(q.choices) && q.choices.length >= 2 && q.choices.length <= 4
     && q.choices.every((c) => typeof c === 'string' && c.length <= 120) && new Set(q.choices).size === q.choices.length

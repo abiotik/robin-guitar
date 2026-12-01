@@ -1,6 +1,6 @@
 # Robin Guitar
 
-A free, open-source guitar practice app by Tigran Tsaturyan. Robin teaches you the theory behind what you play: what each chord is made of, where every note sits on the neck, and how chords lead into each other. Ten minutes a day is enough.
+A free, open-source guitar theory app by Tigran Tsaturyan, for people who can play a little but know little theory. Robin teaches you the theory behind what you play: note names, intervals, scales, how chords are built and how they lead into each other. It finds your starting point, then gives you one short lesson a day. Ten minutes is enough.
 
 **[Open Robin Guitar](https://abiotik.github.io/robin-guitar/)** · [Source on GitHub](https://github.com/abiotik/robin-guitar)
 
@@ -38,23 +38,49 @@ The most important skill in the app is naming chords and understanding how they 
 
 The same formulas work from any root. When you know them, a chord name tells you exactly what to play, in any key and anywhere on the neck.
 
-## Daily practice
+## How learning works
 
-Open **Today**. A switch at the top chooses between two daily routines.
+Everything starts in **Learn**, the one place that tells you what to do next. Practice and the Library follow the same course, so the app never suggests two different next steps.
 
-**Theory course.** A short placement quiz (two to eight questions; choose *I’m not sure yet* when a question is new) suggests one of five courses. Each daily lesson explains one idea with a worked example you can hear, then gives a short drill. The questions are generated fresh each day and include a review of earlier lessons. A missed question comes back with different notes until it sticks.
+**1. Find your starting point.** On first launch Robin explains what it teaches and offers three ways in:
 
-| Course | You learn to |
-|---|---|
-| Notes and pitch | name notes, half and whole steps, sharps, flats and enharmonic names |
-| Scales and intervals | count intervals, build any major scale and find scale degrees |
-| How chords are built | spell major, minor, diminished and augmented triads, and the chords in a key |
-| Sevenths and chord progressions | read seventh chords, follow a ii–V–I and use Roman numerals |
-| Jazz harmony in context | follow guide tones and add 9ths, 11ths and 13ths |
+- **Find my starting point:** a check of up to 10 questions, two for each of five topics (note names, intervals and scales, chords, seventh chords and progressions, jazz harmony). Choose *I’m not sure yet* whenever a question is new: it helps place you and never counts against you. The check stops early once two topics in a row are new to you.
+- **Choose what I know:** tick the topics you are comfortable with and start at the first one you leave unticked.
+- **I’m new to music theory:** start at the first course.
 
-Your placement also opens the matching levels in the **Journey**, so the chord and scale drills start at your level rather than at the beginning.
+The result is a *starting suggestion*, not a grade. Robin shows what each topic's answers showed (known, partly known, to learn, or not checked), with every question and its explanation. Topics it did not ask about are never treated as known. You can start the suggested course, choose another one, or retake the check at any time from Learn (or from Settings → Starting point).
 
-**Chord practice.** An eight-minute session: review questions, a short lesson on your next chord type, then one chord to play on the guitar with a backing track. The microphone checks that you played the right notes.
+**2. Follow your course.** Five courses build on each other. Each lists what you will be able to do, and every lesson shows whether it is done, up next or later.
+
+| Course | Builds on | You will be able to |
+|---|---|---|
+| Notes and pitch | nothing: start here | name notes, tell half from whole steps, read sharps, flats and enharmonic names |
+| Scales and intervals | Notes and pitch | count intervals, build any major scale, name scale degrees |
+| How chords are built | Scales and intervals | spell major, minor, diminished and augmented triads and the chords in a key |
+| Sevenths and chord progressions | How chords are built | read maj7, 7, m7 and m7♭5, follow a ii–V–I, use Roman numerals |
+| Jazz harmony in context | Sevenths and chord progressions | follow guide tones and decode 9th, 11th and 13th chords |
+
+**3. Today's lesson (about 5 minutes).**
+
+- **Warm-up:** up to two review questions, starting with concepts you missed before.
+- **Lesson:** one idea in short steps. New words are explained before any question uses them, and the worked example has a button for every note: play them one by one (each lights up as it sounds) or together.
+- **Practice:** four questions with new notes and keys, so the idea works anywhere.
+
+**When you answer wrongly,** your choice stays marked *Your answer* and the right one *Correct answer*, in words as well as colour. The explanation says what went wrong, and a similar question comes back after one more. Concepts you keep missing return in later warm-ups.
+
+**When you finish,** you see what you can now do, how many answers were right first time, which mistakes you corrected and what comes next. Then choose **Finish for today** or **Continue learning**. Stopping mid-lesson is safe: the session resumes exactly where you left it, even after closing the app.
+
+**4. Robin adjusts as you go.** If you answer almost everything right first time, Learn suggests moving on to the next course. If a course is a struggle, it suggests reviewing the one before. You can accept or dismiss either suggestion.
+
+## Practice, Library and tools
+
+- **Practice** opens with the drill that matches your course, then the practice tools: Chord session (a short chord-type session you play on the guitar, with a microphone check), Chord drill, Fretboard notes, Ear training and ii–V–I. Each tool says which course it builds on. Below them are the chord, scale and ear drill tracks with mastery levels, checkpoints and speed rounds.
+- **Library** holds eight theory chapters to read at any time, plus Scales & chords and Boxes & grips. Lessons link to the chapter that goes deeper.
+- **Tools:** Play-along charts with a band in any key, a metronome and a tuner.
+
+On a phone the bottom bar has Learn, Practice, Fretboard, Chords, Library and More. On desktop the sidebar has Learn, Practice, Library and Progress, plus the tools.
+
+**Your progress carries over.** Progress from earlier versions, including an unfinished drill and placement answers, moves into the new course automatically. Backups from earlier versions still restore.
 
 ## Learn the fretboard string by string
 
@@ -75,7 +101,7 @@ Tips that make it stick:
 
 ## Also included
 
-Ear training, scale and chord reference for every key, movable jazz chord shapes, play-along charts (blues, standards and your own) with a band in any key, a metronome, a chromatic tuner, practice streaks, and backup and restore. There are dark and light themes, solfège note names, a left-handed fretboard view, and keyboard shortcuts (`1`–`9` answer, `Enter` next, `Space` start/stop).
+Ear training, scale and chord reference for every key, movable jazz chord shapes, play-along charts (blues, standards and your own) with a band in any key, a metronome, a chromatic tuner, practice streaks, and backup and restore. There are dark and light themes, solfège note names, a left-handed fretboard view, and keyboard shortcuts (`1`–`9` answer, `Enter` continue, `→`/`←` move through lesson steps, `Space` start/stop, `Page Down` for foot pedals).
 
 ## Privacy
 
@@ -95,7 +121,7 @@ Requires Node.js 20 or newer.
 | `npm run app` / `npm run dist` | Desktop app / installers |
 | `npm run android` | Copy the web build into the Android project |
 
-Theory lives in `src/theory.js` (spelling, chords, scales), `src/theoryCourses.js` (courses and question generators) and `src/journey.js` (Journey levels). Pages are in `src/tabs/`.
+Theory lives in `src/theory.js` (spelling, chords, scales), `src/theoryCourses.js` (courses, placement questions and question generators), `src/curriculum.js` (outcomes, new words, note labels and Library links) and `src/journey.js` (Practice drill levels). The learner profile (placement evidence, current course, lesson results, mistakes and the daily session) is in `src/profile.js` (format, validation, migration) and `src/learner.js` (logic). The Learn home is `src/components/Learn.jsx`; other pages are in `src/tabs/`.
 
 **Chord charts** use one bar between pipes: `| Dm7 G7 | Cmaj7 | % |`. `/` repeats a chord for one beat and `%` repeats the bar.
 

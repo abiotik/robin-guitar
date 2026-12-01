@@ -29,11 +29,11 @@ export default function Welcome({ onChoose }) {
       <p className="welcome-brand"><Logo size={32} /> Robin Guitar</p>
       {step === 'choose' ? <>
         <h1 ref={heading} tabIndex={-1}>Where should we start?</h1>
-        <p className="sub">Robin picks your first lesson from your answer. You can change it later in Settings.</p>
+        <p className="sub">Robin teaches the music theory behind what you play: note names, intervals, scales, chords and harmony, in short daily lessons. Choose how to find your first course. You can change it later.</p>
         <div className="welcome-choices">
           <button className="welcome-choice primary" onClick={() => onChoose({ path: 'check' })}>
             <ClipboardCheck aria-hidden="true" />
-            <span><b>Take a 2-minute check</b><small>Eight short questions find your level.</small></span>
+            <span><b>Find my starting point</b><small>Up to 10 short questions across five topics, about 3 minutes. “I’m not sure yet” is always an option.</small></span>
             <ArrowRight aria-hidden="true" />
           </button>
           <button className="welcome-choice" onClick={() => setStep('topics')}>
@@ -43,7 +43,7 @@ export default function Welcome({ onChoose }) {
           </button>
           <button className="welcome-choice" onClick={() => onChoose({ path: 'topics', known: [] })}>
             <Sprout aria-hidden="true" />
-            <span><b>I’m new to music theory</b><small>Start from zero with note names and how pitch works.</small></span>
+            <span><b>I’m new to music theory</b><small>Start from the first course: note names and how pitch works.</small></span>
             <ArrowRight aria-hidden="true" />
           </button>
         </div>
