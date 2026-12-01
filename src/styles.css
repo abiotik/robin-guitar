@@ -534,10 +534,11 @@ details > summary { cursor: pointer; padding: 8px 0; font-weight: 650; }
   .lesson-list { width: 100%; position: static; flex-direction: row; flex-wrap: wrap; }
 }
 @media (max-width: 700px) {
-  .app { display: block; padding: 56px 0 calc(64px + env(safe-area-inset-bottom)); }
+  .app { display: block; padding: calc(56px + env(safe-area-inset-top)) 0 calc(64px + env(safe-area-inset-bottom)); }
   .sidebar { display: none; }
   .mobile-header {
-    position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 60;
+    /* 56px bar below the status bar: the safe-area padding is added, not taken from the 56px. */
+    position: fixed; top: 0; left: 0; right: 0; height: calc(56px + env(safe-area-inset-top)); z-index: 60;
     background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;
     padding: 0 10px 0 16px; padding-top: env(safe-area-inset-top);
