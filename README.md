@@ -14,6 +14,14 @@ You can practise without picking up a guitar. Fit a short quiz into your commute
 2. Open the **⋮** menu and choose **Add to Home screen → Install**, or **Install app**.
 3. Launch Robin Guitar from your home screen.
 
+For the locally built Android test app, the **APK file is in**:
+
+```text
+android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Copy the APK to your phone, open it and follow Android's installation prompts. This is a debug build. An APK download has not yet been published on GitHub.
+
 ### iPhone or iPad
 
 1. Open [Robin Guitar](https://abiotik.github.io/robin-guitar/) in Safari.
