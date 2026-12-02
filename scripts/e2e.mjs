@@ -39,6 +39,18 @@ page.setDefaultTimeout(8000);
 const profile = (pg = page) => pg.evaluate(() => JSON.parse(localStorage.getItem('gl-theory-course-v1')));
 const { PLACEMENT } = await import('../src/theoryCourses.js');
 
+await step('Both About links open Learn and resolve to the desktop entry file', async () => {
+  const aboutFile = new URL('../dist/about.html', import.meta.url);
+  for (const name of ['Start learning guitar theory', 'Open Robin Guitar']) {
+    await page.goto(new URL('about.html', BASE).href);
+    const link = page.getByRole('link', { name, exact: true });
+    const target = await link.getAttribute('href');
+    assert.equal(new URL(target, aboutFile).href, new URL('index.html#/today', aboutFile).href);
+    await link.click();
+    await page.getByRole('heading', { name: 'Where should we start?' }).waitFor();
+  }
+});
+
 await step('First launch: welcome screen only; "new to theory" and "choose what I know" open a course', async () => {
   await page.goto(BASE);
   await page.getByRole('heading', { name: 'Where should we start?' }).waitFor();
