@@ -752,3 +752,117 @@ details.card > summary { cursor: pointer; font-weight: 650; }
   .learn-nav .btn { flex: 1; justify-content: center; }
 }
 .learn-card [aria-live] { display: grid; gap: 14px; }
+
+/* ─── Fretboard: Learn and Train ─────────────────────────────────────
+   Motion: spring easings from src/motion.js (--ease-settle, --ease-pop),
+   transform and opacity only. */
+:root { --ease-settle: cubic-bezier(0.32, 0.72, 0, 1); --dur-settle: 420ms; --ease-pop: cubic-bezier(0.32, 0.72, 0, 1); --dur-pop: 360ms; --ease-ios: cubic-bezier(0.32, 0.72, 0, 1); }
+.fl-home, .fl-lesson { max-width: 760px; }
+.fl-home .btn, .fl-lesson .btn, .fl-back { min-height: 48px; padding: 10px 16px; font-size: 15px; }
+.fl-home .btn svg, .fl-lesson .btn svg, .fl-back svg { width: 18px; height: 18px; }
+.fl-choice-head { display: flex; align-items: center; gap: 10px; }
+.fl-choice-head svg { width: 22px; height: 22px; color: var(--accent); flex-shrink: 0; }
+.fl-choice h2 { margin: 0; font-size: 20px; }
+.fl-choice > p { margin: 6px 0 4px; }
+.fl-strings { list-style: none; padding: 0; margin: 12px 0 14px; }
+.fl-strings li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.fl-icon { width: 20px; height: 20px; flex-shrink: 0; color: var(--muted); }
+.fl-strings li.learned .fl-icon { color: var(--accent); }
+.fl-strings li.practised .fl-icon { color: var(--good-text); }
+.fl-sname { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.fl-sname b { font-size: 16px; }
+.fl-sname small { color: var(--muted); font-size: 14px; }
+.fl-row-actions { display: flex; gap: 8px; }
+.fl-main { margin: 8px 0 4px; }
+.fl-back { background: transparent; border-color: transparent; padding-left: 4px !important; }
+
+.fl-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fl-progress { display: flex; gap: 5px; margin: 0; flex: 0 1 220px; }
+.fl-progress span { position: relative; flex: 1; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.fl-progress span::after { content: ''; position: absolute; inset: 0; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-settle) var(--ease-settle); }
+.fl-progress span.done::after { transform: scaleX(1); }
+.fl-progress span.now::after { transform: scaleX(0.45); }
+.fl-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; font-size: 24px; margin: 10px 0 2px; }
+.fl-step { font-size: 14px; font-weight: 600; color: var(--muted); }
+.fl-text { font-size: 19px; line-height: 1.45; min-height: 2.9em; margin: 4px 0 10px; max-width: 34em; animation: fl-text-in var(--dur-settle) var(--ease-settle) both; }
+.fl-text.good { color: var(--good-text); font-weight: 650; }
+.fl-text.bad { color: var(--bad-text); font-weight: 650; }
+@keyframes fl-text-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.fl-controls { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.fl-next { margin-left: auto; }
+.fl-done-icon { width: 24px; height: 24px; color: var(--good-text); align-self: center; }
+.fl-score { font-size: 20px; margin: 8px 0 4px; }
+.fl-row { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 72px)); gap: 6px; padding: 0; margin: 14px 0 18px; }
+.fl-row li { min-width: 0; padding: 10px 4px; border-radius: 12px; background: var(--accent-strong); color: #fff; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.fl-row b { font-size: 20px; line-height: 1.1; }
+.fl-row small { font-size: 12px; white-space: nowrap; }
+.fl-done-neck { opacity: 0.4; pointer-events: none; }
+.fl-done-neck .ln-wrap.vertical .ln { max-height: 34vh; }
+
+/* The neck */
+.ln-wrap { width: 100%; display: flex; justify-content: center; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* A lesson's neck settles in once: fade and a 2% scale, then stays put. */
+.fl-lesson .ln-wrap { animation: ln-in var(--dur-settle) var(--ease-settle) 60ms both; }
+@keyframes ln-in { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
+.ln { display: block; width: 100%; height: auto; overflow: visible; }
+.ln-wrap.horizontal .ln { max-width: 920px; }
+.ln-wrap.vertical .ln { max-width: 340px; max-height: calc(100dvh - 300px); }
+/* In a lesson the neck fills the space between the sentence and the pinned controls. */
+.fl-lesson .ln-wrap.vertical .ln { max-height: calc(100dvh - 312px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 340px; }
+.ln-board { fill: var(--board); }
+.ln-fret { stroke: var(--fret); stroke-width: 3; stroke-linecap: round; }
+.ln-nut { stroke: var(--nut); stroke-width: 7; stroke-linecap: round; }
+.ln-inlay { fill: var(--inlay); }
+/* Inlays sit between the D and G strings: fade them when those strings are taught, so they never crowd the note dots. */
+.ln-inlay { transition: opacity var(--dur-settle) var(--ease-settle); }
+.mid-focus .ln-inlay { opacity: 0.25; }
+.ln-fretnum { fill: var(--muted); font-size: 13px; font-weight: 650; }
+.ln-string { transition: opacity var(--dur-settle) var(--ease-settle); }
+.ln-string.dim { opacity: 0.32; }
+.ln-wire { stroke: var(--string); stroke-linecap: round; }
+.ln-glow { stroke: var(--accent); stroke-linecap: round; opacity: 0; transition: opacity var(--dur-settle) var(--ease-settle); }
+.ln-string.on .ln-glow { opacity: 0.55; }
+.ln-sheen { opacity: 0; pointer-events: none; }
+.ln-open { fill: var(--muted); font-size: 14px; font-weight: 750; }
+.ln-arc { fill: none; stroke: var(--amber); stroke-width: 2.5; stroke-linecap: round; opacity: 0; transition: stroke-dashoffset 520ms var(--ease-ios), opacity 200ms ease-out; }
+.ln-arc.on { opacity: 0.9; }
+.ln-pop { transform-box: fill-box; transform-origin: center; transform: scale(0.6); opacity: 0; transition: transform var(--dur-pop) var(--ease-pop), opacity 180ms ease-out; }
+.ln-dot.on .ln-pop { transform: scale(1); opacity: 1; }
+.ln-dot.on.ghost .ln-pop { transform: scale(0.74); opacity: 0.3; }
+.ln-dot-bg { fill: var(--accent-strong); stroke: var(--board); stroke-width: 2.5; }
+.ln-label { opacity: 0; transform: translateY(4px); transition: opacity 200ms ease-out, transform var(--dur-pop) var(--ease-pop); }
+.ln-dot.on .ln-label { opacity: 1; transform: none; }
+.ln-label text { fill: #fff; font-size: 14px; font-weight: 750; }
+.ln-dot.counted .ln-dot-bg { fill: var(--surface); stroke: var(--accent-strong); stroke-width: 2.5; }
+.ln-dot.counted .ln-label text { fill: var(--text); }
+.ln-dot.pair .ln-dot-bg { fill: var(--amber); }
+.ln-dot.pair .ln-label text, .ln-dot.correct .ln-label text, .ln-dot.wrong .ln-label text { fill: var(--bg); }
+.ln-dot.correct .ln-dot-bg { fill: var(--green); }
+.ln-dot.wrong .ln-dot-bg { fill: var(--red); }
+.ln-dot.reveal .ln-dot-bg { stroke: var(--amber); stroke-width: 3.5; }
+.ln-marker { opacity: 0; transition: transform var(--dur-settle) var(--ease-settle), opacity 200ms ease-out; pointer-events: none; }
+.ln-marker.on { opacity: 1; }
+.ln-marker circle { fill: none; stroke: var(--amber); stroke-width: 3; }
+.ln-ring circle { fill: none; stroke: var(--green); stroke-width: 3; opacity: 0; transform-box: fill-box; transform-origin: center; pointer-events: none; }
+.ln-instant *, .ln-instant *::after { transition: none !important; }
+.ln-hit { fill: transparent; cursor: pointer; outline: none; }
+.ln-hit:hover { fill: var(--accent-dim); }
+.ln-hit:focus-visible { fill: var(--accent-dim); stroke: var(--amber); stroke-width: 3; }
+@media (max-width: 700px) {
+  .fl-title { font-size: 21px; }
+  .fl-text { font-size: 18px; min-height: 2.7em; margin-bottom: 6px; }
+  /* Back / Next stay in one place, above the bottom bar. */
+  .fl-lesson .fl-controls { position: fixed; left: 0; right: 0; bottom: calc(61px + env(safe-area-inset-bottom)); z-index: 50;
+    margin: 0; padding: 10px 16px; background: var(--surface); border-top: 1px solid var(--border); flex-wrap: nowrap; }
+  .fl-lesson { padding-bottom: 84px; }
+  body.fl-focus .bottom-nav { display: none; }
+  body.fl-focus .app { padding-bottom: env(safe-area-inset-bottom); }
+  body.fl-focus .fl-lesson .fl-controls { bottom: 0; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .fl-controls .btn { flex: 1 1 auto; justify-content: center; }
+  .fl-controls .fl-next { flex: 2 1 auto; }
+  .fl-row-actions .btn { padding: 10px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Movement off; short crossfades keep state changes visible. */
+  .ln *, .fl-text { transition: opacity 120ms linear !important; animation: none !important; }
+}

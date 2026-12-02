@@ -331,6 +331,56 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
 }
 
 {
+  // ─── Fretboard lessons: notes per string, demos, rounds, progress, motion ───
+  const F = await load('src/fretboard.js');
+  const eq = (x, y, m) => assert.deepEqual(JSON.parse(JSON.stringify(x)), JSON.parse(JSON.stringify(y)), m);
+  const table = { 0: 'E G A B C# E', 1: 'A C D E F# A', 2: 'D F G A B D', 3: 'G Bb C D E G', 4: 'B D E F# G# B', 5: 'E G A B C# E' };
+  for (const s of [0, 1, 2, 3, 4, 5]) {
+    assert.equal(F.LANDMARKS.map((f) => F.noteAt(s, f)).join(' '), table[s], `landmarks on string ${s}`);
+    const [[e, f], [b, c]] = F.halfStepPairs(s);
+    eq([F.noteAt(s, e), F.noteAt(s, f), f - e], ['E', 'F', 1], `E–F side by side on ${s}`);
+    eq([F.noteAt(s, b), F.noteAt(s, c), c - b], ['B', 'C', 1], `B–C side by side on ${s}`);
+    const d = F.countDemo(s);
+    assert.ok(F.DOTS.includes(d.from) && d.up === d.from + 1 && d.down === d.from - 1);
+    assert.ok(/[#b]/.test(F.noteAt(s, d.up)), 'the counting demo lands on an in-between note');
+    const round = F.practiceTargets(s, 7);
+    assert.equal(round.length, F.PRACTICE_SIZE);
+    assert.equal(new Set(round).size, round.length, 'no note asked twice in a round');
+    round.slice(0, 5).forEach((pc) => assert.ok(F.fretsOf(s, pc).some((fr) => F.LANDMARKS.includes(fr)), 'landmarks come first'));
+    F.checkTargets(s, 3).forEach((pc) => assert.ok(F.fretsOf(s, pc).length));
+    assert.ok(F.unitSteps(s).length >= 4 && F.unitSteps(s).length <= 6, 'four to six steps per string');
+    for (const st of F.unitSteps(s)) assert.ok(st.text((x) => x).split(/\s+/).length <= 16, `one short sentence: ${st.id}`);
+  }
+  // Progress: the 4.2 plan's place carries over; damaged saves are refused.
+  eq(Object.keys(F.migrateFretPlan({ strings: [2], range: 2 }).strings), ['0', '1'], 'on the D step: low E and A count as learned');
+  eq(F.migrateFretPlan(null), F.EMPTY_PROGRESS);
+  let fp = F.markLearned(F.saveUnitStep(F.EMPTY_PROGRESS, 0, 3), 0);
+  assert.equal(fp.unit, null); assert.ok(F.stringState(fp, 0).learned); assert.equal(F.nextString(fp), 1);
+  fp = F.recordRound(fp, 0, 7); assert.ok(!F.stringState(fp, 0).practised);
+  fp = F.recordRound(fp, 0, 9); assert.ok(F.stringState(fp, 0).practised); assert.equal(F.stringState(fp, 0).best, 9);
+  assert.ok(F.validFretProgress(fp));
+  assert.ok(!F.validFretProgress({ strings: { 7: { learned: true, practised: false, best: 0 } }, unit: null }));
+  assert.ok(!F.validFretProgress({ ...fp, unit: { s: 5, step: 9 } }), 'high E has four steps');
+  storage.writeData(F.FRET_KEY, fp);
+  const snap = JSON.parse(storage.exportBackup());
+  storage.resetProgress('journey');
+  assert.equal(values.has(F.FRET_KEY), false, 'resetting mastery clears fretboard lessons');
+  storage.importBackup(JSON.stringify(snap));
+  eq(JSON.parse(values.get(F.FRET_KEY)), fp);
+  snap.data[F.FRET_KEY] = { strings: { 0: { learned: 'yes' } }, unit: null };
+  assert.throws(() => storage.importBackup(JSON.stringify(snap)), /Invalid fretboard lessons/);
+  delete snap.data[F.FRET_KEY];
+  storage.importBackup(JSON.stringify(snap)); // backups from before this key still restore
+  storage.resetProgress('all');
+  // Motion: springs end at rest, settle never overshoots, pops overshoot ≤3%.
+  const M = await load('src/motion.js');
+  const pts = (e) => e.easing.slice(7, -1).split(', ').map(Number);
+  assert.equal(pts(M.SETTLE).at(-1), 1); assert.ok(Math.max(...pts(M.SETTLE)) <= 1.0005);
+  assert.ok(Math.max(...pts(M.POP)) > 1 && Math.max(...pts(M.POP)) <= 1.03);
+  console.log('PASS: fretboard lessons: landmarks for all six strings, E–F/B–C, counting demo, practice rounds, progress migration and backups, spring curves.');
+}
+
+{
   const T = await import('../src/theoryCourses.js');
   const { COURSES, INITIAL, THEORY_KEY, placementResult, validTheory, migrateTheory, loadTheory, makeDrill, generate, makeRng, placementJourney, lessonById } = T;
   // placement: every stopping point recommends the course whose prerequisite was missed

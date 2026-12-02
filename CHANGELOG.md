@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Fretboard: Learn and Train
+- **Fretboard home:** Fretboard notes now opens with two choices, **Learn step by step** and **Train**, and shows each string's progress: not started, learned or practised (with your best score).
+- **Learn:** one lesson per string, in this order: low E, A, D, G, B, high E. Each lesson has four to six steps with one sentence each:
+  1. The open note.
+  2. The dot-fret landmarks.
+  3. Fret 12 as the octave.
+  4. Counting one fret from a landmark.
+  5. E–F and B–C with no note between.
+  6. A three-tap check.
+  The high E lesson is shorter, since its notes match the low E. Lessons resume after an interruption. Back, Next and Replay stay in one place, and the ← → and Page Up/Page Down keys work too.
+- **Practise a string:** after each lesson, a ten-tap round on that string, landmarks first. Eight right marks it practised and suggests the next string.
+- **Train:** the existing Name the note / Find the note quizzes, without the long plan and tips.
+- **Motion:**
+  - One persistent animated neck: vertical on phones, horizontal on desktop, mirrored for left-handed players.
+  - Spring curves computed from damped-oscillator physics (`src/motion.js`), animating transform and opacity only, so they can be interrupted.
+  - Each lesson's moments: a light sheen and a pluck on the string, staggered note pops with sound, a drawn octave arc, a gliding counting marker, a ring for a right tap, a gentle shake for a wrong one, and notes flying into a summary row.
+  - Reduced motion uses short crossfades.
+- **Phones:** lessons run in a focus mode without the bottom bar. Each fret row is a full-width tap target.
+- **Saved progress:** stored in `gl-fret-learn-v1`, included in backups (older backups still restore) and cleared with "Practice mastery" resets. Your place in the 4.2 fretboard plan carries over.
+
 ### One learning path
 - **Learn is the one home:** the welcome screen, the placement check, the course path and today's lesson all live there. Practice and the Library follow the same course, using one learner profile.
 - **Placement check:**

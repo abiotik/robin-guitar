@@ -16,7 +16,7 @@ Robin is for people who can play a little but know little theory. Everything sta
 - **Learn from mistakes.** Your answer and the correct one are both labelled, with an explanation. A similar question comes back after one more, and concepts you keep missing return in later warm-ups.
 - **See your progress.** When you finish a lesson you see what you learned and what comes next, and choose **Finish for today** or **Continue learning**. If you stop partway, you continue where you left off. As you go, Robin may suggest moving on or reviewing an earlier course.
 
-**Practice** has drills that match your course: chords, scales, ear training, the fretboard and ii–V–I. The **Library** has theory chapters plus a reference for scales, chords and shapes. The play-along, metronome and tuner are under **Tools**. Progress from earlier versions and older backups carries over automatically.
+**Practice** has drills that match your course: chords, scales, ear training, the fretboard and ii–V–I. **Fretboard notes** teaches the neck one string at a time: short animated lessons with one sentence per step, then a ten-question practice on that string. The **Library** has theory chapters plus a reference for scales, chords and shapes. The play-along, metronome and tuner are under **Tools**. Progress from earlier versions and older backups carries over automatically.
 
 ## Installation
 

@@ -2,6 +2,7 @@ import { CHORD_BY_SYM, DRILL_ROOTS } from './theory.js';
 import { COURSE_KEY, validCourse } from './foundations.js';
 import { THEORY_KEY } from './theoryCourses.js';
 import { migrateProfile } from './profile.js';
+import { FRET_KEY, validFretProgress } from './fretboard.js';
 const CHORD_LEVEL_IDS = new Set(['maj','min','dim','aug','sus','maj7','dom7','m7','half','six','nine','eleven','thirteen']);
 export const DATA_KEYS = ['gl-stats-v1', 'gl-journey-v1', 'gl-practice-v1', 'gl-daily-v1', 'gl-playing-v1'];
 // Your own chord charts: included in backups, never cleared by progress resets.
@@ -18,7 +19,7 @@ export function writeData(key, value) {
   catch { window.dispatchEvent(new Event('gl-storage-error')); return false; }
 }
 export function exportBackup() {
-  return JSON.stringify({ app: 'Guitar Learner', version: 1, exportedAt: new Date().toISOString(), data: Object.fromEntries([...DATA_KEYS, CHARTS_KEY, COURSE_KEY, THEORY_KEY].map(key => [key, readData(key, {})])) }, null, 2);
+  return JSON.stringify({ app: 'Guitar Learner', version: 1, exportedAt: new Date().toISOString(), data: Object.fromEntries([...DATA_KEYS, CHARTS_KEY, COURSE_KEY, THEORY_KEY, FRET_KEY].map(key => [key, readData(key, {})])) }, null, 2);
 }
 // A stored daily-session question (also used for the "practice your mistakes" list).
 function validQuestion(q) {
@@ -84,6 +85,12 @@ export function importBackup(text) {
     if (!validObject(theory) || (Object.keys(theory).length && !migrateProfile(theory, localDay()))) throw new Error('Invalid theory course.');
     keys.push(THEORY_KEY);
   }
+  // Fretboard lessons (optional: backups made before this was added restore too).
+  const fret = backup.data[FRET_KEY];
+  if (fret !== undefined) {
+    if (!validObject(fret) || (Object.keys(fret).length && !validFretProgress(fret))) throw new Error('Invalid fretboard lessons.');
+    keys.push(FRET_KEY);
+  }
   const previous = keys.map(key => [key, localStorage.getItem(key)]);
   try { for (const key of keys) localStorage.setItem(key, JSON.stringify(backup.data[key])); }
   catch {
@@ -93,7 +100,7 @@ export function importBackup(text) {
   window.dispatchEvent(new Event('gl-data-change'));
 }
 export function resetProgress(scope) {
-  const keys = { drills: ['gl-stats-v1'], journey: ['gl-journey-v1', COURSE_KEY, THEORY_KEY], practice: ['gl-practice-v1','gl-daily-v1','gl-playing-v1'], all: [...DATA_KEYS, COURSE_KEY, THEORY_KEY] }[scope];
+  const keys = { drills: ['gl-stats-v1'], journey: ['gl-journey-v1', COURSE_KEY, THEORY_KEY, FRET_KEY], practice: ['gl-practice-v1','gl-daily-v1','gl-playing-v1'], all: [...DATA_KEYS, COURSE_KEY, THEORY_KEY, FRET_KEY] }[scope];
   if (!keys) return;
   keys.forEach(key => localStorage.removeItem(key));
   window.dispatchEvent(new Event('gl-data-change'));

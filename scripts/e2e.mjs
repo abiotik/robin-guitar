@@ -28,7 +28,12 @@ const errors = [];
 const results = [];
 async function step(name, fn) {
   const t0 = Date.now(); try { await fn(); results.push(`  ✓ ${name}`); console.log(`  ✓ ${name} (${Date.now() - t0} ms)`); }
-  catch (e) { results.push(`  ✗ ${name}: ${e.message.split("\n")[0]}`); console.log(`  ✗ ${name}: ${e.message.split("\n")[0]}`); process.exitCode = 1; }
+  catch (e) {
+    // First line, plus what Playwright was waiting for, so failures are easy to find.
+    const lines = e.message.split("\n"); const waiting = lines.find((l) => /waiting for/.test(l));
+    const msg = lines[0] + (waiting ? ` (${waiting.trim()})` : '');
+    results.push(`  ✗ ${name}: ${msg}`); console.log(`  ✗ ${name}: ${msg}`); process.exitCode = 1;
+  }
 }
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 const page = await ctx.newPage();
@@ -296,52 +301,116 @@ await step('Play-along: tempo is exact on the first play after a tempo change', 
   await page.getByRole('button', { name: 'Count-in' }).click();
 });
 
-await step('Fretboard: string-by-string plan, landmarks and hints', async () => {
+const FRET_PCS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
+const fretOfTarget = async (pg, open) => {
+  const n = (await pg.locator('.fl-text').innerText()).match(/Tap (\S+?)[ .]/)[1];
+  return (FRET_PCS.indexOf(n) - open + 12) % 12;
+};
+
+await step('Fretboard home: Learn step by step or Train, with progress for each string', async () => {
   await page.goto(`${BASE}#/fretboard`);
-  await page.getByRole('heading', { name: 'Learn the neck string by string' }).waitFor();
-  await page.getByText('Step 1 of 8').waitFor();
-  await page.getByText(/All steps/).click();
-  assert.equal(await page.getByRole('button', { name: '1. Low E string: the dots' }).getAttribute('aria-pressed'), 'true', 'new learners start on the low E dots');
-  await page.getByText(/Landmarks on the low E string:.*3 G · 5 A · 7 B · 9 C♯ \/ D♭ · 12 E/).waitFor();
-  await page.getByRole('button', { name: 'Next step' }).click();
-  await page.getByText('Step 2 of 8').waitFor();
-  await page.getByText(/Landmarks on the A string:.*3 C · 5 D · 7 E · 9 F♯ \/ G♭ · 12 A/).waitFor();
-  const prompt = await page.locator('.quiz-prompt').innerText();
-  assert.match(prompt, /string 5 · A, fret (0|3|5|7|9|12)\?/, 'dot-fret questions only');
-  await page.locator('.option').first().click();
-  await page.locator('.explain').getByText(/open string|dot landmark/).waitFor();
+  await page.evaluate(() => { localStorage.removeItem('gl-fret-learn-v1'); localStorage.removeItem('gl-fret-plan'); });
   await page.reload();
-  await page.getByText('Step 2 of 8').waitFor();
-  await page.getByText('How to remember the neck').click();
-  await page.getByText(/E-shape barre/).waitFor();
-  await page.getByText(/All steps/).click();
-  await page.getByRole('button', { name: '8. All strings' }).click();
-  await page.getByText('Step 8 of 8').waitFor();
+  await page.getByRole('heading', { name: 'Fretboard notes', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Learn step by step' }).waitFor();
+  assert.equal(await page.locator('.fl-strings li').count(), 6);
+  assert.equal(await page.getByText('Not started').count(), 6);
+  await page.getByRole('button', { name: 'Open Train' }).waitFor();
+  assert.equal(await page.locator('main details').count(), 0, 'no collapsible walls of text');
 });
 
-await step('Fretboard: answering, then Next step shows a fresh question for the new step', async () => {
-  await page.goto(`${BASE}#/fretboard`);
-  await page.evaluate(() => localStorage.removeItem('gl-fret-plan'));
+await step('Fretboard lesson by keyboard: low E, one sentence per step, resume, check, finish', async () => {
+  await page.getByRole('button', { name: /Start with the low E string/ }).click();
+  assert.match(page.url(), /#\/fretboard\/learn\/0$/);
+  await page.getByText('This is the low E string. Played open, it’s E.').waitFor();
+  await page.getByText('Step 1 of 6').waitFor();
+  await page.keyboard.press('ArrowRight');
+  await page.getByText('Step 2 of 6').waitFor();
+  await page.waitForFunction(() => [...document.querySelectorAll('.ln-dot.on')].map((d) => d.textContent).join(' ') === 'E G A B C♯');
+  await page.keyboard.press('ArrowRight');
+  await page.getByText('Fret 12 is E again, one octave higher.').waitFor();
+  await page.locator('.ln-arc.on').waitFor();
+  // Interrupted: reload and continue on the same step.
   await page.reload();
-  await page.getByText('Step 1 of 8').waitFor();
-  assert.match(await page.locator('.quiz-prompt').innerText(), /string 6 · low E/, 'step 1 asks about the low E string');
-  await page.locator('.option').first().click();
-  await page.locator('.explain').waitFor();
-  await page.getByText(/All steps/).click();
-  await page.getByRole('button', { name: 'Next step' }).click();
-  await page.getByText('Step 2 of 8').waitFor();
-  assert.match(await page.locator('.quiz-prompt').innerText(), /string 5 · A, fret (0|3|5|7|9|12)\?/, 'the answered low-E question is replaced by an A-string dot question');
-  assert.equal(await page.locator('.explain').count(), 0, 'the previous answer and its explanation are cleared');
+  await page.getByText('Step 3 of 6').waitFor();
+  await page.keyboard.press('ArrowRight');
+  await page.getByText('Every other note is one fret from a landmark.').waitFor();
+  await page.getByRole('button', { name: 'Replay this step' }).click();
+  await page.keyboard.press('ArrowRight');
+  await page.getByText('E–F and B–C sit side by side, with no note between.').waitFor();
+  await page.waitForFunction(() => ['E', 'F', 'B', 'C'].every((n) => [...document.querySelectorAll('.ln-dot.on.pair')].some((d) => d.textContent === n)));
+  await page.keyboard.press('ArrowRight');
+  // Check 1: answer with the keyboard on the tap targets.
+  let f = await fretOfTarget(page, 4);
+  await page.locator('.ln-hit').nth(f).focus();
+  await page.keyboard.press('Enter');
+  await page.getByText(/^That’s /).waitFor();
+  assert.match(await page.locator('[role=status]').last().innerText(), /^Correct\./);
+  await page.getByRole('button', { name: /^Next/ }).click();
+  // Check 2: a wrong tap names what was tapped and reveals the answer.
+  f = await fretOfTarget(page, 4);
+  await page.locator('.ln-hit').nth((f + 1) % 12).click();
+  await page.locator('.fl-text.bad').getByText(/is highlighted\./).waitFor();
+  assert.match(await page.locator('[role=status]').last().innerText(), /^Not quite\. Fret \d+ is .+ is at fret/);
+  assert.equal(await page.locator('.ln-dot.on.reveal').count() >= 1, true);
+  await page.getByRole('button', { name: /^Next/ }).click();
+  f = await fretOfTarget(page, 4);
+  await page.locator('.ln-hit').nth(f).click();
+  await page.getByRole('button', { name: /^Finish/ }).click();
+  await page.getByRole('heading', { name: /Low E string learned/ }).waitFor();
+  assert.equal(await page.locator('.fl-row li b').allInnerTexts().then((x) => x.join(' ')), 'E G A B C♯ E');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('gl-fret-learn-v1')));
+  assert.equal(saved.strings[0].learned, true); assert.equal(saved.unit, null);
 });
 
-await step('Fretboard: find-the-note mode accepts a click', async () => {
+await step('Fretboard practice: ten taps on the learned string, pass mark, then the next string', async () => {
+  await page.getByRole('button', { name: /Practise the low E string/ }).click();
+  assert.match(page.url(), /#\/fretboard\/practice\/0$/);
+  for (let i = 0; i < 10; i++) {
+    await page.getByText(`${i + 1} of 10`).waitFor();
+    const f = await fretOfTarget(page, 4);
+    await page.locator('.ln-hit').nth(i === 0 ? (f + 1) % 12 : f).click(); // one miss
+    await page.getByRole('button', { name: /^(Next|See result)/ }).click();
+  }
+  await page.getByRole('heading', { name: /Low E string practised/ }).waitFor();
+  await page.getByText('9 of 10 right.').waitFor();
+  await page.getByRole('button', { name: /Learn the A string/ }).click();
+  await page.getByText('This is the A string. Played open, it’s A.').waitFor();
+  await page.goBack();
+  assert.match(page.url(), /#\/fretboard\/practice\/0$/, 'Back returns to the previous fretboard page');
   await page.goto(`${BASE}#/fretboard`);
+  await page.locator('.fl-strings li.practised').getByText(/Practised · best 9\/10/).waitFor();
+  await page.getByRole('button', { name: /Continue: A string/ }).waitFor();
+});
+
+await step('Fretboard Train: name the note and find the note', async () => {
+  await page.goto(`${BASE}#/fretboard/train`);
+  await page.getByRole('heading', { name: 'Train', level: 1 }).waitFor();
+  assert.match(await page.locator('.quiz-prompt').innerText(), /What note is on string .+, fret \d+\?/);
+  await page.locator('.option').first().click();
+  await page.locator('.explain').getByText(/open string|dot landmark|Count from/).waitFor();
   await page.getByRole('button', { name: 'Find the note' }).click();
   const label = await page.locator('.quiz-prompt').innerText();
-  const stringIdx = ['6 · low E', '5 · A', '4 · D', '3 · G', '2 · B', '1 · high E'].findIndex((s) => label.includes(s));
+  const stringIdx = ['6 · low E', '5 · A', '4 · D', '3 · G', '2 · B', '1 · high E'].findIndex((x) => label.includes(x));
   assert.ok(stringIdx >= 0, label);
   await page.locator('.fret-hit').nth(stringIdx * 13 + 5).click();
   await page.locator('.explain').waitFor();
+  await page.getByRole('button', { name: 'Fretboard' }).first().click();
+  await page.getByRole('heading', { name: 'Fretboard notes', level: 1 }).waitFor();
+});
+
+await step('Fretboard with reduced motion: same lesson, crossfades only', async () => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } });
+  await ctx.addInitScript(() => localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true })));
+  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.goto(`${BASE}#/fretboard/learn/2`);
+  await p.getByText('This is the D string. Played open, it’s D.').waitFor();
+  await p.keyboard.press('ArrowRight');
+  await p.waitForFunction(() => [...document.querySelectorAll('.ln-dot.on')].map((d) => d.textContent).join(' ') === 'D F G A B');
+  const t = await p.evaluate(() => { const cs = getComputedStyle(document.querySelector('.ln-pop')); return `${cs.transitionProperty} ${cs.transitionDuration}`; });
+  assert.equal(t, 'opacity 0.12s', 'only a short crossfade');
+  await ctx.close();
 });
 
 await step('Settings: light theme and left-handed fretboards', async () => {
@@ -611,8 +680,11 @@ await step('Accessibility: no WCAG 2 A/AA violations on any page, dark and light
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     await ctx.addInitScript((t) => localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true, theme: t })), theme);
     const p = await ctx.newPage();
-    for (const r of ['today', 'journey', 'theory', 'reference', 'boxes', 'drill', 'ear', 'fretboard', '251', 'prog', 'metronome', 'tuner', 'progress']) {
+    for (const r of ['today', 'journey', 'theory', 'reference', 'boxes', 'drill', 'ear', 'fretboard', 'fretboard/learn/0', 'fretboard/practice/1', 'fretboard/train', '251', 'prog', 'metronome', 'tuner', 'progress']) {
       await p.goto(`${BASE}#/${r}`); await p.reload(); await p.getByRole('heading', { level: 1 }).waitFor();
+      // Let entrance animations finish so contrast is measured on the final state.
+      await p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));
+      await p.waitForTimeout(150);
       await p.addScriptTag({ content: axe });
       const v = await p.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => `${x.id} (${x.nodes[0].target.join(' ')})`));
       found.push(...v.map((x) => `${theme} #/${r}: ${x}`));

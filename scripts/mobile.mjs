@@ -85,7 +85,7 @@ for (const device of ['Pixel 7', 'Galaxy S9+', 'Galaxy S8']) {
 
 await step('Galaxy S8: fretboard frets are big enough to read and tap', async () => {
   const { ctx, p } = await androidPage('Galaxy S8');
-  await p.goto(`${BASE}#/fretboard`);
+  await p.goto(`${BASE}#/fretboard/train`);
   await p.getByRole('button', { name: 'Find the note' }).tap();
   const size = await p.evaluate(() => { const r = document.querySelectorAll('.fret-hit')[20].getBoundingClientRect(); return { w: r.width, h: r.height }; });
   assert.ok(size.w >= 40 && size.h >= 22, `fret cell ${Math.round(size.w)}×${Math.round(size.h)} px`);
@@ -94,6 +94,26 @@ await step('Galaxy S8: fretboard frets are big enough to read and tap', async ()
   const cell = p.locator('.fret-hit').nth(s * 13 + 7);
   await cell.scrollIntoViewIfNeeded(); await cell.tap();
   await p.locator('.explain').waitFor();
+  await ctx.close();
+});
+
+await step('Galaxy S8: the lesson neck stands upright, fits above the controls and has big tap rows', async () => {
+  const { ctx, p } = await androidPage('Galaxy S8');
+  await p.goto(`${BASE}#/fretboard/learn/0`);
+  await p.getByText('Step 1 of 6').waitFor();
+  for (let i = 0; i < 5; i++) await p.getByRole('button', { name: /^Next/ }).tap();
+  await p.locator('.ln-hit').first().waitFor();
+  const m = await p.evaluate(() => {
+    const svg = document.querySelector('.fl-lesson .ln').getBoundingClientRect();
+    const bar = document.querySelector('.fl-controls').getBoundingClientRect();
+    const rows = [...document.querySelectorAll('.ln-hit')].map((r) => r.getBoundingClientRect());
+    return { vertical: !!document.querySelector('.ln-wrap.vertical'), bottom: svg.bottom, barTop: bar.top, minW: Math.min(...rows.map((r) => r.width)), minH: Math.min(...rows.map((r) => r.height)), overflow: document.documentElement.scrollWidth - innerWidth };
+  });
+  assert.ok(m.vertical, 'vertical neck on a phone');
+  assert.ok(m.bottom <= m.barTop + 1, `neck ends above the controls (${Math.round(m.bottom)} vs ${Math.round(m.barTop)})`);
+  assert.ok(m.minW >= 200 && m.minH >= 26, `tap rows ${Math.round(m.minW)}×${Math.round(m.minH)} px`);
+  assert.equal(await p.locator('.bottom-nav').isVisible(), false, 'focus mode hides the bottom bar');
+  assert.equal(m.overflow, 0);
   await ctx.close();
 });
 
@@ -248,7 +268,7 @@ await step('Service worker is not registered inside the Android app', async () =
 
 await step('Touch targets: main buttons are at least 40 px tall', async () => {
   const small = [];
-  for (const r of ['today', 'prog', 'metronome', 'tuner', 'fretboard']) {
+  for (const r of ['today', 'prog', 'metronome', 'tuner', 'fretboard', 'fretboard/learn/1', 'fretboard/train']) {
     await p.goto(`${BASE}#/${r}`); await p.getByRole('heading', { level: 1 }).waitFor();
     small.push(...await p.evaluate((route) => [...document.querySelectorAll('main .btn, main .option, .bottom-nav button')]
       .filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height < 40; })

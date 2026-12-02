@@ -8,6 +8,8 @@ import FretDiagram from '../components/FretDiagram.jsx';
 import PitchCoach from '../components/PitchCoach.jsx';
 import { NextButton } from '../components/Options.jsx';
 import { useHotkeys } from '../hooks.js';
+import { ArrowLeft } from 'lucide-react';
+import { FretHome, FretLesson, FretPractice } from '../components/FretLearn.jsx';
 
 const TUNING = [40, 45, 50, 55, 59, 64]; // low E → high E
 const STRING_NAMES = ['6 · low E', '5 · A', '4 · D', '3 · G', '2 · B', '1 · high E'];
@@ -27,26 +29,16 @@ const RANGES = [
   { label: 'Frets 5–12', frets: span(5, 12) },
   { label: 'Frets 0–15', frets: span(0, 15) },
 ];
-const DOTS = 0, FRETS_0_12 = 2;
-// A learning order: landmarks on the two root strings, then every fret on
-// them, then one string at a time.
-const STEPS = [
-  { strings: [0], range: DOTS, title: 'Low E string: the dots', tip: 'Learn the open string and the five dotted frets. These are your landmarks.' },
-  { strings: [1], range: DOTS, title: 'A string: the dots', tip: 'Same idea on the A string. Low E and A hold the roots of most movable chord shapes.' },
-  { strings: [0, 1], range: FRETS_0_12, title: 'Low E and A: every fret', tip: 'Fill the gaps by counting one or two frets from the nearest dot.' },
-  { strings: [2], range: FRETS_0_12, title: 'D string', tip: 'Start with its dots, then count from them.' },
-  { strings: [3], range: FRETS_0_12, title: 'G string', tip: 'Start with its dots, then count from them.' },
-  { strings: [4], range: FRETS_0_12, title: 'B string', tip: 'Start with its dots, then count from them.' },
-  { strings: [5], range: FRETS_0_12, title: 'High E string', tip: 'Same note names as the low E string, so you already know it.' },
-  { strings: [0, 1, 2, 3, 4, 5], range: FRETS_0_12, title: 'All strings', tip: 'Mix everything. Aim for an answer within two seconds.' },
-];
+const FRETS_0_12 = 2;
+// Train remembers its strings and range. New learners start on every
+// string, frets 0–12; the Learn lessons cover one string at a time.
 const PLAN_KEY = 'gl-fret-plan';
 function loadPlan() {
   try {
     const p = JSON.parse(localStorage.getItem(PLAN_KEY));
     if (p && Array.isArray(p.strings) && p.strings.length && p.strings.every((x) => Number.isInteger(x) && x >= 0 && x < 6) && RANGES[p.range]) return p;
   } catch { /* first visit */ }
-  return { strings: STEPS[0].strings, range: STEPS[0].range };
+  return { strings: [0, 1, 2, 3, 4, 5], range: FRETS_0_12 };
 }
 
 function pickPosition(strings, frets) {
@@ -78,8 +70,29 @@ function ScrollNeck({ focusFret, maxFret, children }) {
   return <div className="neck-scroll" ref={ref}>{children}</div>;
 }
 
+// Sub-pages live in the hash: #/fretboard, #/fretboard/learn/2,
+// #/fretboard/practice/2, #/fretboard/train. Back and Forward work.
+const readSub = () => window.location.hash.replace(/^#\/?fretboard\/?/, '').split('?')[0];
+
 export default function FretboardTab({ onNavigate }) {
+  const [sub, setSub] = useState(readSub);
+  useEffect(() => {
+    const on = () => setSub(readSub());
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  const go = (path) => { window.location.hash = path ? `#/fretboard/${path}` : '#/fretboard'; };
+  const m = sub.match(/^(learn|practice)\/([0-5])$/);
+  if (m) return m[1] === 'learn' ? <FretLesson key={sub} s={Number(m[2])} go={go} /> : <FretPractice key={sub} s={Number(m[2])} go={go} />;
+  if (sub === 'train') return <Train onNavigate={onNavigate} go={go} />;
+  return <FretHome go={go} />;
+}
+
+// Train: name or find notes anywhere, on the strings and frets you choose.
+function Train({ go }) {
   const solfege = useContext(SolfegeContext);
+  const heading = useRef(null);
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
   const [mode, setMode] = useState('name');
   const [plan, setPlan] = useState(loadPlan);
   const { strings, range } = plan;
@@ -88,7 +101,6 @@ export default function FretboardTab({ onNavigate }) {
   const changePlan = (patch) => setPlan((p) => { const next = { ...p, ...patch }; try { localStorage.setItem(PLAN_KEY, JSON.stringify(next)); } catch { /* storage full */ } return next; });
   const setRange = (r) => changePlan({ range: r });
   const optLabel = (o) => (o.flat ? `${dn(o.sharp, solfege)} / ${dn(o.flat, solfege)}` : dn(o.sharp, solfege));
-  const stepIdx = STEPS.findIndex((st) => st.range === range && st.strings.join() === strings.join());
 
   const gen = () => {
     const { s, fret, midi } = pickPosition(strings, frets);
@@ -109,9 +121,9 @@ export default function FretboardTab({ onNavigate }) {
 
   return (
     <div>
-      <h1>Fretboard notes</h1>
-      <p className="sub">Learn the neck one string at a time. Start with the dotted frets, then count from them to every other fret.</p>
-      <LearningPlan stepIdx={stepIdx} strings={strings} optLabel={optLabel} onStep={(st) => changePlan({ strings: st.strings, range: st.range })} onNavigate={onNavigate} />
+      <button className="btn ghost fl-back" onClick={() => go('')}><ArrowLeft aria-hidden="true" /> Fretboard</button>
+      <h1 ref={heading} tabIndex={-1}>Train</h1>
+      <p className="sub">Name or find notes anywhere on the neck. Choose the strings and frets.</p>
       <div className="toolbar">
         <div className="seg" aria-label="Mode">
           <button className={mode === 'name' ? 'active' : ''} onClick={() => setMode('name')}>Name the note</button>
@@ -146,53 +158,6 @@ export default function FretboardTab({ onNavigate }) {
         </section>
       )}
     </div>
-  );
-}
-
-// The plan card: where you are in the string-by-string order, your
-// landmarks on that string, and ways to remember the neck.
-function LearningPlan({ stepIdx, strings, optLabel, onStep, onNavigate }) {
-  const one = strings.length === 1 ? strings[0] : null;
-  return (
-    <section className="card fret-plan">
-      <h2>Learn the neck string by string</h2>
-      <div className="row fret-step-row">
-        <span className="chip accent">{stepIdx >= 0 ? `Step ${stepIdx + 1} of ${STEPS.length}` : 'Custom practice'}</span>
-        <b>{stepIdx >= 0 ? STEPS[stepIdx].title : 'Your own strings and frets'}</b>
-        {stepIdx > 0 && <button className="btn small" onClick={() => onStep(STEPS[stepIdx - 1])}>Previous step</button>}
-        {stepIdx < STEPS.length - 1 && <button className="btn small primary" onClick={() => onStep(STEPS[stepIdx + 1] || STEPS[0])}>{stepIdx < 0 ? 'Back to the plan' : 'Next step'}</button>}
-      </div>
-      {stepIdx >= 0 && <p className="muted">{STEPS[stepIdx].tip}</p>}
-      {one !== null && <p className="small-text"><b>Landmarks on the {STRING_NAMES[one].split(' · ')[1]} string:</b> {LANDMARKS.map((f) => `${f === 0 ? 'open' : f} ${optLabel(PC_OPTIONS[(TUNING[one] + f) % 12])}`).join(' · ')}</p>}
-      <details className="fret-tips">
-        <summary>All steps{one !== null ? ' and the landmark diagram' : ''}</summary>
-        <ol className="fret-steps">
-          {STEPS.map((st, i) => (
-            <li key={st.title}>
-              <button className={'btn small' + (i === stepIdx ? ' primary' : '')} aria-pressed={i === stepIdx} onClick={() => onStep(st)}>{i + 1}. {st.title}</button>
-            </li>
-          ))}
-        </ol>
-        {one !== null && (
-          <ScrollNeck focusFret={6} maxFret={12}>
-            <FretDiagram dots={LANDMARKS.map((f) => ({ string: one, fret: f, isRoot: true, label: optLabel(PC_OPTIONS[(TUNING[one] + f) % 12]).split(' / ')[0] }))} from={0} to={12} fretWidth={48}
-              label={`Landmark notes on string ${STRING_NAMES[one]}`} />
-          </ScrollNeck>
-        )}
-      </details>
-      <details className="fret-tips">
-        <summary>How to remember the neck</summary>
-        <ul>
-          <li><b>Dots first.</b> Learn the open string and frets 3, 5, 7, 9 and 12 on the low E and A strings. Every other fret is only one or two frets from one of them.</li>
-          <li><b>Fret 12 is the open string again</b>, one octave higher. Everything above fret 12 repeats the pattern.</li>
-          <li><b>E–F and B–C are one fret apart.</b> Every other pair of neighbouring letters has a sharp or flat between them.</li>
-          <li><b>Both E strings match.</b> Once you know the low E string, you know the high E string.</li>
-          <li><b>Fret 5 gives the next open string</b>: low E fret 5 is A, A fret 5 is D, D fret 5 is G, B fret 5 is E. The G string is the exception: its fret 4 is B.</li>
-          <li><b>Octave shape.</b> From a note on the low E or A string, the same note sits two strings higher and two frets higher. Use it to check yourself.</li>
-          <li><b>Then build chords on those roots.</b> Find G at fret 3 of the low E string and play an E-shape barre there: G major. Find C at fret 3 of the A string and play an A-shape barre: C major. Change the shape for minor or seventh chords and you can play any chord anywhere.{onNavigate && <> <button className="btn ghost small" onClick={() => onNavigate('boxes')}>See movable chord shapes</button></>}</li>
-        </ul>
-      </details>
-    </section>
   );
 }
 
