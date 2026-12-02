@@ -15,7 +15,7 @@ function Seg({ value, options, onChange, label }) {
   );
 }
 
-export default function SettingsDialog({ open, onClose }) {
+export default function SettingsDialog({ open, onClose, onChooseCourse }) {
   const { settings, update } = useSettings();
   const ref = useRef(null);
   const [goal, setGoal] = useState(() => String(getToday().goalMin));
@@ -63,8 +63,8 @@ export default function SettingsDialog({ open, onClose }) {
         </div>
 
         <div className="setting">
-          <div><b>Starting point</b><small>Take the level check again or pick what you know. Finished lessons and scores stay.</small></div>
-          <button className="btn" onClick={() => { update({ welcomed: false }); onClose(); }}>Choose where to start</button>
+          <div><b>Starting point</b><small>Explore courses or retake the level check. You can return to your current lesson.</small></div>
+          <button className="btn" onClick={onChooseCourse}>Choose where to start</button>
         </div>
 
         <details className="shortcuts">

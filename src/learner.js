@@ -112,6 +112,7 @@ export function selfPlacement(p, known) {
   return { ...p, placement: { ...EMPTY.placement, done: true, source: 'self', known: [...known].sort(), intro: true } };
 }
 export function chooseCourse(p, course) {
+  if (course === p.course) return p;
   placeInJourney(placementJourney(course));
   return { ...p, course, session: null, nudge: '' };
 }

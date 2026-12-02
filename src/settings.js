@@ -34,7 +34,7 @@ export function loadSettings() {
     solfege = localStorage.getItem('gl-solfege') === '1';
     returning = ['gl-journey-v1', 'gl-practice-v1', 'gl-stats-v1'].some((k) => localStorage.getItem(k) !== null);
   } catch { /* storage unavailable */ }
-  return { ...DEFAULT_SETTINGS, solfege, welcomed: returning };
+  return { ...DEFAULT_SETTINGS, solfege, welcomed: returning || hasProgress() };
 }
 
 export const SettingsContext = createContext({ settings: DEFAULT_SETTINGS, update: () => {} });

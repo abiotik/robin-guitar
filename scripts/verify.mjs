@@ -293,6 +293,7 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
   p = L.startPractice(p);
   const first = L.currentQuestion(p.session);
   p = L.pickAnswer(p, (first.answer + 1) % first.choices.length);
+  eq(L.chooseCourse(p, p.course), p, 'keeping a course preserves the question and its feedback');
   assert.equal(p.mistakes.letters, 1); eq(p.session.results.open, [first.prompt]);
   p = L.continueSession(p, { now: 1 });
   assert.ok(p.session.practice[1].retry && p.session.practice[1].fixes === first.prompt, 'similar question after one more');

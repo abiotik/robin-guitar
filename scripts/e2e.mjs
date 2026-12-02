@@ -130,6 +130,23 @@ await step('Returning the next day: warm-up on yesterday’s lesson, then the ne
   await page.getByRole('heading', { name: 'Continue: Half steps and whole steps' }).waitFor();
 });
 
+await step('Course selection and a cancelled retake preserve the saved lesson and placement', async () => {
+  const saved = await profile();
+  await page.getByRole('button', { name: 'Choose another course' }).click();
+  await page.getByRole('button', { name: 'Keep this course' }).click();
+  assert.deepEqual(await profile(), saved);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Choose where to start' }).click();
+  await page.getByRole('button', { name: 'Retake the check' }).click();
+  await page.getByRole('button', { name: /Start the check/ }).click();
+  await page.getByRole('button', { name: 'I’m not sure yet' }).click();
+  assert.deepEqual(await profile(), saved);
+  await page.getByRole('button', { name: 'Cancel and return to Learn' }).click();
+  await page.getByText('Warm-up · review of The seven note letters').waitFor();
+  await page.getByRole('button', { name: /Stop for now/ }).click();
+  assert.deepEqual(await profile(), saved);
+});
+
 await step('Knowledgeable learner: retake, all right, then choose another course', async () => {
   await page.goto(`${BASE}#/today`);
   await page.getByRole('button', { name: 'Retake the check' }).click();
@@ -139,8 +156,15 @@ await step('Knowledgeable learner: retake, all right, then choose another course
   await page.getByRole('heading', { name: 'Jazz harmony in context', level: 2 }).waitFor();
   assert.equal(await page.getByText('Known', { exact: true }).count(), 5);
   await page.getByRole('button', { name: 'Choose another course' }).click();
-  await page.getByRole('button', { name: 'Start Sevenths and chord progressions' }).click();
+  const beforeSwitch = await profile();
+  const change = page.getByRole('button', { name: 'Start Sevenths and chord progressions' });
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await change.click();
+  assert.deepEqual(await profile(), beforeSwitch);
+  page.once('dialog', (dialog) => dialog.accept());
+  await change.click();
   await page.getByRole('heading', { name: 'Up next: Read a seventh chord' }).waitFor();
+  assert.deepEqual((await profile()).placement.answers, PLACEMENT.map((q) => q.answer));
   const placed = await page.evaluate(() => JSON.parse(localStorage.getItem('gl-journey-v1')).placed);
   assert.deepEqual(placed, { ear: 'ear-M2', scales: 'sc-major', chords: 'maj7' });
   assert.deepEqual((await profile()).finished, ['letters'], 'finished lessons are kept');
@@ -488,7 +512,7 @@ await step('Microphone: a wrong note does not pass the check', async () => {
 await step('Microphone with real guitar recordings: tuner and Cdim7 chord-tone check', async () => {
   let ffmpeg = true; try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); } catch { ffmpeg = false; }
   if (!ffmpeg) { console.log('    (skipped: ffmpeg not installed)'); return; }
-  const SAMPLES = new URL('../public/samples/guitar/', import.meta.url).pathname;
+  const SAMPLES = fileURLToPath(new URL('../public/samples/guitar/', import.meta.url));
   const toWav = (inputs, out) => {
     // each sample: 1.1 s of the recording, then 0.3 s of silence
     const args = ['-v', 'quiet', '-y'];
@@ -615,6 +639,38 @@ await step('Accessibility: no WCAG 2 A/AA violations on any page, dark and light
     await fresh.close();
   }
   assert.deepEqual(found, [], found.join('\n'));
+});
+
+await step('A web update waits for the open app to close and the Learn screen reopens offline', async () => {
+  const web = await browser.newContext();
+  try {
+    const tab = await web.newPage();
+    await tab.goto(BASE);
+    await tab.evaluate(() => navigator.serviceWorker.register('./sw.js'));
+    await tab.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await tab.getByRole('button', { name: /Choose what I know/ }).click();
+    const topic = tab.getByRole('checkbox').first();
+    await topic.check();
+    await tab.evaluate(() => navigator.serviceWorker.register('./sw.js?next-build'));
+    await tab.waitForFunction(async () => {
+      const registration = await navigator.serviceWorker.getRegistration();
+      return registration?.waiting?.state === 'installed';
+    }, null, { timeout: 10000 });
+    assert.equal(await topic.isChecked(), true);
+    assert.equal(await tab.evaluate(() => new URL(navigator.serviceWorker.controller.scriptURL).search), '');
+    await tab.getByRole('button', { name: /^Start with/ }).click();
+    await tab.getByRole('button', { name: /Start today’s lesson/ }).click();
+    const saved = await profile(tab);
+    await tab.close();
+    const reopened = await web.newPage();
+    await web.setOffline(true);
+    await reopened.goto(BASE);
+    await reopened.getByRole('button', { name: /Stop for now/ }).waitFor();
+    await reopened.waitForFunction(() => navigator.serviceWorker.controller?.scriptURL.endsWith('?next-build'));
+    assert.deepEqual(await profile(reopened), saved);
+  } finally {
+    await web.close();
+  }
 });
 
 await step('no uncaught errors in the console', async () => { assert.deepEqual(errors, []); });

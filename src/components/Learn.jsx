@@ -15,9 +15,10 @@ const LESSON_MINUTES = 5;
 
 // Learn: the one learning home. Everything here reads and writes the same
 // learner profile (learner.js), which Practice and Library also use.
-export default function Learn({ onNavigate }) {
+export default function Learn({ onNavigate, coursePicker = false }) {
   const [p, setP] = useState(() => loadProfile());
-  const [view, setView] = useState('home'); // home | courses | evidence
+  const [view, setView] = useState(coursePicker ? 'courses' : 'home');
+  const [draft, setDraft] = useState(null); // A retake is saved only when its course is accepted.
   // A lesson finished on an earlier visit opens on the course, not its summary.
   const [summaryOpen, setSummaryOpen] = useState(() => p.session?.stage !== 'done');
   const [paused, setPaused] = useState(false); // stepped out of a lesson in progress
@@ -37,8 +38,30 @@ export default function Learn({ onNavigate }) {
     chapter: (i) => { try { localStorage.setItem('gl-theory-chapter', String(i)); } catch { /* ignore */ } onNavigate('theory'); },
   };
 
-  if (view === 'courses') return <CoursePicker p={p} onBack={() => setView('home')} onChoose={(i) => { save(chooseCourse(p, i)); setView('home'); }} />;
-  if (view === 'evidence' && p.placement.done) return <Evidence p={p} onBack={() => setView('home')} onRetake={() => { save(restartPlacement(p)); setView('home'); }} />;
+  const backToLearn = () => {
+    setDraft(null);
+    setView('home');
+    if (coursePicker) onNavigate('today');
+  };
+  const retake = () => { setDraft(restartPlacement(p)); setView('retake'); };
+  const selectCourse = (course) => {
+    const current = loadProfile();
+    if (course !== current.course && current.session && current.session.stage !== 'done'
+      && !window.confirm(`Switch to ${COURSES[course].title} and end your unfinished lesson? Your finished lessons and scores will stay.`)) return;
+    const profile = draft?.placement.done ? { ...current, placement: draft.placement } : current;
+    save(chooseCourse(profile, course));
+    backToLearn();
+  };
+
+  if (view === 'courses') return <CoursePicker p={draft?.placement.done ? { ...p, placement: draft.placement } : p}
+    onBack={draft ? () => setView('retake') : backToLearn} onChoose={selectCourse} onRetake={retake} />;
+  if (view === 'retake' && draft) return <>
+    {draft.placement.done
+      ? <Recommendation p={draft} onStart={selectCourse} onOthers={() => setView('courses')} onRetake={retake} />
+      : <Placement p={draft} save={setDraft} onChooseMyself={() => setView('courses')} />}
+    <button className="btn ghost" onClick={backToLearn}>Cancel and return to Learn</button>
+  </>;
+  if (view === 'evidence' && p.placement.done) return <Evidence p={p} onBack={backToLearn} onRetake={retake} />;
 
   // 1. Placement: until the learner has a starting point and a course.
   if (p.course === null && !p.placement.done) {
@@ -46,7 +69,7 @@ export default function Learn({ onNavigate }) {
   }
   if (p.course === null) {
     return <Recommendation p={p} onStart={(i) => save(chooseCourse(p, i))} onOthers={() => setView('courses')}
-      onRetake={() => save(restartPlacement(p))} />;
+      onRetake={retake} />;
   }
   // 2. A session in progress resumes where it stopped.
   if (p.session && p.session.stage !== 'done' && !paused) return <Session p={p} save={save} onLibrary={go.chapter} onPause={() => setPaused(true)} />;
@@ -58,7 +81,7 @@ export default function Learn({ onNavigate }) {
   }
   // 4. The course path with today's next action.
   return <CourseHome p={p} save={(next) => { setPaused(false); save(next); }} go={go} onCourses={() => setView('courses')} onEvidence={() => setView('evidence')}
-    onSummary={() => setSummaryOpen(true)} onResume={() => setPaused(false)} />;
+    onRetake={retake} onSummary={() => setSummaryOpen(true)} onResume={() => setPaused(false)} />;
 }
 
 // ─── placement ───────────────────────────────────────────────────────────
@@ -184,13 +207,14 @@ function Evidence({ p, onBack, onRetake }) {
   </div>;
 }
 
-function CoursePicker({ p, onBack, onChoose }) {
+function CoursePicker({ p, onBack, onChoose, onRetake }) {
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
   const rec = p.placement.done ? recommendedCourse(p.placement) : null;
   return <div className="theory-path learn">
     <h1 ref={heading} tabIndex={-1}>Choose a course</h1>
     <p className="sub">Each course builds on the one before. Your finished lessons are kept whichever course you pick.</p>
+    <button className="btn ghost" onClick={onRetake}><RotateCcw aria-hidden="true" /> Retake the check</button>
     <ol className="course-list">
       {COURSES.map((c, i) => {
         const done = lessonsOf(i).filter((id) => p.finished.includes(id)).length;
@@ -210,7 +234,7 @@ function CoursePicker({ p, onBack, onChoose }) {
 }
 
 // ─── course home ────────────────────────────────────────────────────────
-function CourseHome({ p, save, go, onCourses, onEvidence, onSummary, onResume }) {
+function CourseHome({ p, save, go, onCourses, onEvidence, onSummary, onResume, onRetake }) {
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
   const c = COURSES[p.course];
@@ -304,7 +328,7 @@ function CourseHome({ p, save, go, onCourses, onEvidence, onSummary, onResume })
       <div className="learn-actions">
         {p.placement.done && <button className="btn" onClick={onEvidence}>See what your answers showed</button>}
         <button className="btn" onClick={onCourses}>Choose another course</button>
-        <button className="btn ghost" onClick={() => save(restartPlacement(p))}><RotateCcw aria-hidden="true" /> Retake the check</button>
+        <button className="btn ghost" onClick={onRetake}><RotateCcw aria-hidden="true" /> Retake the check</button>
       </div>
     </section>
   </div>;

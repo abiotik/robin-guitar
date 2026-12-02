@@ -10,8 +10,6 @@ import PlayOnGuitar from '../components/PlayOnGuitar.jsx';
 import Options, { NextButton } from '../components/Options.jsx';
 import { useTransportRunning } from '../hooks.js';
 
-import Learn from '../components/Learn.jsx';
-
 
 const KEY = 'gl-daily-v1';
 const REVIEW_N = 3;
@@ -43,9 +41,7 @@ function newSession(solfege) {
 }
 
 // Learn: the one learning home (theory course, placement and daily lesson).
-export default function Today({ onNavigate }) {
-  return <Learn onNavigate={onNavigate} />;
-}
+export { default } from '../components/Learn.jsx';
 
 // Chord session: a practice tool (review, a chord type, then play it with a
 // backing track). Lives under Practice so it never competes with Learn.

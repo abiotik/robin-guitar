@@ -34,6 +34,7 @@ export const SolfegeContext = createContext(false);
 // highlighted in the navigation while the page is open.
 const TABS = [
   { id: 'today', label: 'Learn', icon: GraduationCap, comp: TodayTab },
+  { id: 'courses', label: 'Choose a course', comp: TodayTab, parent: 'today' },
   { id: 'journey', label: 'Practice', icon: Dumbbell, comp: JourneyTab },
   { id: 'theory', label: 'Library', icon: BookOpen, comp: TheoryTab },
   { id: 'progress', label: 'Progress', icon: BarChart3, comp: ProgressTab },
@@ -183,7 +184,7 @@ export default function App() {
             <ErrorBoundary resetKey={active.id}
               onReset={active.id === 'session' ? () => { try { localStorage.removeItem('gl-daily-v1'); } catch { /* ignore */ } } : undefined}
               resetLabel="End this chord session">
-              <Comp key={active.id} onNavigate={navigate} />
+              <Comp key={active.id} onNavigate={navigate} coursePicker={active.id === 'courses'} />
             </ErrorBoundary>
           </main>
 
@@ -210,7 +211,7 @@ export default function App() {
               </div>
             </div>
           )}
-          <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+          <SettingsDialog open={settingsOpen} onChooseCourse={() => { setSettingsOpen(false); navigate('courses'); }} onClose={() => setSettingsOpen(false)} />
         </div>
       </SolfegeContext.Provider>
     </SettingsContext.Provider>
