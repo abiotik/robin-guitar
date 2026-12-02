@@ -26,13 +26,13 @@ Robin is for people who can play a little but know little theory. Everything sta
 2. Open the **⋮** menu and choose **Add to Home screen → Install**, or **Install app**.
 3. Launch Robin Guitar from your home screen.
 
-For the locally built Android test app, the **APK file is in**:
+To install the native Android test build, [download the Robin Guitar 4.2.0 APK](https://github.com/abiotik/robin-guitar/releases/download/android-v4.2.0-test/Robin-Guitar-4.2.0-debug.apk) on your phone. Open the download and tap **Install** or **Update**.
+
+If you build the debug APK yourself, you’ll find it here
 
 ```text
 android/app/build/outputs/apk/debug/app-debug.apk
 ```
-
-Copy the APK to your phone, open it and follow Android's installation prompts. This is a debug build. An APK download has not yet been published on GitHub.
 
 **If Android blocks installation**
 
