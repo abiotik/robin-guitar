@@ -109,14 +109,9 @@ function JazzPractice({ onNavigate }) {
 
       {!session && (
         <section className="card daily-hero">
-          <span className="eyebrow">Chord session · about 8 minutes</span>
           <h2>{lesson.name}</h2>
+          <p className="learn-meta">About 8 minutes: {REVIEW_N} review questions, {LEARN_N} on {lesson.name.toLowerCase()}, then one chord to play with a backing track.</p>
           <p>{lesson.blurb}</p>
-          <ul className="hero-steps">
-            <li><b>{REVIEW_N}</b> review questions</li>
-            <li><b>{LEARN_N}</b> questions on {lesson.name.toLowerCase()}</li>
-            <li><b>1</b> chord to play with a backing track</li>
-          </ul>
           <button className="btn primary big" onClick={start}><Play /> Start a chord session</button>
           <div className="hero-stats">
             <span>{fmt(today.seconds)} of {today.goalMin} min today</span>
@@ -143,10 +138,10 @@ function JazzPractice({ onNavigate }) {
             {session.stage !== 'retry' && <div className="quiz-progress" aria-hidden="true">
               {Array.from({ length: session.stage === 'review' ? REVIEW_N : LEARN_N }, (_, i) => <span key={i} className={i < session.index ? 'done' : i === session.index ? 'now' : ''} />)}
             </div>}
-            <span className="eyebrow">
-              {session.stage === 'retry' ? `Practice your mistakes · ${(session.mistakes || []).length} left` : <>{session.stage === 'review' ? (isReviewOfLesson ? `Warm-up · ${lesson.name}` : 'Review') : `Learn · ${lesson.name}`}{' '}· question {session.index + 1} of {session.stage === 'review' ? REVIEW_N : LEARN_N}</>}
-            </span>
             <h2 className="quiz-prompt">{q.prompt}</h2>
+            <p className="learn-meta">
+              {session.stage === 'retry' ? `Practice your mistakes · ${(session.mistakes || []).length} left` : <>{session.stage === 'review' ? (isReviewOfLesson ? `Warm-up · ${lesson.name}` : 'Review') : `Learn · ${lesson.name}`}{' '}· question {session.index + 1} of {session.stage === 'review' ? REVIEW_N : LEARN_N}</>}
+            </p>
             {q.levelId === 'maj' && <details className="scale-hint" key={session.stage + session.index + q.prompt}>
               <summary>Help me count the notes</summary>
               <p>Start with {dn(q.root, solfege)} as one. Choose notes one, three and five to make its major chord.</p>
@@ -184,8 +179,7 @@ function JazzPractice({ onNavigate }) {
 
         {session.stage === 'done' && (
           <section className="card daily-hero">
-            <span className="eyebrow">Session complete ✓</span>
-            <h2>Nice work.</h2>
+            <h2><Check aria-hidden="true" className="h-icon" /> Session complete</h2>
             <p>{session.correct} of {REVIEW_N + LEARN_N} answers correct, and you put {dchord(q.root, q.sym, solfege)} on the guitar.</p>
             <div className="row">
               <button className="btn primary" onClick={() => onNavigate('today')}><Route /> Back to Learn</button>

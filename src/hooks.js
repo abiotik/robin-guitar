@@ -22,7 +22,8 @@ export function useHashRoute(valid, fallback) {
   }, []);
   useEffect(() => { try { localStorage.setItem('gl-tab', route); } catch { /* ignore */ } }, [route]);
   const navigate = (id) => {
-    if (id === route) return;
+    // Same page: from a sub-page (#/fretboard/train) go back to its home; otherwise nothing to do.
+    if (id === route) { if (window.location.hash !== `#/${id}`) window.location.hash = `#/${id}`; return; }
     window.location.hash = `#/${id}`; // pushes history so Back works
     setRoute(id);
   };

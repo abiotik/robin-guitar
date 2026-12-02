@@ -1,3 +1,4 @@
+import AchievementIcon from '../components/AchievementIcon.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { Flame } from 'lucide-react';
 import { loadStats, DRILL_NAMES } from '../stats.js';
@@ -18,7 +19,7 @@ function AchievementsCard() {
           const date = j.ach[a.id];
           return (
             <div className={`ach ${date ? 'earned' : ''}`} key={a.id} title={date ? `Earned ${date}` : 'Locked'}>
-              <span className="ach-icon">{a.icon}</span>
+              <span className="ach-icon"><AchievementIcon id={a.id} /></span>
               <b>{a.name}</b>
               <small>{a.desc}</small>
               {date && <small className="ach-date">{date}</small>}
@@ -49,7 +50,7 @@ function PracticeCard() {
         {today.seconds > 0 && (
           <span className={`chip ${today.seconds >= goalSec ? '' : 'accent'}`}
             style={today.seconds >= goalSec ? { background: 'var(--green-dim)', color: 'var(--green)', borderColor: 'transparent' } : undefined}>
-            {today.seconds >= goalSec ? `today ${fmt(today.seconds)} · goal met ✓` : `today ${fmt(today.seconds)} · ${fmt(goalSec - today.seconds)} to go`}
+            {today.seconds >= goalSec ? `today ${fmt(today.seconds)} · goal met` : `today ${fmt(today.seconds)} · ${fmt(goalSec - today.seconds)} to go`}
           </span>
         )}
         {streak > 0 && <span className="chip"><Flame aria-hidden="true" style={{ width: 13, height: 13 }} /> {streak}-day streak</span>}

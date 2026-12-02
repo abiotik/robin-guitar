@@ -69,7 +69,7 @@ export default function PitchCoach({ targetMidi = 40, title }) {
           {reading ? (
             <>
               <strong>{noteName(reading.midi)}</strong>
-              <span>{verdict === 'ok' ? `On target ✓${octaveOff ? ` (${octaveOff > 0 ? 'higher' : 'lower'} octave)` : ''}`
+              <span>{verdict === 'ok' ? `On target${octaveOff ? ` (${octaveOff > 0 ? 'higher' : 'lower'} octave)` : ''}`
                 : verdict === 'other' ? `Not ${noteName(targetMidi).replace(/-?\d+$/, '')} yet — find it on the neck`
                   : `${Math.abs(cents)} cents ${cents < 0 ? 'flat' : 'sharp'}`}</span>
             </>

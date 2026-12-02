@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { useSettings } from '../settings.js';
+import { useSettings, LOOKS } from '../settings.js';
 import { getToday, setGoalMin } from '../practice.js';
 
 const VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
 
-function Seg({ value, options, onChange, label }) {
+function Seg({ value, options, onChange, label, className = '' }) {
   return (
-    <div className="seg" role="radiogroup" aria-label={label}>
+    <div className={`seg ${className}`.trim()} role="radiogroup" aria-label={label}>
       {options.map(([v, text]) => (
         <button key={String(v)} role="radio" aria-checked={value === v} className={value === v ? 'active' : ''} onClick={() => onChange(v)}>{text}</button>
       ))}
@@ -42,6 +42,11 @@ export default function SettingsDialog({ open, onClose, onChooseCourse }) {
           <button className="icon-btn" aria-label="Close" onClick={onClose}><X /></button>
         </div>
 
+        <div className="setting">
+          <div><b>Look</b><small>Classic is the original design. The others are new visual worlds to compare.</small></div>
+          <Seg label="Look" className="look-seg" value={LOOKS.includes(settings.look) ? settings.look : 'classic'} onChange={(v) => update({ look: v })}
+            options={[['classic', 'Classic'], ['lead', 'Lead sheet'], ['strings', 'Six strings'], ['rosewood', 'Rosewood']]} />
+        </div>
         <div className="setting">
           <div><b>Theme</b><small>Follow the system, or choose one.</small></div>
           <Seg label="Theme" value={settings.theme} onChange={(v) => update({ theme: v })} options={[['system', 'System'], ['dark', 'Dark'], ['light', 'Light']]} />

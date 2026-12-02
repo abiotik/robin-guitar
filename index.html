@@ -47,14 +47,22 @@
     <script>
       // Apply the saved theme before first paint (no flash of the wrong theme).
       try {
-        var s = JSON.parse(localStorage.getItem('gl-settings-v1') || '{}').theme || 'system';
+        var saved = JSON.parse(localStorage.getItem('gl-settings-v1') || '{}');
+        var s = saved.theme || 'system';
         var light = s === 'light' || (s === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches);
         document.documentElement.dataset.theme = light ? 'light' : 'dark';
-      } catch (e) { document.documentElement.dataset.theme = 'dark'; }
+        document.documentElement.dataset.world = ['lead', 'strings', 'rosewood'].indexOf(saved.look) >= 0 ? saved.look : 'classic';
+      } catch (e) { document.documentElement.dataset.theme = 'dark'; document.documentElement.dataset.world = 'classic'; }
     </script>
     <style>
       html[data-theme='dark'], html[data-theme='dark'] body { background: #14241e; }
       html[data-theme='light'], html[data-theme='light'] body { background: #f7f4eb; }
+      html[data-world='lead'][data-theme='dark'], html[data-world='lead'][data-theme='dark'] body { background: #121211; }
+      html[data-world='lead'][data-theme='light'], html[data-world='lead'][data-theme='light'] body { background: #f5f5f1; }
+      html[data-world='strings'][data-theme='dark'], html[data-world='strings'][data-theme='dark'] body { background: #111412; }
+      html[data-world='strings'][data-theme='light'], html[data-world='strings'][data-theme='light'] body { background: #eff0ed; }
+      html[data-world='rosewood'][data-theme='dark'], html[data-world='rosewood'][data-theme='dark'] body { background: #1b1412; }
+      html[data-world='rosewood'][data-theme='light'], html[data-world='rosewood'][data-theme='light'] body { background: #ede3d0; }
       body { margin: 0; }
       .app-loading { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; color: #f7f2e7; font-family: system-ui, sans-serif; text-align: center; }
       html[data-theme='light'] .app-loading { color: #20382b; }

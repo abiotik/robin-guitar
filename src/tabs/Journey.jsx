@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useContext } from 'react';
-import { Lock, CheckCircle2, Play, Zap, Trophy, ArrowLeft, Volume2, Flame, Ear, Music2, ListMusic, Flag, Target, Guitar, Repeat, GraduationCap } from 'lucide-react';
+import { Timer, Lock, CheckCircle2, Play, Zap, Trophy, ArrowLeft, Volume2, Flame, Ear, Music2, ListMusic, Flag, Target, Guitar, Repeat, GraduationCap } from 'lucide-react';
 import { SolfegeContext } from '../App.jsx';
 import {
   LEVELS, CHORD_PATH, EAR_PATH, SCALE_PATH, SCALE_LEVELS, PASS_POINTS, CP_QUESTIONS, CP_PASS,
@@ -13,6 +13,7 @@ import PlayOnGuitar from '../components/PlayOnGuitar.jsx';
 import { playChord, playMelodic } from '../audio.js';
 import Options, { NextButton } from '../components/Options.jsx';
 import { COURSES } from '../theoryCourses.js';
+import AchievementIcon from '../components/AchievementIcon.jsx';
 import { loadProfile, practiceFor } from '../learner.js';
 import { useHotkeys } from '../hooks.js';
 
@@ -127,7 +128,7 @@ export default function JourneyTab({ onNavigate }) {
       <div className="toasts" role="status" aria-live="polite">
         {toasts.map((a, i) => (
           <div className="toast" key={`${a.id}${i}`}>
-            <span className="toast-icon">{a.icon}</span>
+            <span className="toast-icon"><AchievementIcon id={a.id} /></span>
             <div><b>{a.name}</b><small>{a.desc}</small></div>
           </div>
         ))}
@@ -155,9 +156,9 @@ function ForYourCourse({ onNavigate, onStart }) {
   const open = idx >= 0 && pathUnlocked(j, path, idx);
   const done = item && levelState(j, item.id).done;
   return <section className="card next-step">
-    <p className="learn-step">For your course · {COURSES[target.course].title}</p>
     <h2>{target.name}</h2>
-    <p className="muted">{item.name !== target.name ? `${item.name} · ` : ''}{item.blurb}</p>
+    <p className="learn-meta">For your course, {COURSES[target.course].title}{item.name !== target.name ? ` · ${item.name}` : ''}</p>
+    <p className="muted">{item.blurb}</p>
     {open ? <button className="btn primary" onClick={() => onStart(target.track, item)}><Play aria-hidden="true" /> {done ? 'Practise again' : `Practise ${target.name}`}</button>
       : <p>This drill opens as you work through {COURSES[target.course].title} in Learn.</p>}
   </section>;
@@ -344,7 +345,7 @@ function MasterySession({ cfg, solfege, lvl, onExit, onToast }) {
         )}
         {celebrate && (
           <div className="celebrate">
-            🏆 <b>{lvl.name} complete!</b> The next step is unlocked — and this one joins your review rotation.
+            <Trophy aria-hidden="true" className="inline-icon" /> <b>{lvl.name} complete.</b> The next step is unlocked — and this one joins your review rotation.
           </div>
         )}
       </div>
@@ -395,10 +396,10 @@ function CheckpointRun({ cfg, solfege, cp, onExit, onToast }) {
       <div>
         <div className="row" style={{ marginBottom: 12 }}>
           <button className="btn small" onClick={onExit}><ArrowLeft /> Path</button>
-          <b style={{ fontSize: 15 }}>🚩 {cp.name}</b>
+          <b style={{ fontSize: 15 }}><Flag aria-hidden="true" className="inline-icon" /> {cp.name}</b>
         </div>
         <div className="card" style={{ textAlign: 'center' }}>
-          <h2>{result.passed ? 'Checkpoint passed! 🏁' : 'Not this time'}</h2>
+          <h2>{result.passed ? 'Checkpoint passed' : 'Not this time'}</h2>
           <p style={{ fontSize: 34, margin: '6px 0', fontWeight: 800 }}>{correct} / {CP_QUESTIONS}</p>
           <p className="muted">
             {result.passed
@@ -418,7 +419,7 @@ function CheckpointRun({ cfg, solfege, cp, onExit, onToast }) {
     <div>
       <div className="row" style={{ marginBottom: 12 }}>
         <button className="btn small" onClick={onExit}><ArrowLeft /> Path</button>
-        <b style={{ fontSize: 15 }}>🚩 {cp.name}</b>
+        <b style={{ fontSize: 15 }}><Flag aria-hidden="true" className="inline-icon" /> {cp.name}</b>
         <span className="chip accent">Q {qNum}/{CP_QUESTIONS}</span>
         <span className="chip amber">{correct} correct</span>
       </div>
@@ -493,7 +494,7 @@ function Speed({ cfg, solfege, lvl, onExit, onToast }) {
       {!over ? (
         <div className={`card speed-card ${flash}`}>
           <div className="row" style={{ justifyContent: 'space-between' }}>
-            <span className="chip accent" style={{ fontSize: 14 }}>⏱ {left}s</span>
+            <span className="chip accent" style={{ fontSize: 14 }}><Timer aria-hidden="true" className="inline-icon" /> {left}s</span>
             <span className="chip amber" style={{ fontSize: 14 }}>{score} correct</span>
           </div>
           <div className="row" style={{ margin: '14px 0' }}>
@@ -506,7 +507,7 @@ function Speed({ cfg, solfege, lvl, onExit, onToast }) {
         <div className="card" style={{ textAlign: 'center' }}>
           <h2>Time!</h2>
           <p style={{ fontSize: 34, margin: '6px 0', fontWeight: 800 }}>{score}</p>
-          <p className="muted">{misses} missed · best: {over.best}{over.isBest && score > 0 ? ' — new record! 🎉' : ''}</p>
+          <p className="muted">{misses} missed · best: {over.best}{over.isBest && score > 0 ? ' · a new best' : ''}</p>
           <div className="row" style={{ justifyContent: 'center', marginTop: 10 }}>
             <button className="btn primary" onClick={() => { scoreRef.current = 0; setScore(0); setMisses(0); setLeft(SPEED_SECONDS); setOver(null); setQ(makeQ()); }}>
               <Play /> Again

@@ -68,7 +68,7 @@ export default function TunerTab() {
           {mic.listening ? (reading ? (
             <>
               <strong className="tuner-note">{NOTE_NAMES_SHARP[((reading.midi % 12) + 12) % 12]}<sub>{Math.floor(reading.midi / 12) - 1}</sub></strong>
-              <span className="tuner-cents">{inTune ? 'In tune ✓' : `${Math.abs(cents)} cents ${cents < 0 ? 'flat — tighten' : 'sharp — loosen'}`}</span>
+              <span className="tuner-cents">{inTune ? 'In tune' : `${Math.abs(cents)} cents ${cents < 0 ? 'flat — tighten' : 'sharp — loosen'}`}</span>
               <span className="muted small-text">{reading.freq.toFixed(1)} Hz{target != null && target !== reading.midi ? ` · nearest string ${nameOf(target)}` : ''}</span>
             </>
           ) : <span className="muted">Listening… play a single string.</span>) : <span className="muted">Start the microphone to tune.</span>}

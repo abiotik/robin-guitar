@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Looks and design cleanup
+- **Settings → Look:** Classic (the original, and the default) plus three new looks. Each follows the light or dark system setting.
+  - **Lead sheet:** black ink on paper, like a jazz chart, with staff lines under titles, lessons boxed by bar lines and the current lesson circled in red pencil.
+  - **Six strings:** each string has its own colour on the neck, the note dots and a six-line stripe under the header.
+  - **Rosewood:** dark wood with pearl text and dots (maple in light theme), condensed headings and course progress drawn as inlays on a small neck.
+- **Navigation:** the desktop sidebar lists Fretboard notes and Chord drill, matching the phone's bottom bar. Fretboard in the sidebar or bottom bar now returns to the fretboard home from Train or a lesson.
+- **Cleanup in every look:**
+  - Real icons replace emoji and text symbols, including the achievement icons.
+  - The small labels above headings are gone.
+  - The practice ring is now a plain meter, and blur effects are removed.
+  - Reduced motion fades instead of switching all feedback off.
+- **Tests:** an accessibility scan (WCAG 2 A/AA) of each new look in dark and light.
+
 ### Fretboard: Learn and Train
 - **Fretboard home:** Fretboard notes now opens with two choices, **Learn step by step** and **Train**, and shows each string's progress: not started, learned or practised (with your best score).
 - **Learn:** one lesson per string, in this order: low E, A, D, G, B, high E. Each lesson has four to six steps with one sentence each:

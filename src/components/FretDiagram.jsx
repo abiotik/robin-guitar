@@ -3,7 +3,7 @@ import { SettingsContext } from '../settings.js';
 
 // Horizontal fretboard diagram (high E on top, as a player looks down).
 // dots: [{ string 0(lowE)..5(highE), fret, label, isRoot, dim, highlight }]
-// from/to: fret window to display. mutedStrings: indices shown with ✕.
+// from/to: fret window to display. mutedStrings: indices drawn with an X.
 // Mirrors automatically when the left-handed setting is on.
 const INLAYS = [3, 5, 7, 9, 15, 17, 19, 21];
 const NAMES = ['low E', 'A', 'D', 'G', 'B', 'high E'];
@@ -51,9 +51,9 @@ export default function FretDiagram({
       {stringLabels.map((sl, s) => (
         <g key={s}>
           <line x1={X(pad.l - (showOpen ? 0 : 6))} y1={stringY(s)} x2={X(w - pad.r)} y2={stringY(s)} stroke="var(--string)" strokeWidth={0.9 + (5 - s) * 0.28} />
-          <text x={X(10)} y={stringY(s) + 4} fontSize="11" textAnchor="middle" fill={mutedStrings.includes(s) ? 'var(--red)' : 'var(--muted)'} fontWeight="600">
-            {mutedStrings.includes(s) ? '✕' : sl}
-          </text>
+          {mutedStrings.includes(s)
+            ? <path d={`M ${X(10) - 4} ${stringY(s) - 4} l 8 8 m 0 -8 l -8 8`} stroke="var(--red)" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" />
+            : <text x={X(10)} y={stringY(s) + 4} fontSize="11" textAnchor="middle" fill="var(--muted)" fontWeight="600">{sl}</text>}
         </g>
       ))}
       {/* fret numbers */}
@@ -76,7 +76,7 @@ export default function FretDiagram({
             stroke={d.highlight ? 'var(--amber)' : d.isRoot ? 'var(--accent)' : 'var(--dot-stroke)'} strokeWidth="1.4" />
           {d.label && (
             <text x={X(dotX(d.fret))} y={stringY(d.string) + 3.8} fontSize={compact ? 9.5 : 10.5} fontWeight="700" textAnchor="middle"
-              fill={d.isRoot || d.highlight ? '#fff' : 'var(--text)'}>{d.label}</text>
+              fill={d.isRoot || d.highlight ? 'var(--on-accent, #fff)' : 'var(--text)'}>{d.label}</text>
           )}
         </g>
       ))}

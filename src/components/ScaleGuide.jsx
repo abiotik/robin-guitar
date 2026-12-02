@@ -37,13 +37,13 @@ export default function ScaleGuide({ bars, bar, chord, solfege }) {
     <section className="card guide" aria-label="Scale guide">
       <div className="guide-head">
         <div>
-          <span className="eyebrow">Now</span>
+          <span className="guide-label">Now</span>
           <div className="guide-chord">{dchord(g.chord.root, g.chord.sym, solfege)}</div>
           <div className="guide-scale">{useMode === 'arp' ? 'Arpeggio (chord tones)' : `${dn(g.chord.root, solfege)} ${scaleName}`}</div>
         </div>
         <ArrowRight className="guide-arrow" aria-hidden="true" />
         <div className="guide-next">
-          <span className="eyebrow">Next</span>
+          <span className="guide-label">Next</span>
           <div>{dchord(g.next.root, g.next.sym, solfege)}</div>
           <small className="muted">{dn(g.next.root, solfege)} {nextG?.scale}</small>
         </div>

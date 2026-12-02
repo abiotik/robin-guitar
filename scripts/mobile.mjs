@@ -148,7 +148,7 @@ await step('Learn by touch: placement intro, check, lesson steps, a wrong answer
     if (i === 0) await noOverflow(p, 'wrong-answer feedback');
     await p.getByRole('button', { name: 'Continue' }).tap();
   }
-  await p.getByRole('heading', { name: 'Lesson complete' }).waitFor();
+  await p.getByRole('heading', { name: /: done$/ }).waitFor();
   await noOverflow(p, 'lesson completion');
   await p.getByRole('button', { name: 'Finish for today' }).tap();
 });
@@ -174,7 +174,7 @@ await step('Chord session by touch: answer, practise the mistake, check playing 
   if (sym === 'C:') {
     await p.getByRole('button', { name: 'Check my playing' }).tap();
     await p.getByRole('button', { name: 'Start microphone check' }).tap();
-    await p.getByText('All 3 chord tones played ✓').waitFor({ timeout: 20000 });
+    await p.getByText('All 3 chord tones played').waitFor({ timeout: 20000 });
   } else {
     await p.getByRole('button', { name: 'I played it (no microphone)' }).tap();
   }

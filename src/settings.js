@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS = {
   leftHanded: false, // mirror every fretboard diagram
   a4: 440, // tuner reference pitch
   welcomed: false, // first-run welcome shown
+  look: 'classic', // visual world: classic | lead | strings | rosewood
 };
 
 // Saved learning progress means this person already chose a starting point
@@ -37,6 +38,9 @@ export function loadSettings() {
   return { ...DEFAULT_SETTINGS, solfege, welcomed: returning || hasProgress() };
 }
 
+// Visual worlds. Classic is the design before the redesign.
+export const LOOKS = ['classic', 'lead', 'strings', 'rosewood'];
+
 export const SettingsContext = createContext({ settings: DEFAULT_SETTINGS, update: () => {} });
 export const useSettings = () => useContext(SettingsContext);
 
@@ -49,13 +53,17 @@ export function useSettingsState() {
     const media = window.matchMedia?.('(prefers-color-scheme: light)');
     const apply = () => {
       const light = settings.theme === 'light' || (settings.theme === 'system' && media?.matches);
-      document.documentElement.dataset.theme = light ? 'light' : 'dark';
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f7f4eb' : '#14241e');
+      const root = document.documentElement;
+      root.dataset.theme = light ? 'light' : 'dark';
+      root.dataset.world = LOOKS.includes(settings.look) ? settings.look : 'classic';
+      // The browser and status bar match the look's background.
+      const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg || (light ? '#f7f4eb' : '#14241e'));
     };
     apply();
     media?.addEventListener?.('change', apply);
     return () => media?.removeEventListener?.('change', apply);
-  }, [settings.theme]);
+  }, [settings.theme, settings.look]);
   const update = (patch) => setSettings((s) => ({ ...s, ...patch }));
   return { settings, update };
 }

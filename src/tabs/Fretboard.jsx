@@ -187,7 +187,7 @@ function FindTheNote({ strings, frets: allowed, lo, hi, solfege, optLabel }) {
   const dots = picked
     ? [
       ...q.frets.map((f) => ({ string: q.s, fret: f, isRoot: true, label: dn(PC_OPTIONS[q.pc].sharp, solfege) })),
-      ...(correct ? [] : [{ string: picked.s, fret: picked.fret, highlight: true, label: '✕' }]),
+      ...(correct ? [] : [{ string: picked.s, fret: picked.fret, highlight: true, label: '' }]),
     ]
     : [];
   return (
@@ -197,7 +197,7 @@ function FindTheNote({ strings, frets: allowed, lo, hi, solfege, optLabel }) {
       <div className="find-board" data-string={q.s}>
         <ScrollNeck focusFret={picked ? picked.fret : (lo + hi) / 2} maxFret={Math.max(12, hi)}>
           <FretDiagram dots={dots} from={0} to={Math.max(12, hi)} fretWidth={48} onFretClick={choose}
-            stringLabels={['E', 'A', 'D', 'G', 'B', 'E'].map((l, i) => (i === q.s ? `▸${l}` : l))} />
+            stringLabels={['E', 'A', 'D', 'G', 'B', 'E']} />
         </ScrollNeck>
       </div>
       {picked && (

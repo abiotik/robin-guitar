@@ -89,7 +89,7 @@ await step('Uncertain learner: the check stops early, explains its evidence, and
   await page.getByRole('heading', { name: 'Up next: The seven note letters' }).waitFor();
   // Practice recommends the drill for this course, never a different path.
   await page.getByRole('button', { name: /Practise Half and whole steps by ear/ }).click();
-  await page.getByText('For your course · Notes and pitch').waitFor();
+  await page.getByText('For your course, Notes and pitch').waitFor();
   await page.getByRole('heading', { name: 'Half and whole steps by ear' }).waitFor();
 });
 
@@ -124,7 +124,7 @@ await step('Lesson by keyboard: steps, a wrong answer with named answers, retry 
     await page.getByText('Correct.').waitFor();
     await page.keyboard.press('Enter');
   }
-  await page.getByRole('heading', { name: 'Lesson complete' }).waitFor();
+  await page.getByRole('heading', { name: /: done$/ }).waitFor();
   await page.getByText('Mistakes you corrected').waitFor();
   await page.getByText('Next lesson: Half steps and whole steps.').waitFor();
   assert.deepEqual((await profile()).finished, ['letters']);
@@ -571,7 +571,7 @@ await step('Microphone: chord-tone check hears C, E♭, G, B♭ for Cm7', async 
   await p.getByRole('button', { name: 'Chord grips' }).click();
   await p.getByRole('button', { name: /Check my playing of Cm7/ }).click();
   await p.getByRole('button', { name: 'Start microphone check' }).click();
-  await p.getByText('All 4 chord tones played ✓').waitFor({ timeout: 20000 });
+  await p.getByText('All 4 chord tones played').waitFor({ timeout: 20000 });
   assert.equal(await p.locator('.tone-steps li.done').count(), 4);
   const played = await p.evaluate(() => JSON.parse(localStorage.getItem('gl-playing-v1'))['C:m7']);
   assert.equal(played.verified, 1);
@@ -613,7 +613,7 @@ await step('Microphone with real guitar recordings: tuner and Cdim7 chord-tone c
   await p.getByRole('button', { name: 'dim7', exact: true }).click();
   await p.getByRole('button', { name: /Check my playing of Cdim7/ }).click();
   await p.getByRole('button', { name: 'Start microphone check' }).click();
-  await p.getByText('All 4 chord tones played ✓').waitFor({ timeout: 25000 });
+  await p.getByText('All 4 chord tones played').waitFor({ timeout: 25000 });
   await b.close();
 });
 
@@ -634,7 +634,7 @@ await step('Chord session: microphone check finishes the playing step', async ()
   assert.ok(await p.getByRole('button', { name: 'Finish session' }).isDisabled(), 'finish needs playing first');
   await p.getByRole('button', { name: 'Check my playing' }).click();
   await p.getByRole('button', { name: 'Start microphone check' }).click();
-  await p.getByText('All 3 chord tones played ✓').waitFor({ timeout: 20000 });
+  await p.getByText('All 3 chord tones played').waitFor({ timeout: 20000 });
   await p.getByRole('button', { name: 'Finish session' }).click();
   await p.getByText('Session complete').waitFor();
   assert.equal((await p.evaluate(() => JSON.parse(localStorage.getItem('gl-playing-v1'))))['C:'].verified, 1);
@@ -719,7 +719,7 @@ await step('Accessibility: no WCAG 2 A/AA violations on any page, dark and light
       if (i === 0) { await q.getByText('Not quite.').waitFor(); await scan('wrong-answer feedback'); }
       await q.getByRole('button', { name: /^Continue/ }).click();
     }
-    await q.getByRole('heading', { name: 'Lesson complete' }).waitFor(); await scan('completion');
+    await q.getByRole('heading', { name: /: done$/ }).waitFor(); await scan('completion');
     await fresh.close();
   }
   assert.deepEqual(found, [], found.join('\n'));
@@ -755,6 +755,29 @@ await step('A web update waits for the open app to close and the Learn screen re
   } finally {
     await web.close();
   }
+});
+
+await step('Accessibility: the three new looks pass WCAG 2 A/AA in dark and light', async () => {
+  const axe = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
+  const found = [];
+  for (const look of ['lead', 'strings', 'rosewood']) {
+    for (const theme of ['dark', 'light']) {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      await ctx.addInitScript(([t, l]) => localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true, theme: t, look: l })), [theme, look]);
+      const p = await ctx.newPage();
+      for (const r of ['today', 'journey', 'theory', 'progress', 'fretboard', 'fretboard/learn/1', 'prog', 'metronome', 'tuner']) {
+        await p.goto(`${BASE}#/${r}`); await p.reload(); await p.getByRole('heading', { level: 1 }).waitFor();
+        await p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));
+        await p.waitForTimeout(150);
+        assert.equal(await p.evaluate(() => document.documentElement.dataset.world), look);
+        await p.addScriptTag({ content: axe });
+        const v = await p.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => `${x.id} (${x.nodes[0].target.join(' ')})`));
+        found.push(...v.map((x) => `${look} ${theme} #/${r}: ${x}`));
+      }
+      await ctx.close();
+    }
+  }
+  assert.deepEqual(found, [], found.join('\n'));
 });
 
 await step('no uncaught errors in the console', async () => { assert.deepEqual(errors, []); });

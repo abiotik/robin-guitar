@@ -1,0 +1,248 @@
+/* ─── Visual worlds ──────────────────────────────────────────────────────
+   Classic is styles.css as it was. Lead sheet, Six strings and Rosewood
+   share the structure below (rules instead of cards, rows instead of tiles,
+   text instead of pills, one type scale), then each sets its own palette,
+   faces and one signature. Robin green stays the action colour everywhere. */
+
+/* ─── Shared structure for the new worlds ─── */
+:root:not([data-world='classic']) {
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-display: var(--font-ui);
+  --font-num: var(--font-ui);
+  --t-s: 14px; --t-m: 16px; --t-l: 20px; --t-xl: 30px;
+  --radius: 12px; --radius-s: 10px; --radius-xs: 6px;
+  --on-accent: #fff;
+}
+:root:not([data-world='classic']) body { font-family: var(--font-ui); font-size: 16px; line-height: 1.5; }
+:root:not([data-world='classic']) .main h1,
+:root:not([data-world='classic']) .welcome h1 { font-family: var(--font-display); font-size: var(--t-xl); line-height: 1.1; letter-spacing: -0.025em; font-weight: 750; margin: 0 0 8px; text-wrap: balance; }
+:root:not([data-world='classic']) h2 { font-family: var(--font-display); font-size: var(--t-l); line-height: 1.25; letter-spacing: -0.015em; margin: 32px 0 10px; text-wrap: balance; }
+:root:not([data-world='classic']) h3 { font-size: 17px; margin: 22px 0 8px; }
+:root:not([data-world='classic']) .card > h2:first-child, :root:not([data-world='classic']) .card > h3:first-child { margin-top: 0; }
+:root:not([data-world='classic']) .main .sub { font-size: var(--t-m); color: var(--muted); margin: 0 0 28px; max-width: 62ch; }
+:root:not([data-world='classic']) .learn-meta { font-size: var(--t-s); margin: 0 0 12px; }
+/* No text smaller than 13px. */
+:root:not([data-world='classic']) :is(.small-text, .nav-group-label, .bar-cell .bar-num, .bar-cell .rn, .pw-status, .pw-streak, .pw-goal, .fl-row small, .brand small, .kbd-hint, kbd, .opt-key, .setting small, .tool-card small, .link-card small, .fl-sname small, .lesson-rows small, .row-state, .topic-status) { font-size: 13px; }
+:root:not([data-world='classic']) :is(.bpm-big span, .pw-text b, .fl-score b, .fl-step, .learn-progress span, .bar-num, .ln-fretnum) { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+
+/* Cards become sections divided by a rule. */
+:root:not([data-world='classic']) .card {
+  background: transparent; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: 24px 0; margin: 0; box-shadow: none;
+}
+:root:not([data-world='classic']) .main .sub + .card, :root:not([data-world='classic']) .main h1 + .card { border-top: 0; padding-top: 4px; }
+/* Tiles become rows. */
+:root:not([data-world='classic']) :is(.tool-grid, .quick-links) { display: flex; flex-direction: column; gap: 0; border-bottom: 1px solid var(--rule); }
+:root:not([data-world='classic']) :is(.tool-card, .link-card) {
+  background: transparent; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: 16px 2px; min-height: 0; width: 100%;
+}
+:root:not([data-world='classic']) :is(.tool-card, .link-card):hover { background: var(--accent-dim); }
+:root:not([data-world='classic']) .welcome-choice:not(.primary) { background: transparent; border: 0; border-top: 1px solid var(--rule); border-radius: 0; }
+:root:not([data-world='classic']) .welcome-choices { gap: 0; }
+:root:not([data-world='classic']) .welcome-choice.primary { margin-bottom: 14px; border-radius: var(--radius); }
+/* One line of description per row is enough. */
+:root:not([data-world='classic']) .tool-card .tool-after { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); background: none; padding: 0; border: 0; }
+/* Pills become text. */
+:root:not([data-world='classic']) .chip { background: none; border: 0; padding: 0; border-radius: 0; font-size: var(--t-s); font-weight: 650; color: var(--muted); }
+:root:not([data-world='classic']) .chip.accent { color: var(--accent); }
+:root:not([data-world='classic']) .chip.amber { color: var(--mark); }
+/* Buttons: one height, green primary, outlined secondary. */
+:root:not([data-world='classic']) .btn {
+  min-height: 44px; padding: 10px 18px; font-size: 15px; font-weight: 650; border-radius: var(--radius-s);
+  background: transparent; border: 1.5px solid var(--border); color: var(--text);
+  transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+:root:not([data-world='classic']) .btn:hover:not(:disabled) { border-color: var(--text); }
+:root:not([data-world='classic']) .btn.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-accent); }
+:root:not([data-world='classic']) .btn.primary:hover:not(:disabled) { filter: brightness(1.08); border-color: var(--accent-strong); }
+:root:not([data-world='classic']) .btn.ghost { border-color: transparent; }
+:root:not([data-world='classic']) .btn.small { min-height: 36px; padding: 6px 12px; font-size: 14px; }
+:root:not([data-world='classic']) .btn.toggle.on { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-accent); }
+:root:not([data-world='classic']) .seg { background: transparent; border: 1.5px solid var(--border); border-radius: var(--radius-s); padding: 3px; }
+:root:not([data-world='classic']) .seg button { border-radius: 7px; font-weight: 650; }
+:root:not([data-world='classic']) .seg button.active { background: var(--accent-strong); color: var(--on-accent); }
+:root:not([data-world='classic']) :is(select, input[type='number'], input[type='text'], textarea) { background: var(--surface2); border: 1.5px solid var(--border); border-radius: var(--radius-s); min-height: 40px; }
+/* Answers and feedback. */
+:root:not([data-world='classic']) .option { background: transparent; border: 1.5px solid var(--border); border-radius: var(--radius-s); font-size: 16px; min-height: 52px; }
+:root:not([data-world='classic']) .option:hover:not(:disabled) { background: var(--surface2); border-color: var(--text); }
+:root:not([data-world='classic']) .option.correct { background: var(--green-dim); border-color: var(--green); }
+:root:not([data-world='classic']) .option.wrong { background: var(--red-dim); border-color: var(--red); }
+:root:not([data-world='classic']) .explain { background: var(--surface2); border: 1.5px solid var(--border); border-radius: var(--radius); }
+:root:not([data-world='classic']) .explain.good { border-color: var(--green); }
+:root:not([data-world='classic']) .explain.bad { border-color: var(--red); }
+/* Shell: the page colour runs edge to edge; rules separate the parts. */
+:root:not([data-world='classic']) .sidebar { background: var(--bg); border-right: 1px solid var(--rule); }
+:root:not([data-world='classic']) .nav button, :root:not([data-world='classic']) .nav-settings { font-size: 15px; padding: 9px 10px; color: var(--muted); }
+:root:not([data-world='classic']) .nav button.active { background: transparent; color: var(--text); font-weight: 750; }
+:root:not([data-world='classic']) :is(.mobile-header, .bottom-nav) { background: var(--bg); border-color: var(--rule); }
+:root:not([data-world='classic']) .bottom-nav button.active { color: var(--text); }
+:root:not([data-world='classic']) .practice-widget { background: transparent; border: 0; border-top: 1px solid var(--rule); border-radius: 0; }
+:root:not([data-world='classic']) .dialog, :root:not([data-world='classic']) .sheet { background: var(--surface); border-color: var(--rule); }
+/* Lists and paths. */
+:root:not([data-world='classic']) .lesson-rows li.current { background: transparent; margin: 0; padding: 12px 0; border-top-color: var(--rule); }
+:root:not([data-world='classic']) .lesson-rows li.current b { font-weight: 750; }
+:root:not([data-world='classic']) .course-list { gap: 0; }
+:root:not([data-world='classic']) .level-card { background: transparent; border: 1px solid var(--rule); box-shadow: none; }
+:root:not([data-world='classic']) .bar-cell { background: transparent; border: 1px solid var(--rule); border-radius: var(--radius-xs); }
+:root:not([data-world='classic']) .terms { background: var(--surface2); border: 0; }
+:root:not([data-world='classic']) .fl-choice { padding-top: 8px; }
+:root:not([data-world='classic']) .fl-strings li:first-child { border-top: 0; }
+
+/* ─── A · Lead sheet: paper, ink and a red pencil ─── */
+[data-world='lead'] {
+  --font-music: 'Petaluma Script', 'Bradley Hand', 'Segoe Print', casual, cursive;
+}
+[data-world='lead'][data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #121211; --surface: #1a1a18; --surface2: #1f1f1d; --surface3: #2a2a27; --border: #46453f; --rule: rgba(240, 238, 230, 0.16);
+  --text: #f0eee6; --muted: #bdbab0;
+  --accent: #86c9a2; --accent-strong: #2f7353; --accent-dim: rgba(134, 201, 162, 0.1);
+  --mark: #ea7d63; --amber: #ea7d63; --amber-dim: rgba(234, 125, 99, 0.14);
+  --green: #86c9a2; --green-dim: rgba(134, 201, 162, 0.1); --red: #ea7d63; --red-dim: rgba(234, 125, 99, 0.1);
+  --good-text: #86c9a2; --bad-text: #f3a591;
+  --board: #121211; --fret: #5c5a54; --nut: #f0eee6; --string: #8f8c84; --inlay: #33322e; --dot: #2a2a27; --dot-stroke: #8f8c84;
+  --dot-fill: #f0eee6; --dot-text: #121211; --glow: #ea7d63;
+}
+[data-world='lead'][data-theme='light'] {
+  color-scheme: light;
+  --bg: #f5f5f1; --surface: #fbfbf8; --surface2: #ecece6; --surface3: #e2e2db; --border: #c7c7be; --rule: rgba(23, 23, 22, 0.16);
+  --text: #171716; --muted: #47463f;
+  --accent: #235c43; --accent-strong: #235c43; --accent-dim: rgba(35, 92, 67, 0.07);
+  --mark: #b13c26; --amber: #b13c26; --amber-dim: rgba(177, 60, 38, 0.08);
+  --green: #1f6b45; --green-dim: rgba(31, 107, 69, 0.07); --red: #b13c26; --red-dim: rgba(177, 60, 38, 0.06);
+  --good-text: #0f5a35; --bad-text: #9a2c1a;
+  --board: #f5f5f1; --fret: #9c9b93; --nut: #171716; --string: #5f5e58; --inlay: #dcdcd4; --dot: #fff; --dot-stroke: #5f5e58;
+  --dot-fill: #171716; --dot-text: #f5f5f1; --glow: #b13c26;
+}
+/* Signature: a five-line staff under each page title. */
+[data-world='lead'] .main h1:not(.fl-title)::after, [data-world='lead'] .welcome h1::after {
+  content: ''; display: block; height: 13px; margin-top: 14px;
+  background: repeating-linear-gradient(to bottom, var(--rule) 0 1px, transparent 1px 3px);
+}
+/* Chord and note names in chart lettering. */
+/* The hand face has no usable 7 or flat sign, so it sets single note names only; chord symbols stay in the text face. */
+[data-world='lead'] :is(.fl-row b, .note-btn, .tuner-note) { font-family: var(--font-music); font-weight: 700; }
+/* The red pencil circles what matters. */
+[data-world='lead'] .lesson-rows { border-left: 2px solid var(--text); border-right: 2px solid var(--text); padding: 0 14px; }
+[data-world='lead'] .lesson-rows li:first-child { border-top: 0; }
+[data-world='lead'] .lesson-rows li.current .row-state { color: var(--mark); border: 1.5px solid var(--mark); border-radius: 50%; padding: 1px 9px; align-self: flex-start; }
+[data-world='lead'] .lesson-rows li.current .row-icon { color: var(--mark); }
+[data-world='lead'] .option.wrong .opt-tag { color: var(--mark); }
+[data-world='lead'] .bottom-nav button.active span, [data-world='lead'] .nav button.active .label { text-decoration: underline 2px var(--mark); text-underline-offset: 6px; }
+[data-world='lead'] .fl-progress span::after { background: var(--text); }
+[data-world='lead'] .fl-progress span.now::after { background: var(--mark); }
+[data-world='lead'] .ln-marker circle { stroke: var(--mark); }
+[data-world='lead'] .ln-arc { stroke: var(--mark); }
+
+/* ─── B · Six strings: each string keeps its colour ─── */
+[data-world='strings'] {
+  --font-num: 'DIN Condensed', 'DIN Alternate', 'Bahnschrift Condensed', 'Roboto Condensed', sans-serif-condensed, 'Arial Narrow', sans-serif;
+}
+[data-world='strings'][data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #111412; --surface: #171b18; --surface2: #1c211d; --surface3: #252b26; --border: #38403a; --rule: rgba(236, 240, 236, 0.12);
+  --text: #ecf0ec; --muted: #abb3ad;
+  --accent: #7fc49d; --accent-strong: #2f7353; --accent-dim: rgba(127, 196, 157, 0.1);
+  --mark: #eba25a; --amber: #eba25a; --amber-dim: rgba(235, 162, 90, 0.14);
+  --green: #7fc49d; --green-dim: rgba(127, 196, 157, 0.1); --red: #e48068; --red-dim: rgba(228, 128, 104, 0.1);
+  --good-text: #7fc49d; --bad-text: #f0a08d;
+  --s0: #e48068; --s1: #eba25a; --s2: #d8c565; --s3: #78c69c; --s4: #73abe0; --s5: #b89ae2;
+  --board: #171b18; --fret: #3f4741; --nut: #ecf0ec; --string: #6f7871; --inlay: #2b322c; --dot: #252b26; --dot-stroke: #6f7871;
+  --dot-text: #111412;
+}
+[data-world='strings'][data-theme='light'] {
+  color-scheme: light;
+  --bg: #eff0ed; --surface: #f7f8f6; --surface2: #e4e6e2; --surface3: #d9ddd8; --border: #c2c7c1; --rule: rgba(18, 21, 19, 0.13);
+  --text: #121513; --muted: #444b46;
+  --accent: #235c43; --accent-strong: #235c43; --accent-dim: rgba(35, 92, 67, 0.07);
+  --mark: #a35717; --amber: #8a4a12; --amber-dim: rgba(163, 87, 23, 0.08);
+  --green: #1f6b45; --green-dim: rgba(31, 107, 69, 0.07); --red: #9b3a2c; --red-dim: rgba(155, 58, 44, 0.06);
+  --good-text: #0f5a35; --bad-text: #8a2f22;
+  --s0: #9b3a2c; --s1: #a35717; --s2: #7a6810; --s3: #2f6b4f; --s4: #2c5a86; --s5: #6a4b88;
+  --board: #e4e6e2; --fret: #a9afa8; --nut: #121513; --string: #8b928c; --inlay: #cfd3ce; --dot: #fff; --dot-stroke: #6c736d;
+  --dot-text: #fff;
+}
+/* Every string wears its colour: neck strings, glow and note dots. */
+[data-world='strings'] .ln-string[data-s='0'] { --wire: var(--s0); --glow: var(--s0); }
+[data-world='strings'] .ln-string[data-s='1'] { --wire: var(--s1); --glow: var(--s1); }
+[data-world='strings'] .ln-string[data-s='2'] { --wire: var(--s2); --glow: var(--s2); }
+[data-world='strings'] .ln-string[data-s='3'] { --wire: var(--s3); --glow: var(--s3); }
+[data-world='strings'] .ln-string[data-s='4'] { --wire: var(--s4); --glow: var(--s4); }
+[data-world='strings'] .ln-string[data-s='5'] { --wire: var(--s5); --glow: var(--s5); }
+[data-world='strings'] .ln-dot[data-s='0'] { --dot-fill: var(--s0); }
+[data-world='strings'] .ln-dot[data-s='1'] { --dot-fill: var(--s1); }
+[data-world='strings'] .ln-dot[data-s='2'] { --dot-fill: var(--s2); }
+[data-world='strings'] .ln-dot[data-s='3'] { --dot-fill: var(--s3); }
+[data-world='strings'] .ln-dot[data-s='4'] { --dot-fill: var(--s4); }
+[data-world='strings'] .ln-dot[data-s='5'] { --dot-fill: var(--s5); }
+[data-world='strings'] .ln-string.on .ln-glow { opacity: 0.35; }
+[data-world='strings'] .fl-strings li:nth-child(1) .fl-icon { color: var(--s0); }
+[data-world='strings'] .fl-strings li:nth-child(2) .fl-icon { color: var(--s1); }
+[data-world='strings'] .fl-strings li:nth-child(3) .fl-icon { color: var(--s2); }
+[data-world='strings'] .fl-strings li:nth-child(4) .fl-icon { color: var(--s3); }
+[data-world='strings'] .fl-strings li:nth-child(5) .fl-icon { color: var(--s4); }
+[data-world='strings'] .fl-strings li:nth-child(6) .fl-icon { color: var(--s5); }
+/* Signature: six string lines run under the header and the sidebar title. */
+[data-world='strings'] .sidebar .brand { position: relative; }
+[data-world='strings'] :is(.mobile-header, .sidebar .brand)::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -13px; height: 11px; pointer-events: none;
+  background: linear-gradient(to bottom,
+    var(--s0) 0 1.5px, transparent 1.5px 2px, var(--s1) 2px 3.5px, transparent 3.5px 4px,
+    var(--s2) 4px 5.5px, transparent 5.5px 6px, var(--s3) 6px 7.5px, transparent 7.5px 8px,
+    var(--s4) 8px 9.5px, transparent 9.5px 10px, var(--s5) 10px 11.5px);
+}
+[data-world='strings'] .sidebar .brand { margin-bottom: 18px; }
+@media (max-width: 700px) { [data-world='strings'] .app { padding-top: calc(70px + env(safe-area-inset-top)); } [data-world='strings'] .mobile-header::after { bottom: -13px; } }
+[data-world='strings'] .bpm-big span { font-size: 72px; letter-spacing: 0; }
+[data-world='strings'] .ln-fretnum { font-size: 16px; }
+[data-world='strings'] .bottom-nav button.active { color: var(--accent); }
+
+/* ─── C · Rosewood and pearl: the instrument itself ─── */
+[data-world='rosewood'] {
+  --font-display: 'Avenir Next Condensed', 'DIN Condensed', 'Bahnschrift Condensed', 'Roboto Condensed', sans-serif-condensed, 'Arial Narrow', sans-serif;
+  --font-num: var(--font-display);
+}
+[data-world='rosewood'][data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #1b1412; --surface: #241a17; --surface2: #2b201c; --surface3: #352821; --border: #4f443e; --rule: rgba(242, 235, 223, 0.13);
+  --text: #f2ebdf; --muted: #cdc1b2;
+  --accent: #8fd0aa; --accent-strong: #2f7353; --accent-dim: rgba(143, 208, 170, 0.1);
+  --mark: #f2ebdf; --amber: #e3b56a; --amber-dim: rgba(227, 181, 106, 0.14);
+  --green: #8fd0aa; --green-dim: rgba(143, 208, 170, 0.1); --red: #f0907c; --red-dim: rgba(240, 144, 124, 0.1);
+  --good-text: #8fd0aa; --bad-text: #f4a996;
+  --board: #2b1d19; --fret: #8d847c; --nut: #e8dcc6; --string: #a39a91; --inlay: #4c423d; --dot: #352821; --dot-stroke: #a39a91;
+  --dot-fill: #f2ebdf; --dot-text: #1b1412; --glow: #f2ebdf;
+}
+[data-world='rosewood'][data-theme='light'] {
+  color-scheme: light;
+  --bg: #ede3d0; --surface: #f5eedf; --surface2: #e4d7bf; --surface3: #dccdb1; --border: #c4b08e; --rule: rgba(42, 29, 25, 0.16);
+  --text: #2a1d19; --muted: #54423a;
+  --accent: #235c43; --accent-strong: #235c43; --accent-dim: rgba(35, 92, 67, 0.08);
+  --mark: #2a1d19; --amber: #7f4c00; --amber-dim: rgba(127, 76, 0, 0.1);
+  --green: #1f6b45; --green-dim: rgba(31, 107, 69, 0.08); --red: #9b3424; --red-dim: rgba(155, 52, 36, 0.07);
+  --good-text: #0f5a35; --bad-text: #8a2b1d;
+  --board: #e2cfaa; --fret: #9a8f84; --nut: #faf5e9; --string: #6e655d; --inlay: #c9b48c; --dot: #f5eedf; --dot-stroke: #6e655d;
+  --dot-fill: #2a1d19; --dot-text: #ede3d0; --glow: #2a1d19;
+}
+[data-world='rosewood'] :is(.main h1, .welcome h1, h2) { font-weight: 700; letter-spacing: -0.005em; }
+[data-world='rosewood'] .main h1, [data-world='rosewood'] .welcome h1 { font-size: 34px; }
+/* The lesson is played on a raised panel, like the inside of the case. */
+[data-world='rosewood'] :is(.learn-card, .quiz-card) { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+/* Signature: the course as inlays on a short neck. */
+[data-world='rosewood'] .course-neck {
+  display: block; position: relative; height: 46px; margin: 6px 0 16px; border-radius: 8px;
+  background: var(--board); border: 1px solid var(--border);
+}
+[data-world='rosewood'] .course-neck .cn-fret { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--fret); opacity: 0.6; }
+[data-world='rosewood'] .course-neck .cn-inlay {
+  position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--inlay);
+  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+[data-world='rosewood'][data-theme='light'] .course-neck .cn-inlay { background: rgba(42, 29, 25, 0.25); }
+[data-world='rosewood'] .course-neck .cn-inlay.done { background: var(--muted); }
+[data-world='rosewood'] .course-neck .cn-inlay.now { background: var(--text); transform: scale(1.3); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+[data-world='rosewood'] .lesson-rows li.done .row-icon, [data-world='rosewood'] .lesson-rows li.current .row-icon { color: var(--text); }
+[data-world='rosewood'] .bottom-nav button.active span { text-decoration: underline 2px var(--text); text-underline-offset: 6px; }
+
+/* Look picker: four options sit in an even 2 x 2 grid instead of wrapping one onto its own line. */
+.seg.look-seg { display: grid; grid-template-columns: 1fr 1fr; }
+.seg.look-seg button { justify-content: center; text-align: center; }

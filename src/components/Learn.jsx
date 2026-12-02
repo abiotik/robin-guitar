@@ -176,10 +176,9 @@ function Recommendation({ p, onStart, onOthers, onRetake }) {
     <h1 ref={heading} tabIndex={-1}>Your starting suggestion</h1>
     <p className="sub">This is a place to start, not a grade. Your lessons keep adjusting it as you go.</p>
     <section className="card learn-hero">
-      <p className="learn-step">Course {rec + 1} of {COURSES.length}</p>
       <h2>{c.title}</h2>
+      <p className="learn-meta">Course {rec + 1} of {COURSES.length} · {c.lessons.length} lessons of about {LESSON_MINUTES} minutes · first: {c.lessons[0].title}</p>
       <p>{suggestionReason(p, rec)}</p>
-      <p className="muted">First lesson: {c.lessons[0].title} · {c.lessons.length} lessons of about {LESSON_MINUTES} minutes.</p>
       <div className="learn-actions">
         <button className="btn primary learn-main" onClick={() => onStart(rec)}>Start {c.title} <ArrowRight aria-hidden="true" /></button>
         <button className="btn" onClick={onOthers}>Choose another course</button>
@@ -220,10 +219,9 @@ function CoursePicker({ p, onBack, onChoose, onRetake }) {
         const done = lessonsOf(i).filter((id) => p.finished.includes(id)).length;
         return <li key={c.title} className="card">
           <div>
-            <p className="learn-step">Course {i + 1}{i === p.course ? ' · current' : ''}{i === rec && i !== p.course ? ' · suggested for you' : ''}</p>
-            <h2>{c.title}</h2>
+            <h2>{i + 1}. {c.title}</h2>
+            <p className="learn-meta">{i === p.course ? 'Your current course · ' : i === rec ? 'Suggested for you · ' : ''}{i === 0 ? 'Start here' : `Builds on ${COURSES[i - 1].title}`} · {done ? `${done} of ${c.lessons.length} lessons done` : `${c.lessons.length} lessons`}</p>
             <p>{c.goal}</p>
-            <p className="muted">{i === 0 ? 'No prerequisites: start here.' : `Builds on ${COURSES[i - 1].title}.`} {done ? `${done} of ${c.lessons.length} lessons done.` : `${c.lessons.length} lessons.`}</p>
           </div>
           <button className={`btn ${i === p.course ? '' : 'primary'}`} onClick={() => onChoose(i)}>{i === p.course ? 'Keep this course' : `Start ${c.title}`}</button>
         </li>;
@@ -251,7 +249,6 @@ function CourseHome({ p, save, go, onCourses, onEvidence, onSummary, onResume, o
   return <div className="theory-path learn">
     <h1 ref={heading} tabIndex={-1}>Learn</h1>
     <section className="card learn-hero">
-      <p className="learn-step">Course {p.course + 1} of {COURSES.length} · {c.title}</p>
       {inProgress ? <>
         <h2>Continue: {inProgress.title}</h2>
         <p>Your place is saved. Pick up where you stopped.</p>
@@ -267,8 +264,9 @@ function CourseHome({ p, save, go, onCourses, onEvidence, onSummary, onResume, o
         </div>
       </> : next ? <>
         <h2>Up next: {next.title}</h2>
+        <p className="learn-meta">{c.title} · lesson {next.lesson + 1} of {c.lessons.length} · about {LESSON_MINUTES} minutes</p>
+        <CourseNeck p={p} course={p.course} />
         <p>{LESSON_INFO[nextId].outcome}</p>
-        <p className="muted">About {LESSON_MINUTES} minutes: a warm-up review, a short lesson, then practice with new notes.</p>
         <div className="learn-actions">
           <button className="btn primary learn-main" onClick={() => start(nextId)}><Play aria-hidden="true" /> Start today’s lesson</button>
         </div>
@@ -334,6 +332,19 @@ function CourseHome({ p, save, go, onCourses, onEvidence, onSummary, onResume, o
   </div>;
 }
 
+// The course drawn as a short neck: each lesson is an inlay (done, up next,
+// later). Shown by looks that use it (Rosewood); hidden elsewhere.
+function CourseNeck({ p, course }) {
+  const ids = lessonsOf(course);
+  const nextId = nextLessonId(p, course);
+  const at = [3, 5, 7, 9, 12];
+  return <div className="course-neck" aria-hidden="true">
+    {Array.from({ length: 11 }, (_, i) => <i key={i} className="cn-fret" style={{ left: `${((i + 1) * 100) / 12}%` }} />)}
+    {ids.map((id, i) => <i key={id} className={`cn-inlay ${p.finished.includes(id) ? 'done' : id === nextId ? 'now' : ''}`}
+      style={{ left: `${((at[i] - 0.5) * 100) / 12}%` }} />)}
+  </div>;
+}
+
 // ─── session: warm-up, lesson steps, practice ──────────────────────────
 const STAGES = [['warmup', 'Warm-up'], ['learn', 'Lesson'], ['practice', 'Practice']];
 function Session({ p, save, onLibrary, onPause }) {
@@ -373,8 +384,10 @@ function LessonSteps({ p, save, onLibrary }) {
   useHotkeys({ ArrowRight: next, PageDown: next, ArrowLeft: back, PageUp: back });
   const chapters = COURSE_INFO[lesson.course].chapters;
   return <section className="card learn-card" aria-labelledby="step-title">
-    <p className="learn-step" id="step-title">Step {step + 1} of {total}{last ? ' · worked example' : ''}</p>
-    <div className="learn-dots" aria-hidden="true">{Array.from({ length: total }, (_, i) => <span key={i} className={i < step ? 'done' : i === step ? 'now' : ''} />)}</div>
+    <div className="learn-progress">
+      <div className="learn-dots" aria-hidden="true">{Array.from({ length: total }, (_, i) => <span key={i} className={i < step ? 'done' : i === step ? 'now' : ''} />)}</div>
+      <span id="step-title">Step {step + 1} of {total}{last ? ': worked example' : ''}</span>
+    </div>
     {step === 0 && info.terms.length > 0 && <div className="terms">
       <p className="terms-title" id="terms-title">New words</p>
       <dl aria-labelledby="terms-title">{info.terms.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
@@ -431,8 +444,8 @@ function QuestionCard({ p, save }) {
     : s.stage === 'warmup' ? `Warm-up · review of ${lessonById(q.lesson).title}`
       : `Practice · ${list.filter((x) => !x.retry).length} new question${list.filter((x) => !x.retry).length === 1 ? '' : 's'} left`;
   return <section className="card learn-card quiz-card" aria-labelledby="q-prompt">
-    <p className="learn-step">{label}</p>
     <h2 className="learn-question" id="q-prompt">{q.prompt}</h2>
+    <p className="learn-meta">{label}</p>
     <Options key={q.prompt + (q.retry ? 'r' : '')} options={q.choices.map((c, i) => ({ label: c, correct: i === q.answer }))}
       picked={answered ? s.picked : null} onPick={(i) => save(pickAnswer(p, i))} onNext={() => save(continueSession(p))} layout="wide" />
     {answered && <div className={`explain ${right ? 'good' : 'bad'}`} role="status">
@@ -459,9 +472,8 @@ function Completion({ p, onFinish, onContinue, onNextCourse }) {
   const nextCourse = courseFinished && lesson.course < COURSES.length - 1 ? lesson.course + 1 : null;
   const reviewSoon = Object.entries(p.mistakes).filter(([, n]) => n > 0).map(([id]) => lessonById(id).title);
   return <div className="theory-path learn">
-    <h1 ref={heading} tabIndex={-1}>Lesson complete</h1>
+    <h1 ref={heading} tabIndex={-1}><Check aria-hidden="true" className="h-icon" /> {lesson.title}: done</h1>
     <section className="card learn-hero completion">
-      <p className="learn-step"><Check aria-hidden="true" /> {lesson.title}</p>
       <h2>You can now {LESSON_INFO[lesson.id].outcome.replace(/^./, (c) => c.toLowerCase())}</h2>
       <p>You answered {r.total} question{r.total === 1 ? '' : 's'}, {r.right} right first time.</p>
       {r.fixed.length > 0 && <><h3 className="learn-sub">Mistakes you corrected</h3>

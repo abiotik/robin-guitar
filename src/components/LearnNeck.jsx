@@ -174,7 +174,7 @@ const LearnNeck = forwardRef(function LearnNeck({ dots = {}, focus = [], arc = n
             const on = focusSet.has(s); const dim = focus.length > 0 && !on;
             const lab = g.pt(g.open / 2, g.cOf(s));
             return (
-              <g key={s} className={`ln-string ${on ? 'on' : ''} ${dim ? 'dim' : ''}`}>
+              <g key={s} data-s={s} className={`ln-string ${on ? 'on' : ''} ${dim ? 'dim' : ''}`}>
                 <g ref={(el) => { strings.current[s] = el; }} className="ln-vib">
                   <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={GAUGE[s]} className="ln-wire" />
                   <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={GAUGE[s] + 3} className="ln-glow" />
@@ -194,7 +194,7 @@ const LearnNeck = forwardRef(function LearnNeck({ dots = {}, focus = [], arc = n
             const key = `${s}-${f}`; const d = dots[key]; const p = g.at(s, f);
             const delay = d ? (d.order || 0) * MOTION.stagger : 0;
             return (
-              <g key={key} transform={`translate(${p.x} ${p.y})`} className={`ln-dot ${d ? 'on' : ''} ${d?.tone || ''}`} aria-hidden="true">
+              <g key={key} data-s={s} transform={`translate(${p.x} ${p.y})`} className={`ln-dot ${d ? 'on' : ''} ${d?.tone || ''}`} aria-hidden="true">
                 <g ref={(el) => { dotEls.current[key] = el; }} className="ln-pop" style={{ transitionDelay: `${delay}ms` }}>
                   <circle r="15" className="ln-dot-bg" />
                   <g ref={(el) => { labelEls.current[key] = el; }} className="ln-label" style={{ transitionDelay: `${delay + MOTION.labelLag}ms` }}>

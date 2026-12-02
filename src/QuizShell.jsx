@@ -73,8 +73,8 @@ export function QuizCard({ quiz, layout = 'auto', children }) {
       <div className="quiz-foot">
         {answered && <NextButton onClick={next}>Next <ChevronRight /></NextButton>}
         <div className="statline">
-          <span className="chip accent">streak {stats.streak}</span>
-          <span className="chip amber">best {stats.best}</span>
+          {stats.streak > 1 && <span className="chip accent">streak {stats.streak}</span>}
+          {stats.best > 1 && <span className="chip amber">best {stats.best}</span>}
           {acc !== null && <span className="chip">{acc}% · {stats.total} answered</span>}
         </div>
       </div>

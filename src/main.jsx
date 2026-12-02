@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import './styles.css';
+import './worlds.css';
 import { installMotion } from './motion.js';
 
 installMotion(); // spring easings as CSS custom properties

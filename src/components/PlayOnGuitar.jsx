@@ -50,8 +50,7 @@ export default function PlayOnGuitar({ root, sym, onPlayed }) {
 
   return (
     <section className="card playing-card">
-      <span className="eyebrow">Put it on the guitar</span>
-      <h3>{dchord(root, sym, solfege)} · {grip ? 'play this grip' : 'find the chord tones'}</h3>
+      <h3>Play {dchord(root, sym, solfege)} on the guitar</h3>
       <p className="muted">{grip ? 'Play only the marked strings. Say each degree as you play it, then strum the chord four times slowly.' : 'Find each marked chord tone on the neck, then build a comfortable voicing.'}</p>
       <FretDiagram dots={dots} from={lo} to={hi} mutedStrings={grip ? grip.frets.flatMap((f, s) => (f === null ? [s] : [])) : []} compact />
       <div className="row">

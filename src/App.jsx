@@ -50,9 +50,9 @@ const TABS = [
   { id: 'tuner', label: 'Tuner', icon: Gauge, comp: TunerTab },
 ];
 const byId = (id) => TABS.find((t) => t.id === id);
-// Desktop sidebar: one learning home, two hubs, progress, and the tools.
+// Desktop sidebar: the same main places as the phone bottom bar, then the tools.
 const SIDEBAR = [
-  { label: null, items: ['today', 'journey', 'theory', 'progress'] },
+  { label: null, items: ['today', 'journey', 'fretboard', 'drill', 'theory', 'progress'] },
   { label: 'Tools', items: ['prog', 'metronome', 'tuner'] },
 ];
 // Phone "More" sheet: every page, grouped.
@@ -126,7 +126,8 @@ export default function App() {
       {g.label && <div className="nav-group-label">{g.label}</div>}
       {g.items.map((id) => {
         const t = byId(id); const Icon = t.icon;
-        const on = id === tab || (highlight && id === hub);
+        // A hub stays lit for its sub-pages, unless that sub-page has its own entry here.
+        const on = id === tab || (highlight && id === hub && !g.items.includes(tab));
         return (
           <button key={id} aria-current={id === tab ? 'page' : on ? 'true' : undefined}
             className={on ? 'active' : ''} onClick={() => navigate(id)}>
@@ -166,7 +167,7 @@ export default function App() {
           </header>
 
           <aside className="sidebar" aria-label="Sidebar">
-            <div className="brand"><Logo /> <span>Robin Guitar<small>jazz guitar · practice</small></span></div>
+            <div className="brand"><Logo /> <span>Robin Guitar<small>guitar theory</small></span></div>
             {navList(SIDEBAR, true)}
             <PracticeWidget />
             <a className="nav-settings" href="./about.html">About Robin Guitar</a>
