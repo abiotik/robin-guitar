@@ -51,13 +51,15 @@ Let the app finish loading online before using it offline. No account or subscri
 
 ### Mac (.dmg)
 
-To create a Mac installer, follow the source setup below, then run:
+On an Apple Silicon Mac, [download the Robin Guitar 4.2.0 DMG](https://github.com/abiotik/robin-guitar/releases/download/mac-v4.2.0-test/Robin-Guitar-4.2.0-arm64.dmg), open it and drag **Robin Guitar** into **Applications**. The build is not notarized by Apple, so the first time right-click the app, choose **Open**, then confirm.
+
+To create a Mac installer yourself, follow the source setup below, then run:
 
 ```sh
 npm run dist
 ```
 
-Find the **.dmg file in the project's `release/` folder**. Open it and drag **Robin Guitar** into **Applications**. The filename includes the version and Mac architecture. A downloadable DMG has not yet been published on GitHub.
+Find the **.dmg file in the project's `release/` folder**. Open it and drag **Robin Guitar** into **Applications**. The filename includes the version and Mac architecture.
 
 ### Run from source
 
