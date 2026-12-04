@@ -1,36 +1,37 @@
 .boxes-page {max-width:620px;margin-inline:auto}
 .boxes-page > h1 {font-size:1.12rem;margin:0 0 8px}
-.boxes-page > .seg {background:#e8e4e0;border-color:#d7d1cd}
-.boxes-page > .seg button {color:#42404b}
-.boxes-page > .seg button.active {background:#302d39;color:white}
-.box-explorer,.box-picker {color-scheme:light;background:#fbf8f3;color:#252431;border:1px solid #d5d0cd;border-radius:18px;padding:clamp(12px,3vw,24px)}
+.boxes-page {--box-violet:#c9b6ff;--box-root-text:#241638}
+[data-theme='light'] .boxes-page {--box-violet:#5937b5;--box-root-text:#fff}
+.box-explorer,.box-picker {color:var(--text);border:1px solid var(--border);border-radius:18px;padding:clamp(12px,3vw,24px)}
+.box-explorer {background:transparent}
+.box-picker {background:var(--surface)}
 .box-explorer button {display:inline-flex;align-items:center;justify-content:center;gap:4px;color:inherit;font:inherit;background:transparent;border:0;min-height:44px;cursor:pointer}
-.box-explorer button:focus-visible,.box-picker select:focus-visible {outline:3px solid #5937b5;outline-offset:2px}
+.box-explorer button:focus-visible,.box-picker select:focus-visible {outline:3px solid var(--box-violet);outline-offset:2px}
 .box-explorer .box-title {font-size:clamp(20px,5vw,29px);font-weight:750;line-height:1.2;text-align:left;padding:0;justify-content:start;gap:10px}
 .box-title svg {flex-shrink:0}
-.box-caption {margin:0 0 10px;color:#514f59}
+.box-caption {margin:0 0 10px;color:var(--muted)}
 .box-neck {width:100%;border-collapse:separate;border-spacing:0;text-align:center;table-layout:fixed}
-.box-neck th {color:#514f59;font-size:13px}
+.box-neck th {color:var(--muted);font-size:13px}
 .box-neck thead th {height:38px;position:relative}
 .box-neck thead th:first-child {width:32px}
 .box-neck thead small {display:block;font-size:13px;line-height:12px}
-.box-neck td {padding:0;height:clamp(36px,6dvh,49px);border-bottom:1px solid #aaa5aa;background:linear-gradient(to right,transparent calc(50% - 1px),#88848a 50%,transparent calc(50% + 1px))}
-.box-neck tbody tr:first-child td {border-top:1px solid #aaa5aa}
-.box-neck td span {display:inline-grid;place-items:center;min-width:29px;height:29px;padding-inline:2px;border-radius:50%;background:#292934;color:white;font-size:14px;font-weight:700}
-.box-neck td .box-root {background:#5937b5;outline:1.5px solid #5937b5;outline-offset:2px}
+.box-neck td {padding:0;height:clamp(36px,6dvh,49px);border-bottom:1px solid var(--fret);background:linear-gradient(to right,transparent calc(50% - 1px),var(--string) 50%,transparent calc(50% + 1px))}
+.box-neck tbody tr:first-child td {border-top:1px solid var(--fret)}
+.box-neck td span {display:inline-grid;place-items:center;min-width:29px;height:29px;padding-inline:2px;border-radius:50%;background:var(--text);color:var(--bg);font-size:14px;font-weight:700}
+.box-neck td .box-root {background:var(--box-violet);color:var(--box-root-text);outline:1.5px solid var(--box-violet);outline-offset:2px}
 .box-tools,.box-nav {display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:14px}
 .box-tools {margin-top:8px}
-.box-key {color:#5937b5;font-weight:600}
+.box-key {color:var(--box-violet);font-weight:600}
 .box-key::before {content:'◎';margin-right:5px}
-.box-nav {border-top:1px solid #d5d0cd;margin-top:4px}
+.box-nav {border-top:1px solid var(--border);margin-top:4px}
 .box-tools button,.box-nav button {padding-inline:2px}
 .box-picker {width:min(410px,94vw);max-height:85dvh;overflow:auto}
 .box-picker::backdrop {background:#1a1725aa}
-.box-picker h2 {color:#252431;margin:0 0 16px}
+.box-picker h2 {color:var(--text);margin:0 0 16px}
 .box-fields {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px}
 .box-fields label {display:grid;gap:4px;font-size:14px}
-.box-fields select {width:100%;min-width:0;min-height:44px;background:#fff;color:#252431;border:1px solid #847f86;border-radius:8px}
-.box-tones {color:#514f59;font-size:14px;line-height:1.7}
-.box-picker .box-done {background:#302d39;color:#fff;width:100%;border-radius:8px}
+.box-fields select {width:100%;min-width:0;min-height:44px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px}
+.box-tones {color:var(--muted);font-size:14px;line-height:1.7}
+.box-picker .box-done {background:var(--text);color:var(--bg);width:100%;border-radius:8px}
 .box-neck th,.box-neck td {text-align:center;padding:0;letter-spacing:normal;text-transform:none}
 .box-neck th {border:0}
