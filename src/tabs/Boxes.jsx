@@ -2,7 +2,7 @@ import VerticalNeck from '../components/VerticalNeck.jsx';
 import { DROP_SETS, dropVoicing } from '../dropVoicings.js';
 import './boxes.css';
 import React, { useState, useContext, useMemo, useRef, useEffect } from 'react';
-import { Play, Maximize2, X } from 'lucide-react';
+import { Play, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { SolfegeContext } from '../App.jsx';
 import {
   CHORD_BY_SYM, SCALES, DRILL_ROOTS, TUNING, scalePositions, scaleBoxes,
@@ -14,6 +14,7 @@ import ToneCheck from '../components/ToneCheck.jsx';
 import { Mic } from 'lucide-react';
 import { recordPlaying } from '../storage.js';
 
+const INVERSIONS = ['Root position', 'First inversion', 'Second inversion', 'Third inversion'];
 const GRIP_SYMS = ['maj7', '7', 'm7', 'm7b5', 'dim7', '6', '9', '13'];
 
 export default function BoxesTab() {
@@ -21,11 +22,8 @@ export default function BoxesTab() {
   const [mode, setMode] = useState('scales');
 
   return (
-    <div>
+    <div className={mode === 'scales' ? 'boxes-page' : undefined}>
       <h1>Boxes &amp; grips</h1>
-      <p className="sub">
-        Where the theory lives on the neck — scale boxes with every note's degree, and the jazz chord shapes that move to any root.
-      </p>
       <div className="seg" style={{ marginBottom: 16 }}>
         <button className={mode === 'scales' ? 'active' : ''} onClick={() => setMode('scales')}>Scale boxes</button>
         <button className={mode === 'grips' ? 'active' : ''} onClick={() => setMode('grips')}>Chord grips</button>
@@ -38,8 +36,8 @@ export default function BoxesTab() {
 function ScaleBoxes({ solfege }) {
   const [root, setRoot] = useState('A');
   const [scaleIdx, setScaleIdx] = useState(10); // Minor Pentatonic
-  const [box, setBox] = useState(-1); // -1 = full neck
-  const [labels, setLabels] = useState('deg'); // 'deg' | 'note'
+  const [box, setBox] = useState(0); // -1 = full neck
+  const [labels, setLabels] = useState('note'); // 'deg' | 'note'
 
   const scale = SCALES[scaleIdx];
   const positions = useMemo(() => scalePositions(root, scale.d), [root, scale]);
@@ -51,7 +49,7 @@ function ScaleBoxes({ solfege }) {
   const [inversion, setInversion] = useState(0);
   const [setIndex, setSetIndex] = useState(0);
   const dialog = useRef(null);
-  const isViewer = () => window.location.hash === '#/boxes/view';
+  const isViewer = () => window.location.hash === '#/boxes/choose';
   const openedHere = useRef(false);
   useEffect(() => {
     const d = dialog.current;
@@ -63,7 +61,7 @@ function ScaleBoxes({ solfege }) {
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
   }, []);
-  const open = () => { openedHere.current = true; window.location.hash = '/boxes/view'; };
+  const open = () => { openedHere.current = true; window.location.hash = '/boxes/choose'; };
   const close = () => {
     if (openedHere.current) history.back();
     else window.location.replace('#/boxes');
@@ -89,31 +87,40 @@ function ScaleBoxes({ solfege }) {
     <label>Scale or voicing<select aria-label="Scale or voicing" value={drop || scaleIdx} onChange={e => {
       const value = e.target.value;
       if (DROP_SETS[value]) { setDrop(value); setSetIndex(0); }
-      else { setDrop(''); setScaleIdx(Number(value)); setBox(-1); }
+      else { setDrop(''); setScaleIdx(Number(value)); setBox(0); }
     }}>
       <optgroup label="Scales">{SCALES.map((s,i) => <option key={s.name} value={i}>{s.name}</option>)}</optgroup>
       <optgroup label="Drop voicings"><option value="drop2">Drop 2</option><option value="drop3">Drop 3</option></optgroup>
     </select></label>
     {drop ? <>
       <label>Chord<select aria-label="Chord" value={sym} onChange={e => setSym(e.target.value)}>{['maj7','7','m7','m7b5','dim7','mMaj7'].map(k => <option key={k} value={k}>{CHORD_BY_SYM[k].name}</option>)}</select></label>
-      <label>Inversion<select aria-label="Inversion" value={inversion} onChange={e => setInversion(Number(e.target.value))}>{['Root position','First inversion','Second inversion','Third inversion'].map((name,i) => <option value={i} key={name}>{name}</option>)}</select></label>
+      <label>Inversion<select aria-label="Inversion" value={inversion} onChange={e => setInversion(Number(e.target.value))}>{INVERSIONS.map((name,i) => <option value={i} key={name}>{name}</option>)}</select></label>
       <label>Strings<select aria-label="Strings" value={setIndex} onChange={e => setSetIndex(Number(e.target.value))}>{DROP_SETS[drop].map((set,i) => <option key={i} value={i}>{set.map(s => 6-s).join(' · ')}</option>)}</select></label>
     </> : <label>Position<select aria-label="Position" value={box} onChange={e => setBox(Number(e.target.value))}><option value={-1}>Full neck</option>{boxes.map((b,i) => <option key={i} value={i}>{b.name}</option>)}</select></label>}
-    <label>Labels<select aria-label="Labels" value={labels} onChange={e => setLabels(e.target.value)}><option value="deg">Degrees</option><option value="note">Notes</option></select></label>
   </div>;
-  return <section className="card box-explorer">
-    {controls}
-    <button className="box-preview" onClick={open} aria-label="Open enlarged fretboard">
-      <span><strong>{title}</strong><Maximize2 size={20}/> Enlarge</span>
-      <FretDiagram dots={dots} from={Math.max(0, from-1)} to={Math.max(to,from+2)} mutedStrings={muted}/>
-    </button>
-    <button className="btn" onClick={play}><Play/> Play {drop ? 'voicing' : 'scale'}</button>
-    <div className="row box-tones">{(drop ? notes.map(n => n.spec) : scale.d).map(spec => <span key={spec} className="chip">{ddeg(spec)} · {dn(noteForDegree(root,spec), solfege)}</span>)}</div>
-    <dialog className="box-viewer" ref={dialog} aria-label="Fretboard viewer" onCancel={e => { e.preventDefault(); close(); }}>
-      <header><h2>{title}</h2><button className="btn" onClick={close}><X/> Close</button></header>
+  const position = drop ? INVERSIONS[inversion] : win?.name ?? 'Full neck';
+  function move(step) {
+    if (drop) setInversion((inversion + step + 4) % 4);
+    else setBox((box + step + boxes.length) % boxes.length);
+  }
+  return <section className="box-explorer">
+    <button className="box-title" onClick={open} aria-haspopup="dialog">{title}<ChevronDown size={22}/></button>
+    <p className="box-caption" aria-live="polite">{position} · Frets {from}–{to}</p>
+    <VerticalNeck dots={dots} from={from} to={to} solfege={solfege} muted={muted} title={title}/>
+    <div className="box-tools">
+      <span className="box-key">{dn(root, solfege)} = root</span>
+      <button aria-label="Show scale degrees" aria-pressed={labels === 'deg'} onClick={() => setLabels(labels === 'deg' ? 'note' : 'deg')}>{labels === 'deg' ? 'Degrees' : 'Notes'} ⇄</button>
+      <button onClick={play} aria-label={'Play ' + (drop ? 'voicing' : 'scale')}><Play size={17}/> Play</button>
+    </div>
+    {(drop || win) && <div className="box-nav">
+      <button onClick={() => move(-1)}><ChevronLeft size={18}/> Previous {drop ? 'inversion' : 'box'}</button>
+      <button onClick={() => move(1)}>Next {drop ? 'inversion' : 'box'} <ChevronRight size={18}/></button>
+    </div>}
+    <dialog className="box-picker" ref={dialog} aria-labelledby="box-picker-title" onCancel={e => { e.preventDefault(); close(); }}>
+      <h2 id="box-picker-title">Choose a shape</h2>
       {controls}
-      <button className="btn" onClick={play}><Play/> Play {drop ? 'voicing' : 'scale'}</button>
-      <div className="box-scroll" tabIndex={0} aria-label="Fretboard positions"><VerticalNeck dots={dots} from={from} to={to} solfege={solfege} muted={muted} title={title}/></div>
+      <p className="box-tones">{(drop ? notes.map(n => n.spec) : scale.d).map(spec => ddeg(spec) + ' · ' + dn(noteForDegree(root,spec), solfege)).join('　')}</p>
+      <button className="box-done" onClick={close}>Done</button>
     </dialog>
   </section>;
 }

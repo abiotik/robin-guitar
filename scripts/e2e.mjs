@@ -415,13 +415,13 @@ await step('Fretboard with reduced motion: same lesson, crossfades only', async 
 
 await step('Settings: light theme and left-handed fretboards', async () => {
   await page.goto(`${BASE}#/boxes`);
-  const before = await page.locator('.fret-diagram text').first().getAttribute('x');
+  const before = await page.locator('.box-neck thead th[aria-label]').first().getAttribute('aria-label');
   await page.getByRole('button', { name: 'Settings' }).first().click();
   await page.getByRole('radio', { name: 'Light' }).click();
   await page.getByRole('radio', { name: 'Left-handed' }).click();
   await page.getByRole('button', { name: 'Done' }).click();
   assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
-  const after = await page.locator('.fret-diagram text').first().getAttribute('x');
+  const after = await page.locator('.box-neck thead th[aria-label]').first().getAttribute('aria-label');
   assert.notEqual(before, after, 'diagram mirrored');
 });
 

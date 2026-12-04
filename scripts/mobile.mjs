@@ -86,21 +86,28 @@ for (const device of ['Pixel 7', 'Galaxy S9+', 'Galaxy S8']) {
 await step('Scale viewer and drop voicings fit a narrow phone', async () => {
   const { ctx, p } = await androidPage('Galaxy S8');
   await p.goto(`${BASE}#/boxes`);
-  await p.getByRole('button', {name:'Open enlarged fretboard'}).click();
-  const viewer = p.getByRole('dialog', {name:'Fretboard viewer'});
+  const neck = p.locator('.box-neck');
+  const bounds = await neck.boundingBox();
+  assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= p.viewportSize().height);
+  assert.equal(await neck.locator('tbody tr').count(), 4);
+  await p.getByRole('button', {name:'Next box'}).click();
+  assert.match(await p.locator('.box-caption').innerText(), /Box 2/);
+  await p.locator('.box-title').click();
+  const viewer = p.getByRole('dialog', {name:'Choose a shape'});
   await viewer.getByLabel('Root', {exact:true}).selectOption('C');
   await viewer.getByLabel('Scale or voicing').selectOption('drop2');
-  await viewer.getByLabel('Labels').selectOption('note');
-  const dots = viewer.locator('td span');
+  await viewer.getByRole('button', {name:'Done'}).click();
+  const dots = neck.locator('td span');
   assert.deepEqual((await dots.allTextContents()).sort(), ['B','C','E','G']);
+  await p.getByRole('button', {name:'Next inversion'}).click();
+  assert.match(await p.locator('.box-caption').innerText(), /First inversion/);
+  await p.locator('.box-title').click();
   await viewer.getByLabel('Scale or voicing').selectOption('drop3');
-  await viewer.getByLabel('Inversion').selectOption('2');
   await viewer.getByLabel('Strings', {exact:true}).selectOption('1');
-  assert.equal(await dots.count(), 4);
-  await noOverflow(p, 'enlarged voicing');
   await p.goBack();
   assert.equal(await viewer.count(), 0);
-  assert.equal(await p.getByRole('combobox', {name:'Scale or voicing'}).inputValue(), 'drop3');
+  assert.equal(await dots.count(), 4);
+  await noOverflow(p, 'drop voicing');
   await ctx.close();
 });
 
