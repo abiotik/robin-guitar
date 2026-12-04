@@ -11,6 +11,13 @@ import ToneCheck from '../components/ToneCheck.jsx';
 import { Mic } from 'lucide-react';
 import { recordPlaying } from '../storage.js';
 
+// Legend swatch in the same chord-tone colour the neck uses for this degree.
+const TONE_VAR = { 1: '--tone-root', 3: '--tone-3', 5: '--tone-5', 7: '--tone-7' };
+const toneSwatch = (spec) => {
+  const v = TONE_VAR[Number(String(spec).replace(/[^0-9]/g, ''))];
+  return v ? { background: `var(${v})`, borderColor: `var(${v})` } : undefined;
+};
+
 const GRIP_SYMS = ['maj7', '7', 'm7', 'm7b5', 'dim7', '6', '9', '13'];
 
 export default function BoxesTab() {
@@ -47,6 +54,7 @@ function ScaleBoxes({ solfege }) {
     string: p.string,
     fret: p.fret,
     isRoot: p.isRoot,
+    spec: p.spec,
     dim: win ? p.fret < win.from || p.fret > win.to : false,
     label: labels === 'deg' ? ddeg(p.spec) : dn(p.note, solfege),
   }));
@@ -96,7 +104,8 @@ function ScaleBoxes({ solfege }) {
 
       <div className="row" style={{ marginTop: 12, gap: 6 }}>
         {scale.d.map((spec) => (
-          <span key={spec} className={`chip ${spec === '1' ? 'accent' : ''}`}>
+          <span key={spec} className="chip">
+            <span className="tone-swatch" style={toneSwatch(spec)} aria-hidden="true" />
             {ddeg(spec)} · {dn(noteForDegree(root, spec), solfege)}
           </span>
         ))}
@@ -148,6 +157,7 @@ function ChordGrips({ solfege }) {
             .map((f, s) => (f === null ? null : {
               string: s, fret: f,
               isRoot: fam.shapes[sym].degs[s] === '1',
+              spec: fam.shapes[sym].degs[s],
               label: ddeg(fam.shapes[sym].degs[s]),
             }))
             .filter(Boolean);

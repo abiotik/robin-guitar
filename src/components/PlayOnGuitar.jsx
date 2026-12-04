@@ -35,7 +35,7 @@ export default function PlayOnGuitar({ root, sym, onPlayed }) {
 
   const grip = gripForChord(root, sym);
   const dots = grip
-    ? grip.frets.flatMap((f, s) => (f === null ? [] : [{ string: s, fret: f, label: ddeg(grip.degs[s]), isRoot: grip.degs[s] === '1' }]))
+    ? grip.frets.flatMap((f, s) => (f === null ? [] : [{ string: s, fret: f, label: ddeg(grip.degs[s]), isRoot: grip.degs[s] === '1', spec: grip.degs[s] }]))
     : scalePositions(root, CHORD_BY_SYM[sym].d, 12).map((p) => ({ ...p, label: ddeg(p.spec) }));
   const frets = grip ? grip.frets.filter((f) => f !== null) : [0, 11];
   const lo = grip ? Math.max(0, Math.min(...frets) - 1) : 0;

@@ -30,7 +30,8 @@ export default function ScaleGuide({ bars, bar, chord, solfege }) {
     .filter((p) => p.fret >= lo && p.fret <= hi)
     .map((p) => ({
       string: p.string, fret: p.fret, label: ddeg(p.spec).replace(/^1$/, 'R'), isRoot: p.spec === '1',
-      highlight: useMode !== 'arp' && p.spec !== '1' && tonePcs.has(pcOf(p.note)),
+      // Chord tones take their chord-tone colour; the other scale notes stay neutral.
+      spec: useMode === 'arp' || tonePcs.has(pcOf(p.note)) ? p.spec : undefined,
     }));
 
   return (

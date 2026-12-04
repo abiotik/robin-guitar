@@ -2,11 +2,25 @@ import React, { useContext } from 'react';
 import { SettingsContext } from '../settings.js';
 
 // Horizontal fretboard diagram (high E on top, as a player looks down).
-// dots: [{ string 0(lowE)..5(highE), fret, label, isRoot, dim, highlight }]
+// dots: [{ string 0(lowE)..5(highE), fret, label, isRoot, dim, highlight, spec }]
+// spec: the note's degree ('1', 'b3', '5', 'b7', '9'…). Root, 3rds, 5ths and 7ths
+// get their fixed chord-tone colour; other degrees stay neutral.
 // from/to: fret window to display. mutedStrings: indices shown with ✕.
 // Mirrors automatically when the left-handed setting is on.
 const INLAYS = [3, 5, 7, 9, 15, 17, 19, 21];
 const NAMES = ['low E', 'A', 'D', 'G', 'B', 'high E'];
+
+// Chord-tone colour for a degree spec: '1' → root, 'b3'/'3' → 3, 'b5'/'#5' → 5, 'bb7'/'b7'/'7' → 7.
+const TONE = { 1: 'var(--tone-root)', 3: 'var(--tone-3)', 5: 'var(--tone-5)', 7: 'var(--tone-7)' };
+function toneFill(d) {
+  if (d.spec != null) {
+    const n = Number(String(d.spec).replace(/[^0-9]/g, ''));
+    if (TONE[n]) return TONE[n];
+  }
+  if (d.isRoot) return TONE[1];
+  if (d.highlight) return TONE[7];
+  return null;
+}
 
 export default function FretDiagram({
   dots, from = 0, to = 15, mutedStrings = [], stringLabels = ['E', 'A', 'D', 'G', 'B', 'E'],
@@ -69,17 +83,19 @@ export default function FretDiagram({
           onClick={() => onFretClick(s, f)} />;
       }))}
       {/* note dots */}
-      {visible.map((d, i) => (
-        <g key={i} opacity={d.dim ? 0.22 : 1}>
-          <circle cx={X(dotX(d.fret))} cy={stringY(d.string)} r={r}
-            fill={d.highlight ? 'var(--amber)' : d.isRoot ? 'var(--accent-strong)' : 'var(--dot)'}
-            stroke={d.highlight ? 'var(--amber)' : d.isRoot ? 'var(--accent)' : 'var(--dot-stroke)'} strokeWidth="1.4" />
-          {d.label && (
-            <text x={X(dotX(d.fret))} y={stringY(d.string) + 3.8} fontSize={compact ? 9.5 : 10.5} fontWeight="700" textAnchor="middle"
-              fill={d.isRoot || d.highlight ? '#fff' : 'var(--text)'}>{d.label}</text>
-          )}
-        </g>
-      ))}
+      {visible.map((d, i) => {
+        const tone = toneFill(d);
+        return (
+          <g key={i} opacity={d.dim ? 0.22 : 1}>
+            <circle cx={X(dotX(d.fret))} cy={stringY(d.string)} r={d.isRoot ? r + 0.8 : r}
+              fill={tone || 'var(--dot)'} stroke={tone || 'var(--dot-stroke)'} strokeWidth="1.4" />
+            {d.label && (
+              <text x={X(dotX(d.fret))} y={stringY(d.string) + 3.8} fontSize={compact ? 9.5 : 10.5} fontWeight="700" textAnchor="middle"
+                fill={tone ? 'var(--tone-ink)' : 'var(--text)'}>{d.label}</text>
+            )}
+          </g>
+        );
+      })}
     </svg>
   );
 }
