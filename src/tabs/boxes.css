@@ -1,0 +1,23 @@
+.box-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:10px;margin-bottom:12px}
+.box-fields label {display:grid;gap:2px;color:var(--muted);font-size:13px}
+.box-fields select {width:100%;min-width:0;min-height:46px;color:var(--text)}
+.box-preview {display:block;width:100%;text-align:left;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);cursor:zoom-in;padding:12px;margin-bottom:12px}
+.box-preview > span,.box-viewer header {display:flex;align-items:center;gap:8px}
+.box-preview strong,.box-viewer h2 {margin:0 auto 0 0}
+.box-tones {margin-top:12px}
+.box-viewer {color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:16px;width:min(640px,100%);height:90dvh}
+.box-viewer[open] {display:flex;flex-direction:column;gap:8px}
+.box-viewer::backdrop {background:rgba(0,0,0,.65)}
+.box-viewer .box-fields {margin:0}
+.box-viewer .btn {min-height:44px;align-self:start}
+.box-scroll {overflow:auto;min-height:100px;overscroll-behavior:contain}
+.box-neck {width:100%;border-collapse:separate;border-spacing:0;text-align:center;table-layout:fixed}
+.box-neck thead th {position:sticky;top:0;background:var(--surface);z-index:1;height:36px}
+.box-neck th {color:var(--muted);font-size:14px}
+.box-neck td {height:46px;border-bottom:2px solid var(--fret);background:linear-gradient(to right,transparent calc(50% - 1px),var(--string) 50%,transparent calc(50% + 1px)),var(--board)}
+.box-neck td span {display:inline-grid;place-items:center;min-width:34px;height:34px;border-radius:50%;background:var(--surface);color:var(--text);border:1px solid var(--string);font-size:15px;font-weight:bold}
+.box-neck td .box-root {color:var(--accent-contrast);background:var(--accent-strong)}
+@media(max-width:700px){
+.box-viewer {inset:0;margin:0;max-width:100%;width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding: max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.box-fields {grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+}

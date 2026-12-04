@@ -1,8 +1,11 @@
-import React, { useState, useContext, useMemo } from 'react';
-import { Play } from 'lucide-react';
+import VerticalNeck from '../components/VerticalNeck.jsx';
+import { DROP_SETS, dropVoicing } from '../dropVoicings.js';
+import './boxes.css';
+import React, { useState, useContext, useMemo, useRef, useEffect } from 'react';
+import { Play, Maximize2, X } from 'lucide-react';
 import { SolfegeContext } from '../App.jsx';
 import {
-  SCALES, DRILL_ROOTS, TUNING, scalePositions, scaleBoxes,
+  CHORD_BY_SYM, SCALES, DRILL_ROOTS, TUNING, scalePositions, scaleBoxes,
   SHAPE_FAMILIES, gripFor, dn, ddeg, dchord, csym, chordNotes, noteForDegree,
 } from '../theory.js';
 import { playMelodic, playChord } from '../audio.js';
@@ -43,71 +46,76 @@ function ScaleBoxes({ solfege }) {
   const boxes = useMemo(() => scaleBoxes(root, scale.d), [root, scale]);
   const win = box >= 0 ? boxes[box] : null;
 
-  const dots = positions.map((p) => ({
-    string: p.string,
-    fret: p.fret,
-    isRoot: p.isRoot,
-    dim: win ? p.fret < win.from || p.fret > win.to : false,
-    label: labels === 'deg' ? ddeg(p.spec) : dn(p.note, solfege),
-  }));
-
-  const playBox = () => {
-    const inWin = positions
-      .filter((p) => !win || (p.fret >= win.from && p.fret <= win.to))
-      .map((p) => TUNING[p.string] + p.fret)
-      .sort((a, b) => a - b);
-    // start from the lowest root in the window and run one pass up
-    const firstRoot = inWin.find((m) => positions.some((p) => p.isRoot && TUNING[p.string] + p.fret === m));
-    const run = inWin.filter((m) => m >= (firstRoot ?? inWin[0]));
-    playMelodic(run.slice(0, 17), 0.26, 0.24);
+  const [drop, setDrop] = useState('');
+  const [sym, setSym] = useState('maj7');
+  const [inversion, setInversion] = useState(0);
+  const [setIndex, setSetIndex] = useState(0);
+  const dialog = useRef(null);
+  const isViewer = () => window.location.hash === '#/boxes/view';
+  const openedHere = useRef(false);
+  useEffect(() => {
+    const d = dialog.current;
+    const sync = () => {
+      if (isViewer() && !d.open) d.showModal();
+      else if (!isViewer() && d.open) d.close();
+    };
+    sync();
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
+  const open = () => { openedHere.current = true; window.location.hash = '/boxes/view'; };
+  const close = () => {
+    if (openedHere.current) history.back();
+    else window.location.replace('#/boxes');
+    openedHere.current = false;
   };
-
-  return (
-    <div className="card">
-      <div className="row" style={{ marginBottom: 10 }}>
-        <span className="muted">Root</span>
-        <div className="seg">
-          {DRILL_ROOTS.map((r) => (
-            <button key={r} className={r === root ? 'active' : ''} onClick={() => { setRoot(r); }}>{dn(r, solfege)}</button>
-          ))}
-        </div>
-      </div>
-      <div className="row" style={{ marginBottom: 10 }}>
-        <span className="muted">Scale</span>
-        <select aria-label="Scale" value={scaleIdx} onChange={(e) => { setScaleIdx(Number(e.target.value)); setBox(-1); }}>
-          {SCALES.map((s, i) => <option key={s.name} value={i}>{s.name}</option>)}
-        </select>
-        <div className="seg">
-          <button className={labels === 'deg' ? 'active' : ''} onClick={() => setLabels('deg')}>Degrees</button>
-          <button className={labels === 'note' ? 'active' : ''} onClick={() => setLabels('note')}>Notes</button>
-        </div>
-      </div>
-      <div className="row" style={{ marginBottom: 14 }}>
-        <div className="seg">
-          <button className={box === -1 ? 'active' : ''} onClick={() => setBox(-1)}>Full neck</button>
-          {boxes.map((b, i) => (
-            <button key={i} className={box === i ? 'active' : ''} onClick={() => setBox(i)}>{b.name}</button>
-          ))}
-        </div>
-        <button className="btn" onClick={playBox}><Play /> Play {box >= 0 ? boxes[box].name : 'scale'}</button>
-      </div>
-
-      <FretDiagram dots={dots} from={0} to={15} />
-
-      <div className="row" style={{ marginTop: 12, gap: 6 }}>
-        {scale.d.map((spec) => (
-          <span key={spec} className={`chip ${spec === '1' ? 'accent' : ''}`}>
-            {ddeg(spec)} · {dn(noteForDegree(root, spec), solfege)}
-          </span>
-        ))}
-      </div>
-      {win && (
-        <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>
-          {boxes[box].name}: frets {win.from}–{win.to}. Dimmed notes belong to the neighbouring positions — connect boxes through them.
-        </p>
-      )}
-    </div>
-  );
+  const strings = drop ? DROP_SETS[drop][setIndex] : [];
+  const notes = drop ? dropVoicing(root, sym, drop, inversion, strings) : positions;
+  const active = !drop && win ? notes.filter(n => n.fret >= win.from && n.fret <= win.to) : notes;
+  const dots = active.map(n => ({...n, label: labels === 'deg' ? ddeg(n.spec) : dn(n.note, solfege)}));
+  const from = drop ? Math.min(...active.map(n => n.fret)) : win?.from ?? 0;
+  const to = drop ? Math.max(...active.map(n => n.fret)) : win?.to ?? 15;
+  const muted = drop ? TUNING.map((_, i) => i).filter(i => !strings.includes(i)) : [];
+  const title = drop ? dchord(root,sym,solfege) + (drop === 'drop2' ? ' · Drop 2' : ' · Drop 3') : dn(root,solfege) + ' ' + scale.name;
+  function play() {
+    if (drop) return playChord(notes.map(n => n.midi), 2.4);
+    const pitches = active.map(n => TUNING[n.string] + n.fret);
+    const roots = active.filter(n => n.isRoot).map(n => TUNING[n.string] + n.fret);
+    const low = roots.length ? Math.min(...roots) : Math.min(...pitches);
+    playMelodic([...new Set(pitches)].sort((a,b) => a-b).filter(m => m >= low).slice(0,17), .26, .24);
+  }
+  const controls = <div className="box-fields">
+    <label>Root<select aria-label="Root" value={root} onChange={e => setRoot(e.target.value)}>{DRILL_ROOTS.map(r => <option key={r} value={r}>{dn(r, solfege)}</option>)}</select></label>
+    <label>Scale or voicing<select aria-label="Scale or voicing" value={drop || scaleIdx} onChange={e => {
+      const value = e.target.value;
+      if (DROP_SETS[value]) { setDrop(value); setSetIndex(0); }
+      else { setDrop(''); setScaleIdx(Number(value)); setBox(-1); }
+    }}>
+      <optgroup label="Scales">{SCALES.map((s,i) => <option key={s.name} value={i}>{s.name}</option>)}</optgroup>
+      <optgroup label="Drop voicings"><option value="drop2">Drop 2</option><option value="drop3">Drop 3</option></optgroup>
+    </select></label>
+    {drop ? <>
+      <label>Chord<select aria-label="Chord" value={sym} onChange={e => setSym(e.target.value)}>{['maj7','7','m7','m7b5','dim7','mMaj7'].map(k => <option key={k} value={k}>{CHORD_BY_SYM[k].name}</option>)}</select></label>
+      <label>Inversion<select aria-label="Inversion" value={inversion} onChange={e => setInversion(Number(e.target.value))}>{['Root position','First inversion','Second inversion','Third inversion'].map((name,i) => <option value={i} key={name}>{name}</option>)}</select></label>
+      <label>Strings<select aria-label="Strings" value={setIndex} onChange={e => setSetIndex(Number(e.target.value))}>{DROP_SETS[drop].map((set,i) => <option key={i} value={i}>{set.map(s => 6-s).join(' · ')}</option>)}</select></label>
+    </> : <label>Position<select aria-label="Position" value={box} onChange={e => setBox(Number(e.target.value))}><option value={-1}>Full neck</option>{boxes.map((b,i) => <option key={i} value={i}>{b.name}</option>)}</select></label>}
+    <label>Labels<select aria-label="Labels" value={labels} onChange={e => setLabels(e.target.value)}><option value="deg">Degrees</option><option value="note">Notes</option></select></label>
+  </div>;
+  return <section className="card box-explorer">
+    {controls}
+    <button className="box-preview" onClick={open} aria-label="Open enlarged fretboard">
+      <span><strong>{title}</strong><Maximize2 size={20}/> Enlarge</span>
+      <FretDiagram dots={dots} from={Math.max(0, from-1)} to={Math.max(to,from+2)} mutedStrings={muted}/>
+    </button>
+    <button className="btn" onClick={play}><Play/> Play {drop ? 'voicing' : 'scale'}</button>
+    <div className="row box-tones">{(drop ? notes.map(n => n.spec) : scale.d).map(spec => <span key={spec} className="chip">{ddeg(spec)} · {dn(noteForDegree(root,spec), solfege)}</span>)}</div>
+    <dialog className="box-viewer" ref={dialog} aria-label="Fretboard viewer" onCancel={e => { e.preventDefault(); close(); }}>
+      <header><h2>{title}</h2><button className="btn" onClick={close}><X/> Close</button></header>
+      {controls}
+      <button className="btn" onClick={play}><Play/> Play {drop ? 'voicing' : 'scale'}</button>
+      <div className="box-scroll" tabIndex={0} aria-label="Fretboard positions"><VerticalNeck dots={dots} from={from} to={to} solfege={solfege} muted={muted} title={title}/></div>
+    </dialog>
+  </section>;
 }
 
 function ChordGrips({ solfege }) {
