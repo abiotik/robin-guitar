@@ -54,17 +54,19 @@ const SIDEBAR = [
   { label: null, items: ['today', 'journey', 'theory', 'progress'] },
   { label: 'Tools', items: ['prog', 'metronome', 'tuner'] },
 ];
-// Phone "More" sheet: every page, grouped.
+// Phone "More" sheet: every page, grouped. The tools used with the guitar in
+// hand come first.
 const SHEET = [
+  { label: 'Tools', items: ['prog', 'metronome', 'tuner'] },
   { label: 'Learn', items: ['today', 'journey', 'theory', 'progress'] },
   { label: 'Practice', items: ['session', 'drill', 'ear', 'fretboard', '251'] },
   { label: 'Library', items: ['reference', 'boxes'] },
-  { label: 'Tools', items: ['prog', 'metronome', 'tuner'] },
 ];
-// Phone bottom bar: Learn first, then practice and reading. Short labels so
-// six items fit a 360px-wide phone.
-const BOTTOM = ['today', 'journey', 'fretboard', 'drill', 'theory'];
-const SHORT = { fretboard: 'Fretboard', drill: 'Chords' };
+// Phone bottom bar: the three learning hubs and the tuner. Practice tools
+// (Fretboard, Chord drill …) open from the Practice hub; Play-along and the
+// metronome lead the More sheet.
+const BOTTOM = ['today', 'journey', 'theory', 'tuner'];
+const SHORT = {};
 
 export default function App() {
   const { settings, update } = useSettingsState();
@@ -189,10 +191,6 @@ export default function App() {
       <SolfegeContext.Provider value={settings.solfege}>
         <div className="app">
           <a className="skip-link" href="#main-content" onClick={(e) => { e.preventDefault(); const h = mainRef.current?.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus(); } }}>Skip to content</a>
-          <header className="mobile-header">
-            <span className="brand-inline"><Logo /> Robin Guitar</span>
-            <button className="icon-btn" aria-label="Open settings" data-tip="Open settings" onClick={() => setSettingsOpen(true)}><SettingsIcon aria-hidden="true" /></button>
-          </header>
 
           <aside className="sidebar" aria-label="Sidebar">
             <div className="brand"><Logo /> <span>Robin Guitar<small>jazz guitar · practice</small></span></div>
@@ -203,6 +201,8 @@ export default function App() {
           </aside>
 
           <main className="main" id="main-content" ref={mainRef}>
+            {/* Phones: no brand bar. Settings sits beside the page title. */}
+            <button className="icon-btn page-settings" aria-label="Open settings" data-tip="Open settings" onClick={() => setSettingsOpen(true)}><SettingsIcon aria-hidden="true" /></button>
             {audioFallback && (
               <div className="banner warn" role="alert">
                 The {audioFallback} sound could not load, so a simpler substitute sound plays instead. Restart the app to try again.

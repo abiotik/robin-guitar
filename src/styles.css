@@ -170,7 +170,7 @@ p { margin: 8px 0; }
 .small-text { font-size: 12px; }
 .formula { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; color: var(--text); }
 
-.mobile-header, .bottom-nav { display: none; }
+.page-settings, .bottom-nav { display: none; }
 
 /* ─── Surfaces ─── */
 .card {
@@ -403,7 +403,7 @@ input[aria-invalid='true'] { border-color: var(--red); }
 .tuner-note sub { font-size: 20px; color: var(--muted); margin-left: 2px; }
 .tuner.in-tune .tuner-note { color: var(--green); }
 .tuner-cents { font-weight: 600; }
-.string-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 12px; }
+.string-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
 .string-btn {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px; cursor: pointer;
   border-radius: var(--radius-s); border: 1px solid var(--border-strong); background: var(--surface2); color: var(--text);
@@ -583,7 +583,11 @@ details > summary { cursor: pointer; padding: 12px 0; font-weight: 600; min-heig
   .lesson-list button { white-space: nowrap; flex-shrink: 0; border-color: var(--border-strong); }
 }
 @media (max-width: 700px) {
-  .app { display: block; padding: calc(56px + env(safe-area-inset-top)) 0 calc(64px + env(safe-area-inset-bottom)); }
+  .app { display: block; padding: env(safe-area-inset-top) 0 calc(64px + env(safe-area-inset-bottom)); }
+  /* No brand bar on phones: the page title leads, with Settings beside it. */
+  .main { position: relative; }
+  .icon-btn.page-settings[data-tip] { display: inline-flex; position: absolute; top: 8px; right: 4px; z-index: 5; }
+  .main h1 { padding-right: 52px; }
   .sidebar { display: none; }
   .mobile-header {
     /* 56px bar below the status bar: the safe-area padding is added, not taken from the 56px. */
@@ -603,7 +607,7 @@ details > summary { cursor: pointer; padding: 12px 0; font-weight: 600; min-heig
   }
   .bottom-nav button svg { width: 21px; height: 21px; }
   /* Keep a button scrolled into view clear of the fixed header and bottom bar. */
-  .btn { scroll-margin-top: calc(56px + 16px + env(safe-area-inset-top)); scroll-margin-bottom: calc(64px + 16px + env(safe-area-inset-bottom)); }
+  .btn { scroll-margin-top: calc(16px + env(safe-area-inset-top)); scroll-margin-bottom: calc(64px + 16px + env(safe-area-inset-bottom)); }
   .bottom-nav button.active { color: var(--accent); }
   .main { padding: 20px 16px 40px; }
   .main h1 { font-size: 24px; }
@@ -629,7 +633,7 @@ details > summary { cursor: pointer; padding: 12px 0; font-weight: 600; min-heig
   .quick-links { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
-@media print { .sidebar, .bottom-nav, .mobile-header { display: none !important; } }
+@media print { .sidebar, .bottom-nav, .page-settings { display: none !important; } }
 .card > .tone-check:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
 .next-step { max-width: 760px; }
 .next-step h2 { margin: 4px 0; font-size: 24px; }

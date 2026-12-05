@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Phone navigation
+- **Bottom bar:** Learn, Practice, Library, Tuner and More. Fretboard notes and the Chord drill open from Practice. Play-along, Metronome and Tuner lead the More sheet, so the tools used with the guitar in hand are one tap away.
+- **No brand bar:** pages start at the top of the screen with their title. Settings is an icon beside the title. Each phone page gains about 60 px of content.
+
 ### Design review, second pass
 - **Practice paths:** locked steps are one-line rows without descriptions, so the open step stands out. The Practice page is about 750 px shorter on a phone.
 - **Level descriptions** are plain formulas instead of slogans ("A major triad with the 3rd lowered: 1, ♭3, 5" instead of "the colour turns dark"), for chords, scales, intervals and checkpoints.

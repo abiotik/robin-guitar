@@ -162,18 +162,22 @@ await step('Chord session by touch: answer, practise the mistake, check playing 
   await p.getByText('Session complete').waitFor();
 });
 
-await step('Bottom bar: the learning sections, six items that fit a 360px phone', async () => {
+await step('Bottom bar: the learning hubs and the tuner, five items that fit a 360px phone', async () => {
   await p.setViewportSize({ width: 360, height: 780 });
   await p.goto(`${BASE}#/today`);
   const items = p.locator('.bottom-nav button');
-  assert.deepEqual(await items.allInnerTexts(), ['Learn', 'Practice', 'Fretboard', 'Chords', 'Library', 'More']);
+  assert.deepEqual(await items.allInnerTexts(), ['Learn', 'Practice', 'Library', 'Tuner', 'More']);
   const fit = await p.evaluate(() => [...document.querySelectorAll('.bottom-nav button')].map((b) => {
     const r = b.getBoundingClientRect(); const s = b.querySelector('span');
     return { w: r.width, h: r.height, clipped: s.scrollWidth > s.clientWidth + 1 || s.getBoundingClientRect().right > r.right };
   }));
   for (const f of fit) assert.ok(f.w >= 48 && f.h >= 48 && !f.clipped, JSON.stringify(f));
-  await items.filter({ hasText: 'Chords' }).tap();
-  await p.getByRole('heading', { name: 'Chord drill' }).waitFor();
+  await items.filter({ hasText: 'Tuner' }).tap();
+  await p.getByRole('heading', { name: 'Tuner' }).waitFor();
+  // Play-along and the metronome lead the More sheet.
+  await items.filter({ hasText: 'More' }).tap();
+  assert.deepEqual((await p.locator('.sheet .nav button').allInnerTexts()).slice(0, 3), ['Play-along', 'Metronome', 'Tuner']);
+  await p.keyboard.press('Escape');
   await items.filter({ hasText: 'Library' }).tap();
   await p.getByRole('heading', { name: 'Library', exact: true }).waitFor();
   await p.setViewportSize({ width: 390, height: 844 });
@@ -181,12 +185,12 @@ await step('Bottom bar: the learning sections, six items that fit a 360px phone'
 
 await step('Android Back button goes to the previous page', async () => {
   await p.goto(`${BASE}#/today`);
-  await p.locator('.bottom-nav').getByRole('button', { name: 'Fretboard notes' }).tap();
-  await p.getByRole('heading', { name: 'Fretboard notes' }).waitFor();
+  await p.locator('.bottom-nav').getByRole('button', { name: 'Library' }).tap();
+  await p.getByRole('heading', { name: 'Library', exact: true }).waitFor();
   await p.locator('.bottom-nav').getByRole('button', { name: 'More' }).tap();
   await p.locator('.sheet').getByRole('button', { name: 'Metronome' }).tap();
   await p.getByRole('heading', { name: 'Metronome' }).waitFor();
-  await p.goBack(); await p.getByRole('heading', { name: 'Fretboard notes' }).waitFor();
+  await p.goBack(); await p.getByRole('heading', { name: 'Library', exact: true }).waitFor();
   await p.goBack(); await p.getByRole('heading', { name: 'Learn', exact: true }).waitFor();
   // Back with the More sheet open closes the sheet and keeps the page.
   await p.locator('.bottom-nav').getByRole('button', { name: 'More' }).tap();
