@@ -39,7 +39,7 @@ export default function SettingsDialog({ open, onClose }) {
       <div className="dialog-body">
         <div className="dialog-head">
           <h2 id="settings-title">Settings</h2>
-          <button className="icon-btn" aria-label="Close" onClick={onClose}><X /></button>
+          <button className="icon-btn" aria-label="Close settings" data-tip="Close settings" onClick={onClose}><X aria-hidden="true" /></button>
         </div>
 
         <div className="setting">

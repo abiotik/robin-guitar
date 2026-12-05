@@ -482,3 +482,21 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
   assert.ok(lessonById('ninth'));
   console.log(`PASS: placement, ${ids.length} lessons, ${checked} generated questions checked independently, daily drills, migration, backups and Journey placement.`);
 }
+
+{
+  // Theme colours: text roles reach 7:1 (WCAG AAA) on every surface they sit on,
+  // control borders and fretboard graphics reach 3:1 (.ux-profile.md).
+  const css = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const block = (sel) => Object.fromEntries([...css.slice(css.indexOf(sel)).split('}')[0].matchAll(/--([\w-]+):\s*#([0-9a-f]{6}|[0-9a-f]{3})\b/gi)].map((m) => [m[1], '#' + (m[2].length === 3 ? [...m[2]].map((c) => c + c).join('') : m[2])]));
+  const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  for (const [name, sel] of [['dark', ':root, [data-theme=\'dark\']'], ['light', '[data-theme=\'light\']']]) {
+    const t = block(sel);
+    for (const fg of ['text', 'muted', 'accent', 'amber', 'good-text', 'bad-text', 'green', 'red'])
+      for (const bg of ['bg', 'surface', 'surface2']) assert.ok(ratio(t[fg], t[bg]) >= 7, `${name}: --${fg} on --${bg} is ${ratio(t[fg], t[bg]).toFixed(2)}:1`);
+    assert.ok(ratio(t['accent-contrast'], t['accent-strong']) >= 7, `${name}: primary button text`);
+    for (const [fg, bg] of [['border-strong', 'surface'], ['border-strong', 'surface2'], ['inlay', 'board'], ['fret', 'board'], ['dot-stroke', 'board'], ['string', 'board']])
+      assert.ok(ratio(t[fg], t[bg]) >= 3, `${name}: --${fg} on --${bg} is ${ratio(t[fg], t[bg]).toFixed(2)}:1`);
+  }
+  console.log('PASS: theme contrast — text 7:1 on every surface, controls and fretboard graphics 3:1, in both themes.');
+}

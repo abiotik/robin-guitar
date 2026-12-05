@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { Play, Square, Route, LayoutGrid, BarChart3, Check, Flame } from 'lucide-react';
+import { Play, Square, Route, Check, Flame } from 'lucide-react';
 import { SolfegeContext } from '../App.jsx';
 import { LEVELS, CHORD_PATH, loadJourney, levelState, nextPathStep, makeQuestion, recordAnswer } from '../journey.js';
 import { localDay, readData, writeData } from '../storage.js';
@@ -113,7 +113,6 @@ function JazzPractice({ onNavigate }) {
 
       {!session && (
         <section className="card daily-hero">
-          <span className="eyebrow">Chord session · about 8 minutes</span>
           <h2>{lesson.name}</h2>
           <p>{lesson.blurb}</p>
           <ul className="hero-steps">
@@ -123,8 +122,9 @@ function JazzPractice({ onNavigate }) {
           </ul>
           <button className="btn primary big" onClick={start}><Play /> Start a chord session</button>
           <div className="hero-stats">
+            <span>About 8 minutes</span>
             <span>{fmt(today.seconds)} of {today.goalMin} min today</span>
-            {streak > 0 && <span><Flame aria-hidden="true" style={{ width: 13, height: 13, verticalAlign: '-2px' }} /> {streak}-day streak</span>}
+            {streak > 0 && <span><Flame aria-hidden="true" className="inline-icon" /> {streak}-day streak</span>}
           </div>
         </section>
       )}
@@ -159,7 +159,7 @@ function JazzPractice({ onNavigate }) {
             <Options options={q.options} picked={session.picked} onPick={pick} onNext={next} layout="wide" />
             {session.picked !== null && (
               <div className={`explain ${q.options[session.picked].correct ? 'good' : 'bad'}`} role="status">
-                <b>{q.options[session.picked].correct ? 'Correct.' : 'Not quite — here is what happened:'}</b>
+                <b>{q.options[session.picked].correct ? 'Correct.' : 'Not quite. Here is what happened:'}</b>
                 <ul>{explanationFor(session).map((line, i) => <li key={i}>{line}</li>)}</ul>
                 <NextButton onClick={next}>{session.stage === 'learn' && session.index === LEARN_N - 1 ? (session.mistakes || []).length ? 'Review your mistakes' : 'Put it on the guitar' : 'Continue'}</NextButton>
               </div>
@@ -188,8 +188,7 @@ function JazzPractice({ onNavigate }) {
 
         {session.stage === 'done' && (
           <section className="card daily-hero">
-            <span className="eyebrow">Session complete ✓</span>
-            <h2>Nice work.</h2>
+            <h2><Check aria-hidden="true" className="inline-icon" /> Session complete</h2>
             <p>{session.correct} of {REVIEW_N + LEARN_N} answers correct, and you put {dchord(q.root, q.sym, solfege)} on the guitar.</p>
             <div className="row">
               <button className="btn primary" onClick={() => onNavigate('today')}><Route /> Back to Learn</button>
@@ -200,12 +199,6 @@ function JazzPractice({ onNavigate }) {
         {session.stage !== 'done' && <button className="btn ghost" onClick={() => { stop(); setSession(null); try { localStorage.removeItem(KEY); } catch { /* ignore */ } }}>End session</button>}
       </>}
 
-      <h2 className="explore-title">Explore at your own pace</h2>
-      <div className="quick-links">
-        <button className="link-card" onClick={() => onNavigate('today')}><Route /><b>Learn</b><small>Your theory course and today’s lesson</small></button>
-        <button className="link-card" onClick={() => onNavigate('boxes')}><LayoutGrid /><b>Boxes & grips</b><small>Scales and chord shapes on the neck</small></button>
-        <button className="link-card" onClick={() => onNavigate('progress')}><BarChart3 /><b>Progress</b><small>Streaks, history and backups</small></button>
-      </div>
     </div>
   );
 }

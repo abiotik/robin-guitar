@@ -33,7 +33,7 @@ export default function ChartEditor({ chart, onSave, onCancel, onDelete, solfege
     <section className="card chart-editor" aria-label="Chart editor">
       <div className="row spread">
         <h2 className="h-inline">{chart.isNew ? 'New chart' : 'Edit chart'}</h2>
-        <button className="icon-btn" aria-label="Close editor" onClick={onCancel}><X /></button>
+        <button className="icon-btn" aria-label="Close editor" data-tip="Close editor" onClick={onCancel}><X aria-hidden="true" /></button>
       </div>
       <div className="editor-fields">
         <label className="field"><span>Name</span>

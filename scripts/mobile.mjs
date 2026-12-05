@@ -66,7 +66,7 @@ async function androidPage(device, extra = {}) {
   return { ctx, p };
 }
 const noOverflow = async (p, what) => {
-  const r = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth, wide: [...document.querySelectorAll('main *')].filter((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.right > window.innerWidth + 1 && !el.closest('.table-scroll, .lesson-body .card, .neck-scroll'); }).slice(0, 3).map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`) }));
+  const r = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth, wide: [...document.querySelectorAll('main *')].filter((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.right > window.innerWidth + 1 && !el.closest('.table-scroll, .lesson-body .card, .neck-scroll, .lesson-list'); }).slice(0, 3).map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`) }));
   assert.ok(r.sw <= r.w + 1 && !r.wide.length, `${what}: page is ${r.sw}px wide on a ${r.w}px screen (${r.wide.join(', ')})`);
 };
 
@@ -87,11 +87,11 @@ await step('Galaxy S8: fretboard frets are big enough to read and tap', async ()
   const { ctx, p } = await androidPage('Galaxy S8');
   await p.goto(`${BASE}#/fretboard`);
   await p.getByRole('button', { name: 'Find the note' }).tap();
-  const size = await p.evaluate(() => { const r = document.querySelectorAll('.fret-hit')[20].getBoundingClientRect(); return { w: r.width, h: r.height }; });
-  assert.ok(size.w >= 40 && size.h >= 22, `fret cell ${Math.round(size.w)}×${Math.round(size.h)} px`);
+  const size = await p.evaluate(() => { const r = document.querySelectorAll('.fret-hit')[7].getBoundingClientRect(); return { w: r.width, h: r.height }; });
+  assert.ok(size.w >= 44 && size.h >= 44, `fret cell ${Math.round(size.w)}×${Math.round(size.h)} px`);
   const label = await p.locator('.quiz-prompt').innerText();
-  const s = ['6 · low E', '5 · A', '4 · D', '3 · G', '2 · B', '1 · high E'].findIndex((x) => label.includes(x));
-  const cell = p.locator('.fret-hit').nth(s * 13 + 7);
+  assert.ok(['6 · low E', '5 · A', '4 · D', '3 · G', '2 · B', '1 · high E'].some((x) => label.includes(x)), label);
+  const cell = p.locator('.fret-hit').nth(7);
   await cell.scrollIntoViewIfNeeded(); await cell.tap();
   await p.locator('.explain').waitFor();
   await ctx.close();
@@ -154,7 +154,7 @@ await step('Chord session by touch: answer, practise the mistake, check playing 
   if (sym === 'C:') {
     await p.getByRole('button', { name: 'Check my playing' }).tap();
     await p.getByRole('button', { name: 'Start microphone check' }).tap();
-    await p.getByText('All 3 chord tones played ✓').waitFor({ timeout: 20000 });
+    await p.getByText('All 3 chord tones played').waitFor({ timeout: 20000 });
   } else {
     await p.getByRole('button', { name: 'I played it (no microphone)' }).tap();
   }
@@ -188,6 +188,12 @@ await step('Android Back button goes to the previous page', async () => {
   await p.getByRole('heading', { name: 'Metronome' }).waitFor();
   await p.goBack(); await p.getByRole('heading', { name: 'Fretboard notes' }).waitFor();
   await p.goBack(); await p.getByRole('heading', { name: 'Learn', exact: true }).waitFor();
+  // Back with the More sheet open closes the sheet and keeps the page.
+  await p.locator('.bottom-nav').getByRole('button', { name: 'More' }).tap();
+  await p.locator('.sheet').waitFor();
+  await p.goBack();
+  await p.locator('.sheet').waitFor({ state: 'detached' });
+  await p.getByRole('heading', { name: 'Learn', exact: true }).waitFor();
 });
 
 await step('Tuner and chord-tone check with the microphone (touch)', async () => {
@@ -246,13 +252,13 @@ await step('Service worker is not registered inside the Android app', async () =
   assert.equal(await p.evaluate(async () => (await navigator.serviceWorker?.getRegistrations?.() || []).length), 0);
 });
 
-await step('Touch targets: main buttons are at least 40 px tall', async () => {
+await step('Touch targets: every control is at least 48 × 48 px (.ux-profile.md)', async () => {
   const small = [];
-  for (const r of ['today', 'prog', 'metronome', 'tuner', 'fretboard']) {
+  for (const r of ROUTES) {
     await p.goto(`${BASE}#/${r}`); await p.getByRole('heading', { level: 1 }).waitFor();
-    small.push(...await p.evaluate((route) => [...document.querySelectorAll('main .btn, main .option, .bottom-nav button')]
-      .filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height < 40; })
-      .map((b) => `${route}: “${b.textContent.trim().slice(0, 20)}” ${Math.round(b.getBoundingClientRect().height)}px`), r));
+    small.push(...await p.evaluate((route) => [...document.querySelectorAll('button, select, input:not([type=range]):not([type=checkbox]):not([type=file]), summary, [role=button]')]
+      .filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && !b.closest('.skip-link') && (r.height < 48 || r.width < 48); })
+      .map((b) => `${route}: “${(b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 20)}” ${Math.round(b.getBoundingClientRect().width)}×${Math.round(b.getBoundingClientRect().height)}px`), r));
   }
   assert.deepEqual(small, []);
 });

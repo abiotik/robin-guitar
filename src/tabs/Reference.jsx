@@ -21,7 +21,7 @@ export default function ReferenceTab() {
   return (
     <div>
       <h1>Scales &amp; chords</h1>
-      <p className="sub">Every scale and chord, spelled correctly in every key. Pick a root once and both panels follow it.</p>
+      <p className="sub">Pick a root, then a scale or a chord. Both panels use the same root.</p>
 
       <div className="card">
         <div className="row">
@@ -67,7 +67,7 @@ export default function ReferenceTab() {
           </div>
         ))}
         <div className="row" style={{ margin: '12px 0 4px' }}>
-          <span style={{ fontSize: 17, fontWeight: 700 }}>{dchord(root, chordSym, solfege)}</span>
+          <span style={{ fontSize: 20, fontWeight: 600 }}>{dchord(root, chordSym, solfege)}</span>
           <span className="chip">{chordDef.name}</span>
           <span className="formula">{chordDef.d.map(ddeg).join(' ')}</span>
           <button className="btn small" onClick={() => playChord(chordMidis(root, chordSym))}><Play /> Play</button>

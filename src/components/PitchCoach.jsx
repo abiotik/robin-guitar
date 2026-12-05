@@ -69,7 +69,7 @@ export default function PitchCoach({ targetMidi = 40, title }) {
           {reading ? (
             <>
               <strong>{noteName(reading.midi)}</strong>
-              <span>{verdict === 'ok' ? `On target ✓${octaveOff ? ` (${octaveOff > 0 ? 'higher' : 'lower'} octave)` : ''}`
+              <span>{verdict === 'ok' ? `On target${octaveOff ? ` (${octaveOff > 0 ? 'higher' : 'lower'} octave)` : ''}`
                 : verdict === 'other' ? `Not ${noteName(targetMidi).replace(/-?\d+$/, '')} yet — find it on the neck`
                   : `${Math.abs(cents)} cents ${cents < 0 ? 'flat' : 'sharp'}`}</span>
             </>
@@ -84,7 +84,7 @@ export default function PitchCoach({ targetMidi = 40, title }) {
             <button className="btn" onClick={rhythm ? stopRhythm : startRhythm}>{rhythm ? 'Stop rhythm check' : 'Start rhythm check'}</button>
           </div>
           {!rhythm && transport && <p className="muted small-text">Starting the rhythm check stops the backing track that is playing.</p>}
-          {rhythm && <p role="status">{timing === null ? 'Listen to four clicks, then pluck on each beat.' : Math.abs(timing) <= 65 ? 'Close to the beat ✓' : `${Math.abs(timing)} ms ${timing < 0 ? 'early' : 'late'}`}</p>}
+          {rhythm && <p role="status">{timing === null ? 'Listen to four clicks, then pluck on each beat.' : Math.abs(timing) <= 65 ? 'On the beat' : `${Math.abs(timing)} ms ${timing < 0 ? 'early' : 'late'}`}</p>}
           <p className="muted small-text">Use headphones. Timing is an estimate: microphone and speaker delay affect it. It never changes mastery scores.</p>
         </details>
       )}

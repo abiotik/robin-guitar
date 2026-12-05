@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pause, Play, Flame } from 'lucide-react';
+import { Pause, Play, Flame, Check } from 'lucide-react';
 import { getToday, getStreak, fmt, timerState, setTimerPaused, startPracticeTimer } from '../practice.js';
 
 // Daily practice ring. Time counts while you use the app or while the
@@ -32,10 +32,10 @@ export default function PracticeWidget() {
       </svg>
       <div className="pw-text">
         <b>{fmt(today.seconds)} <span className="pw-goal">/ {today.goalMin} min</span></b>
-        <small className={`pw-status ${paused || !counting ? 'off' : ''}`}>{done ? 'Goal met ✓' : status}</small>
+        <small className={`pw-status ${paused || !counting ? 'off' : ''}`}>{done ? <><Check aria-hidden="true" className="inline-icon" /> Goal met</> : status}</small>
         {streak > 0 && <small className="pw-streak"><Flame aria-hidden="true" style={{ width: 12, height: 12, verticalAlign: '-2px' }} /> {streak}-day streak</small>}
       </div>
-      <button className="icon-btn" onClick={() => setTimerPaused(!paused)} aria-label={paused ? 'Resume practice timer' : 'Pause practice timer'} title={paused ? 'Resume timer' : 'Pause timer'}>
+      <button className="icon-btn" onClick={() => setTimerPaused(!paused)} aria-label={paused ? 'Resume practice timer' : 'Pause practice timer'} data-tip={paused ? 'Resume practice timer' : 'Pause practice timer'} data-tip-pos="top">
         {paused ? <Play /> : <Pause />}
       </button>
     </div>

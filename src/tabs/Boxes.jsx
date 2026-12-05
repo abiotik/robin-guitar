@@ -1,4 +1,4 @@
-import React, { useState, useContext, useMemo } from 'react';
+import React, { useState, useContext, useMemo, useEffect, useRef } from 'react';
 import { Play } from 'lucide-react';
 import { SolfegeContext } from '../App.jsx';
 import {
@@ -28,7 +28,7 @@ export default function BoxesTab() {
     <div>
       <h1>Boxes &amp; grips</h1>
       <p className="sub">
-        Where the theory lives on the neck — scale boxes with every note's degree, and the jazz chord shapes that move to any root.
+        Scale boxes with each note's degree, and jazz chord shapes you can move to any root.
       </p>
       <div className="seg" style={{ marginBottom: 16 }}>
         <button className={mode === 'scales' ? 'active' : ''} onClick={() => setMode('scales')}>Scale boxes</button>
@@ -70,6 +70,14 @@ function ScaleBoxes({ solfege }) {
     playMelodic(run.slice(0, 17), 0.26, 0.24);
   };
 
+  const neckRef = useRef(null);
+  const mid = win ? (win.from + win.to) / 2 : 6;
+  useEffect(() => {
+    const el = neckRef.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    el.scrollTo({ left: Math.max(0, (mid / 16) * el.scrollWidth - el.clientWidth / 2), behavior: 'smooth' });
+  }, [mid]);
+
   return (
     <div className="card">
       <div className="row" style={{ marginBottom: 10 }}>
@@ -100,7 +108,10 @@ function ScaleBoxes({ solfege }) {
         <button className="btn" onClick={playBox}><Play /> Play {box >= 0 ? boxes[box].name : 'scale'}</button>
       </div>
 
-      <FretDiagram dots={dots} from={0} to={15} />
+      {/* Phones scroll the neck sideways at a readable size, centred on the chosen box. */}
+      <div className="neck-scroll guide-neck whole" ref={neckRef}>
+        <FretDiagram dots={dots} from={0} to={15} fretWidth={50} />
+      </div>
 
       <div className="row" style={{ marginTop: 12, gap: 6 }}>
         {scale.d.map((spec) => (

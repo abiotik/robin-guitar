@@ -59,7 +59,7 @@ export default function TwoFiveOneTab() {
   return (
     <div>
       <h1>ii–V–I</h1>
-      <p className="sub">The cadence behind most of the jazz repertoire. Explore it in any key, then drill it in all twelve.</p>
+      <p className="sub">The cadence behind most jazz standards. Hear it in any key, then name it in all twelve.</p>
 
       <div className="card">
         <div className="toolbar">

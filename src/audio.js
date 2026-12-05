@@ -49,11 +49,15 @@ const notifyFallback = (name) => window.dispatchEvent(new CustomEvent('audio-fal
 let running = false;
 const notifyState = (next) => { running = next; window.dispatchEvent(new CustomEvent('gl-audio-state', { detail: { running: next } })); };
 
+// Sample downloads can take a few seconds on a slow connection: the shell shows a status.
+const notifyLoading = (name, on) => window.dispatchEvent(new CustomEvent('gl-audio-loading', { detail: { name, on } }));
+
 async function instrument(name, urls, release, volume) {
   if (failed.has(name)) return null;
   if (!loaded.has(name)) loaded.set(name, (async () => {
     const controller = new AbortController();
     let timer;
+    notifyLoading(name, true);
     try {
       // Fetch buffers ourselves: Tone 14 re-encodes URL path segments, which
       // breaks file paths containing spaces (including Guitar Learner.app).
@@ -82,7 +86,7 @@ async function instrument(name, urls, release, volume) {
       controller.abort(); failed.add(name);
       console.warn(`Could not load ${name} samples`, error);
       notifyFallback(name); return null;
-    } finally { clearTimeout(timer); }
+    } finally { clearTimeout(timer); notifyLoading(name, false); }
   })());
   return loaded.get(name);
 }

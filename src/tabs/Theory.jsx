@@ -181,7 +181,7 @@ function LessonTwoFiveOne() {
         {[['2', 'm7', 'iim7'], ['5', '7', 'V7'], ['1', 'maj7', 'Imaj7']].map(([deg, sym, rn]) => (
           <div key={rn} style={{ textAlign: 'center' }}>
             <div className="chip accent" style={{ marginBottom: 6 }}>{rn}</div>
-            <div style={{ fontSize: 17, fontWeight: 700 }}>{dchord(noteForDegree('C', deg), sym, solfege)}</div>
+            <div style={{ fontSize: 20, fontWeight: 600 }}>{dchord(noteForDegree('C', deg), sym, solfege)}</div>
             <div className="muted" style={{ fontSize: 12 }}>{chordNotes(noteForDegree('C', deg), sym).map((n) => dn(n, solfege)).join(' ')}</div>
           </div>
         ))}

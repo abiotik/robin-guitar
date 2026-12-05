@@ -302,9 +302,10 @@ await step('Fretboard: find-the-note mode accepts a click', async () => {
   await page.goto(`${BASE}#/fretboard`);
   await page.getByRole('button', { name: 'Find the note' }).click();
   const label = await page.locator('.quiz-prompt').innerText();
-  const stringIdx = ['6 · low E', '5 · A', '4 · D', '3 · G', '2 · B', '1 · high E'].findIndex((s) => label.includes(s));
-  assert.ok(stringIdx >= 0, label);
-  await page.locator('.fret-hit').nth(stringIdx * 13 + 5).click();
+  assert.ok(['6 · low E', '5 · A', '4 · D', '3 · G', '2 · B', '1 · high E'].some((s) => label.includes(s)), label);
+  // Only the asked string takes taps: one 48-unit row of 13 cells (open string + 12 frets).
+  assert.equal(await page.locator('.fret-hit').count(), 13);
+  await page.locator('.fret-hit').nth(5).click();
   await page.locator('.explain').waitFor();
 });
 
@@ -466,7 +467,7 @@ await step('Microphone: chord-tone check hears C, E♭, G, B♭ for Cm7', async 
   await p.getByRole('button', { name: 'Chord grips' }).click();
   await p.getByRole('button', { name: /Check my playing of Cm7/ }).click();
   await p.getByRole('button', { name: 'Start microphone check' }).click();
-  await p.getByText('All 4 chord tones played ✓').waitFor({ timeout: 20000 });
+  await p.getByText('All 4 chord tones played').waitFor({ timeout: 20000 });
   assert.equal(await p.locator('.tone-steps li.done').count(), 4);
   const played = await p.evaluate(() => JSON.parse(localStorage.getItem('gl-playing-v1'))['C:m7']);
   assert.equal(played.verified, 1);
@@ -508,7 +509,7 @@ await step('Microphone with real guitar recordings: tuner and Cdim7 chord-tone c
   await p.getByRole('button', { name: 'dim7', exact: true }).click();
   await p.getByRole('button', { name: /Check my playing of Cdim7/ }).click();
   await p.getByRole('button', { name: 'Start microphone check' }).click();
-  await p.getByText('All 4 chord tones played ✓').waitFor({ timeout: 25000 });
+  await p.getByText('All 4 chord tones played').waitFor({ timeout: 25000 });
   await b.close();
 });
 
@@ -529,7 +530,7 @@ await step('Chord session: microphone check finishes the playing step', async ()
   assert.ok(await p.getByRole('button', { name: 'Finish session' }).isDisabled(), 'finish needs playing first');
   await p.getByRole('button', { name: 'Check my playing' }).click();
   await p.getByRole('button', { name: 'Start microphone check' }).click();
-  await p.getByText('All 3 chord tones played ✓').waitFor({ timeout: 20000 });
+  await p.getByText('All 3 chord tones played').waitFor({ timeout: 20000 });
   await p.getByRole('button', { name: 'Finish session' }).click();
   await p.getByText('Session complete').waitFor();
   assert.equal((await p.evaluate(() => JSON.parse(localStorage.getItem('gl-playing-v1'))))['C:'].verified, 1);

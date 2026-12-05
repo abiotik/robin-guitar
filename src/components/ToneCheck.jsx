@@ -71,7 +71,7 @@ export default function ToneCheck({ root, sym, onComplete }) {
         ))}
       </ol>
       <div className="tone-status" role="status" aria-live="polite">
-        {completed ? <span className="ok">All {targets.length} chord tones played ✓</span>
+        {completed ? <span className="ok">All {targets.length} chord tones played</span>
           : !mic.listening ? <span className="muted">Start the microphone, then play the {ddeg(target.spec)} ({dn(target.note, solfege)}).</span>
             : <>
               <span>Play the <b>{ddeg(target.spec)}</b> · <b className="accent">{dn(target.note, solfege)}</b></span>

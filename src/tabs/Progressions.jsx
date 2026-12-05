@@ -203,6 +203,21 @@ export default function ProgressionsTab() {
       {!editing && guideOn && bars.length > 0 && (
         <ScaleGuide bars={bars} bar={safePos.bar} chord={safePos.chord} solfege={solfege} />
       )}
+
+      {/* While the band plays, the current and next chord and Stop stay on screen. */}
+      {!editing && playing && (() => {
+        const cur = now && bars[now.bar]?.[now.chord];
+        const nb = now ? (now.chord + 1 < bars[now.bar].length ? now.bar : (now.bar + 1) % bars.length) : 0;
+        const nc = now && now.chord + 1 < bars[now.bar].length ? now.chord + 1 : 0;
+        const nxt = bars[nb]?.[nc];
+        return (
+          <div className="now-bar">
+            <div className="now-cell"><span className="muted">{cur ? `Bar ${now.bar + 1}` : 'Count-in'}</span><b className="now-chord">{cur ? dchord(cur.root, cur.sym, solfege) : count || '…'}</b></div>
+            <div className="now-cell"><span className="muted">Next</span><b>{nxt ? dchord(nxt.root, nxt.sym, solfege) : ''}</b></div>
+            <button className="btn big" onClick={stop}><Square /> Stop</button>
+          </div>
+        );
+      })()}
     </div>
   );
 }

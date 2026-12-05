@@ -24,7 +24,7 @@ import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Welcome from './components/Welcome.jsx';
 import { applyStart } from './start.js';
 import { SettingsContext, useSettingsState } from './settings.js';
-import { useHashRoute, useTransportRunning } from './hooks.js';
+import { useBackToClose, useHashRoute, useTransportRunning } from './hooks.js';
 import { useKeepAwake } from './keepAwake.js';
 
 // Kept for existing components: true when solfège note names are on.
@@ -74,9 +74,21 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [storageError, setStorageError] = useState(false);
   const [audioFallback, setAudioFallback] = useState('');
+  const [loadingSounds, setLoadingSounds] = useState('');
   const mainRef = useRef(null);
   const moreBtnRef = useRef(null);
   const sheetRef = useRef(null);
+  // Back closes the More sheet or Settings before it changes the page.
+  useBackToClose(moreOpen, () => setMoreOpen(false));
+  useBackToClose(settingsOpen, () => setSettingsOpen(false));
+  // A page chosen in the More sheet replaces the sheet's history entry, so
+  // Back from that page returns to the page under the sheet.
+  const pendingNav = useRef(null);
+  useEffect(() => {
+    const onPop = () => { const id = pendingNav.current; pendingNav.current = null; if (id) navigateRaw(id); };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [navigateRaw]);
   // Metronome, play-along and backing tracks: hands are on the guitar.
   useKeepAwake(useTransportRunning());
 
@@ -91,6 +103,21 @@ export default function App() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [moreOpen]);
+
+  // Instrument samples: a status after 150 ms, so fast loads show nothing.
+  useEffect(() => {
+    const pending = new Set(); let timer;
+    const NAMES = { guitar: 'guitar', nylon: 'nylon guitar', piano: 'piano', bass: 'bass' };
+    const onLoad = (e) => {
+      const { name, on } = e.detail || {};
+      if (on) pending.add(name); else pending.delete(name);
+      clearTimeout(timer);
+      if (!pending.size) { setLoadingSounds(''); return; }
+      timer = setTimeout(() => setLoadingSounds([...pending].map((n) => NAMES[n] || n).join(' and ')), 150);
+    };
+    window.addEventListener('gl-audio-loading', onLoad);
+    return () => { window.removeEventListener('gl-audio-loading', onLoad); clearTimeout(timer); };
+  }, []);
 
   useEffect(() => {
     const onError = () => setStorageError(true);
@@ -111,7 +138,10 @@ export default function App() {
     if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
   }, [tab]);
 
-  const navigate = (id) => { setMoreOpen(false); navigateRaw(id); };
+  const navigate = (id) => {
+    if (moreOpen && window.history.state?.overlay) { pendingNav.current = id; setMoreOpen(false); return; }
+    setMoreOpen(false); navigateRaw(id);
+  };
   const active = TABS.find((t) => t.id === tab) || TABS[0];
   const Comp = active.comp;
 
@@ -161,7 +191,7 @@ export default function App() {
           <a className="skip-link" href="#main-content" onClick={(e) => { e.preventDefault(); const h = mainRef.current?.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus(); } }}>Skip to content</a>
           <header className="mobile-header">
             <span className="brand-inline"><Logo /> Robin Guitar</span>
-            <button className="icon-btn" aria-label="Settings" onClick={() => setSettingsOpen(true)}><SettingsIcon /></button>
+            <button className="icon-btn" aria-label="Open settings" data-tip="Open settings" onClick={() => setSettingsOpen(true)}><SettingsIcon aria-hidden="true" /></button>
           </header>
 
           <aside className="sidebar" aria-label="Sidebar">
@@ -176,7 +206,7 @@ export default function App() {
             {audioFallback && (
               <div className="banner warn" role="alert">
                 The {audioFallback} sound could not load, so a simpler substitute sound plays instead. Restart the app to try again.
-                <button className="icon-btn" aria-label="Dismiss" onClick={() => setAudioFallback('')}><X /></button>
+                <button className="icon-btn" aria-label="Dismiss message" data-tip="Dismiss message" onClick={() => setAudioFallback('')}><X aria-hidden="true" /></button>
               </div>
             )}
             {storageError && <div className="banner warn" role="alert">Progress could not be saved. Free some device storage, then export a backup from Progress.</div>}
@@ -210,6 +240,7 @@ export default function App() {
               </div>
             </div>
           )}
+          {loadingSounds && <div className="audio-loading" role="status"><span className="spinner" aria-hidden="true" /> Loading {loadingSounds} sounds…</div>}
           <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
         </div>
       </SolfegeContext.Provider>

@@ -98,7 +98,7 @@ export default function DrillTab() {
   return (
     <div>
       <h1>Chord drill</h1>
-      <p className="sub">The core skill: name any scale degree and spell any chord instantly, using the major-scale rule.</p>
+      <p className="sub">Name scale degrees and spell chords in any key with the major-scale rule.</p>
       <div className="seg" style={{ marginBottom: 16 }}>
         <button className={mode === 'degree' ? 'active' : ''} onClick={() => setMode('degree')}>Scale degrees</button>
         <button className={mode === 'spell' ? 'active' : ''} onClick={() => setMode('spell')}>Spell the chord</button>

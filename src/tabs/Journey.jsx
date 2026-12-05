@@ -15,6 +15,7 @@ import Options, { NextButton } from '../components/Options.jsx';
 import { COURSES } from '../theoryCourses.js';
 import { loadProfile, practiceFor } from '../learner.js';
 import { useHotkeys } from '../hooks.js';
+import AchievementIcon from '../components/AchievementIcon.jsx';
 
 const SPEED_SECONDS = 60;
 const playInterval = (midis) => playMelodic(midis, 0.62, 0.58, 'nylon');
@@ -127,7 +128,7 @@ export default function JourneyTab({ onNavigate }) {
       <div className="toasts" role="status" aria-live="polite">
         {toasts.map((a, i) => (
           <div className="toast" key={`${a.id}${i}`}>
-            <span className="toast-icon">{a.icon}</span>
+            <AchievementIcon id={a.id} className="toast-icon" />
             <div><b>{a.name}</b><small>{a.desc}</small></div>
           </div>
         ))}
@@ -311,7 +312,7 @@ function MasterySession({ cfg, solfege, lvl, onExit, onToast }) {
     <div>
       <div className="row" style={{ marginBottom: 12 }}>
         <button className="btn small" onClick={onExit}><ArrowLeft /> Path</button>
-        <b style={{ fontSize: 15 }}>{lvl.name}</b>
+        <b>{lvl.name}</b>
         {done && <span className="chip">completed — reviewing</span>}
       </div>
       {!done && (
@@ -344,7 +345,7 @@ function MasterySession({ cfg, solfege, lvl, onExit, onToast }) {
         )}
         {celebrate && (
           <div className="celebrate">
-            🏆 <b>{lvl.name} complete!</b> The next step is unlocked — and this one joins your review rotation.
+            <Trophy aria-hidden="true" className="inline-icon" /> <b>{lvl.name} complete.</b> The next step is open, and this level joins your review rotation.
           </div>
         )}
       </div>
@@ -395,11 +396,11 @@ function CheckpointRun({ cfg, solfege, cp, onExit, onToast }) {
       <div>
         <div className="row" style={{ marginBottom: 12 }}>
           <button className="btn small" onClick={onExit}><ArrowLeft /> Path</button>
-          <b style={{ fontSize: 15 }}>🚩 {cp.name}</b>
+          <b><Flag aria-hidden="true" className="inline-icon" /> {cp.name}</b>
         </div>
         <div className="card" style={{ textAlign: 'center' }}>
-          <h2>{result.passed ? 'Checkpoint passed! 🏁' : 'Not this time'}</h2>
-          <p style={{ fontSize: 34, margin: '6px 0', fontWeight: 800 }}>{correct} / {CP_QUESTIONS}</p>
+          <h2>{result.passed ? 'Checkpoint passed' : 'Not this time'}</h2>
+          <p className="big-number">{correct} / {CP_QUESTIONS}</p>
           <p className="muted">
             {result.passed
               ? correct === CP_QUESTIONS ? 'Perfect run — flawless.' : `Passed with ${correct} of ${CP_QUESTIONS} — the path continues.`
@@ -418,7 +419,7 @@ function CheckpointRun({ cfg, solfege, cp, onExit, onToast }) {
     <div>
       <div className="row" style={{ marginBottom: 12 }}>
         <button className="btn small" onClick={onExit}><ArrowLeft /> Path</button>
-        <b style={{ fontSize: 15 }}>🚩 {cp.name}</b>
+        <b><Flag aria-hidden="true" className="inline-icon" /> {cp.name}</b>
         <span className="chip accent">Q {qNum}/{CP_QUESTIONS}</span>
         <span className="chip amber">{correct} correct</span>
       </div>
@@ -504,9 +505,9 @@ function Speed({ cfg, solfege, lvl, onExit, onToast }) {
         </div>
       ) : (
         <div className="card" style={{ textAlign: 'center' }}>
-          <h2>Time!</h2>
-          <p style={{ fontSize: 34, margin: '6px 0', fontWeight: 800 }}>{score}</p>
-          <p className="muted">{misses} missed · best: {over.best}{over.isBest && score > 0 ? ' — new record! 🎉' : ''}</p>
+          <h2>Time is up</h2>
+          <p className="big-number">{score}</p>
+          <p className="muted">{misses} missed · best: {over.best}{over.isBest && score > 0 ? '. That is a new record.' : ''}</p>
           <div className="row" style={{ justifyContent: 'center', marginTop: 10 }}>
             <button className="btn primary" onClick={() => { scoreRef.current = 0; setScore(0); setMisses(0); setLeft(SPEED_SECONDS); setOver(null); setQ(makeQ()); }}>
               <Play /> Again

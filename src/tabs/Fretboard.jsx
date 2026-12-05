@@ -111,22 +111,10 @@ export default function FretboardTab({ onNavigate }) {
     <div>
       <h1>Fretboard notes</h1>
       <p className="sub">Learn the neck one string at a time. Start with the dotted frets, then count from them to every other fret.</p>
-      <LearningPlan stepIdx={stepIdx} strings={strings} optLabel={optLabel} onStep={(st) => changePlan({ strings: st.strings, range: st.range })} onNavigate={onNavigate} />
-      <div className="toolbar">
-        <div className="seg" aria-label="Mode">
-          <button className={mode === 'name' ? 'active' : ''} onClick={() => setMode('name')}>Name the note</button>
-          <button className={mode === 'find' ? 'active' : ''} onClick={() => setMode('find')}>Find the note</button>
-        </div>
-        <div className="seg" aria-label="Strings to practise">
-          {[5, 4, 3, 2, 1, 0].map((s) => (
-            <button key={s} className={strings.includes(s) ? 'active' : ''} aria-pressed={strings.includes(s)} onClick={() => toggleString(s)} title={`String ${STRING_NAMES[s]}`}>
-              {['E', 'A', 'D', 'G', 'B', 'e'][s]}
-            </button>
-          ))}
-        </div>
-        <select value={range} onChange={(e) => setRange(Number(e.target.value))} aria-label="Fret range">
-          {RANGES.map((r, i) => <option key={r.label} value={i}>{r.label}</option>)}
-        </select>
+      <StepBar stepIdx={stepIdx} onStep={(st) => changePlan({ strings: st.strings, range: st.range })} />
+      <div className="seg fret-mode" aria-label="Mode">
+        <button className={mode === 'name' ? 'active' : ''} aria-pressed={mode === 'name'} onClick={() => setMode('name')}>Name the note</button>
+        <button className={mode === 'find' ? 'active' : ''} aria-pressed={mode === 'find'} onClick={() => setMode('find')}>Find the note</button>
       </div>
 
       {mode === 'name' ? (
@@ -140,6 +128,20 @@ export default function FretboardTab({ onNavigate }) {
         <FindTheNote key={`${strings.join()}-${range}`} strings={strings} frets={frets} lo={lo} hi={hi} solfege={solfege} optLabel={optLabel} />
       )}
 
+      <LearningPlan stepIdx={stepIdx} strings={strings} optLabel={optLabel} onStep={(st) => changePlan({ strings: st.strings, range: st.range })} onNavigate={onNavigate}>
+        <div className="toolbar">
+          <div className="seg" aria-label="Strings to practise">
+            {[0, 1, 2, 3, 4, 5].map((s) => (
+              <button key={s} className={strings.includes(s) ? 'active' : ''} aria-pressed={strings.includes(s)} onClick={() => toggleString(s)} aria-label={`String ${STRING_NAMES[s]}`}>
+                {['E', 'A', 'D', 'G', 'B', 'e'][s]}
+              </button>
+            ))}
+          </div>
+          <select value={range} onChange={(e) => setRange(Number(e.target.value))} aria-label="Fret range">
+            {RANGES.map((r, i) => <option key={r.label} value={i}>{r.label}</option>)}
+          </select>
+        </div>
+      </LearningPlan>
       {mode === 'name' && (
         <section className="card">
           <PitchCoach targetMidi={quiz.q.midi} title="Play it on your guitar" />
@@ -151,25 +153,33 @@ export default function FretboardTab({ onNavigate }) {
 
 // The plan card: where you are in the string-by-string order, your
 // landmarks on that string, and ways to remember the neck.
-function LearningPlan({ stepIdx, strings, optLabel, onStep, onNavigate }) {
+// One line above the drill: where you are in the string-by-string plan.
+function StepBar({ stepIdx, onStep }) {
+  return (
+    <div className="fret-step-bar">
+      <p><span className="muted">{stepIdx >= 0 ? `Step ${stepIdx + 1} of ${STEPS.length}` : 'Custom practice'}</span> <b>{stepIdx >= 0 ? STEPS[stepIdx].title : 'Your own strings and frets'}</b></p>
+      <div className="row">
+        {stepIdx > 0 && <button className="btn" onClick={() => onStep(STEPS[stepIdx - 1])}>Previous step</button>}
+        {stepIdx < STEPS.length - 1 && <button className="btn primary" onClick={() => onStep(STEPS[stepIdx + 1] || STEPS[0])}>{stepIdx < 0 ? 'Back to the plan' : 'Next step'}</button>}
+      </div>
+    </div>
+  );
+}
+
+function LearningPlan({ stepIdx, strings, optLabel, onStep, onNavigate, children }) {
   const one = strings.length === 1 ? strings[0] : null;
   return (
     <section className="card fret-plan">
       <h2>Learn the neck string by string</h2>
-      <div className="row fret-step-row">
-        <span className="chip accent">{stepIdx >= 0 ? `Step ${stepIdx + 1} of ${STEPS.length}` : 'Custom practice'}</span>
-        <b>{stepIdx >= 0 ? STEPS[stepIdx].title : 'Your own strings and frets'}</b>
-        {stepIdx > 0 && <button className="btn small" onClick={() => onStep(STEPS[stepIdx - 1])}>Previous step</button>}
-        {stepIdx < STEPS.length - 1 && <button className="btn small primary" onClick={() => onStep(STEPS[stepIdx + 1] || STEPS[0])}>{stepIdx < 0 ? 'Back to the plan' : 'Next step'}</button>}
-      </div>
       {stepIdx >= 0 && <p className="muted">{STEPS[stepIdx].tip}</p>}
+      {children}
       {one !== null && <p className="small-text"><b>Landmarks on the {STRING_NAMES[one].split(' · ')[1]} string:</b> {LANDMARKS.map((f) => `${f === 0 ? 'open' : f} ${optLabel(PC_OPTIONS[(TUNING[one] + f) % 12])}`).join(' · ')}</p>}
       <details className="fret-tips">
         <summary>All steps{one !== null ? ' and the landmark diagram' : ''}</summary>
         <ol className="fret-steps">
           {STEPS.map((st, i) => (
             <li key={st.title}>
-              <button className={'btn small' + (i === stepIdx ? ' primary' : '')} aria-pressed={i === stepIdx} onClick={() => onStep(st)}>{i + 1}. {st.title}</button>
+              <button className={'btn' + (i === stepIdx ? ' toggle on' : '')} aria-pressed={i === stepIdx} onClick={() => onStep(st)}>{i + 1}. {st.title}</button>
             </li>
           ))}
         </ol>
@@ -189,7 +199,7 @@ function LearningPlan({ stepIdx, strings, optLabel, onStep, onNavigate }) {
           <li><b>Both E strings match.</b> Once you know the low E string, you know the high E string.</li>
           <li><b>Fret 5 gives the next open string</b>: low E fret 5 is A, A fret 5 is D, D fret 5 is G, B fret 5 is E. The G string is the exception: its fret 4 is B.</li>
           <li><b>Octave shape.</b> From a note on the low E or A string, the same note sits two strings higher and two frets higher. Use it to check yourself.</li>
-          <li><b>Then build chords on those roots.</b> Find G at fret 3 of the low E string and play an E-shape barre there: G major. Find C at fret 3 of the A string and play an A-shape barre: C major. Change the shape for minor or seventh chords and you can play any chord anywhere.{onNavigate && <> <button className="btn ghost small" onClick={() => onNavigate('boxes')}>See movable chord shapes</button></>}</li>
+          <li><b>Then build chords on those roots.</b> Find G at fret 3 of the low E string and play an E-shape barre there: G major. Find C at fret 3 of the A string and play an A-shape barre: C major. Change the shape for minor or seventh chords and you can play any chord anywhere.{onNavigate && <> <button className="btn ghost" onClick={() => onNavigate('boxes')}>See movable chord shapes</button></>}</li>
         </ul>
       </details>
     </section>
@@ -231,7 +241,7 @@ function FindTheNote({ strings, frets: allowed, lo, hi, solfege, optLabel }) {
       <p className="muted small-text">Click or tap the fret on the highlighted string.</p>
       <div className="find-board" data-string={q.s}>
         <ScrollNeck focusFret={picked ? picked.fret : (lo + hi) / 2} maxFret={Math.max(12, hi)}>
-          <FretDiagram dots={dots} from={0} to={Math.max(12, hi)} fretWidth={48} onFretClick={choose}
+          <FretDiagram dots={dots} from={0} to={Math.max(12, hi)} fretWidth={48} onFretClick={choose} hitString={q.s}
             stringLabels={['E', 'A', 'D', 'G', 'B', 'E'].map((l, i) => (i === q.s ? `▸${l}` : l))} />
         </ScrollNeck>
       </div>

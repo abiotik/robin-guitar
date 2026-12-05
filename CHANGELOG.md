@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Mobile design pass (UX audit against `.ux-profile.md`)
+- **Contrast (WCAG AAA):** every text colour reaches 7:1 on every surface in both themes. The accent, ochre, green and red each have a text tone; primary buttons keep the brand rust. Fret wires, inlay dots and control borders reach 3:1. A unit test checks the theme colours.
+- **Tap targets:** every control is at least 48 × 48 px: buttons, segmented controls, menus, inputs, the settings icon, collapsible rows, chapter tabs and metronome steppers. In Find the note, the asked string has a 48 px tap row. A phone test checks every page.
+- **Type:** one scale (12, 14, 16, 20, 24, 28 and 56 px), body text 16 px, no text below 12 px, and three weights (400, 500, 600).
+- **Spacing and motion:** spacing in 4 px steps, card padding 24 px, animation durations of 100–300 ms. Progress bars no longer animate width.
+- **No decoration on data:** metadata such as "12 bars", "Step 1 of 8" and streaks are plain text, not pills. Uppercase eyebrow labels are gone. Emoji are replaced by Lucide icons (achievements, checkpoints), and ✓ glyphs by a check icon. Exclamation marks are removed from praise.
+- **No zero values before data:** drill streak and best appear after the first answer. Progress shows one line instead of zeros for playing practice and achievements.
+- **Phone chrome:** the header and bottom bar are opaque; the blur is removed.
+- **Bugs fixed:**
+  - Progress scrolled sideways on phones (a long reset menu).
+  - Android Back left the More sheet open on top of a new page. Back now closes the sheet or Settings first.
+  - The idle tuner showed the needle on the green "in tune" mark.
+- **Play-along:** while the band plays, a bar pinned to the bottom shows the current chord, the next chord and Stop.
+- **Fretboard notes:** the step bar and the drill come first, and the plan, strings, frets and tips follow. The answers are now on the first screen. The string buttons read E A D G B e, like the tuner.
+- **Ear training:** answers sit two per row on phones, so all twelve fit.
+- **Boxes & grips:** the full neck scrolls sideways at a readable size and centres on the chosen box.
+- **Library:** theory chapters scroll in one row instead of wrapping into a block.
+- **Sounds:** "Loading guitar sounds…" appears while samples download (after 150 ms).
+- **Resets and restores** use a confirmation dialog that names what will be deleted, with a red action button and Cancel focused by default.
+- **Icon buttons** have a tooltip on hover and keyboard focus, and verb-first names ("Open settings").
+- **Copy:** page subtitles say what to do instead of advertising, and Ear training no longer mentions a keyboard key.
+- Metronome beat lights are larger (40 px) so they read from a music stand.
+
 ### One learning path
 - **Learn is the one home:** the welcome screen, the placement check, the course path and today's lesson all live there. Practice and the Library follow the same course, using one learner profile.
 - **Placement check:**

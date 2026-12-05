@@ -24,7 +24,7 @@ function toneFill(d) {
 
 export default function FretDiagram({
   dots, from = 0, to = 15, mutedStrings = [], stringLabels = ['E', 'A', 'D', 'G', 'B', 'E'],
-  fretWidth = 54, compact = false, label, onFretClick,
+  fretWidth = 54, compact = false, label, onFretClick, hitString = null,
 }) {
   const { settings } = useContext(SettingsContext);
   const lefty = !!settings?.leftHanded;
@@ -37,9 +37,11 @@ export default function FretDiagram({
   const stringY = (s) => pad.t + (5 - s) * rowH;
   const fretX = (f) => pad.l + (f - from) * fretWidth; // fret wire position
   const dotX = (f) => (f === 0 ? pad.l - 15 : fretX(f) - fretWidth / 2); // between wires
-  const r = compact ? 9.5 : 11;
+  const r = compact ? 11 : 12;
   const visible = dots.filter((d) => d.fret >= (showOpen ? 0 : from + 1) && d.fret <= to);
   const X = (x) => (lefty ? w - x : x); // mirror horizontally for left-handed view
+  // One active string gets a 48-unit tap row (48px at phone scale); all strings share the row height.
+  const hitH = hitString == null ? rowH : 48;
 
   const desc = label || `Fretboard diagram, frets ${from}–${to}. ` + visible
     .filter((d) => !d.dim).slice(0, 24)
@@ -65,21 +67,21 @@ export default function FretDiagram({
       {stringLabels.map((sl, s) => (
         <g key={s}>
           <line x1={X(pad.l - (showOpen ? 0 : 6))} y1={stringY(s)} x2={X(w - pad.r)} y2={stringY(s)} stroke="var(--string)" strokeWidth={0.9 + (5 - s) * 0.28} />
-          <text x={X(10)} y={stringY(s) + 4} fontSize="11" textAnchor="middle" fill={mutedStrings.includes(s) ? 'var(--red)' : 'var(--muted)'} fontWeight="600">
+          <text x={X(10)} y={stringY(s) + 4} fontSize="12" textAnchor="middle" fill={mutedStrings.includes(s) ? 'var(--red)' : 'var(--muted)'} fontWeight="600">
             {mutedStrings.includes(s) ? '✕' : sl}
           </text>
         </g>
       ))}
       {/* fret numbers */}
       {Array.from({ length: nFrets }, (_, i) => from + i + 1).map((f) => (
-        <text key={`n${f}`} x={X(dotX(f))} y={h - 6} fontSize="10.5" fill="var(--muted)" textAnchor="middle"
-          fontWeight={INLAYS.includes(f) || f === 12 ? 700 : 400}>{f}</text>
+        <text key={`n${f}`} x={X(dotX(f))} y={h - 6} fontSize="12" fill="var(--muted)" textAnchor="middle"
+          fontWeight={INLAYS.includes(f) || f === 12 ? 600 : 400}>{f}</text>
       ))}
       {/* clickable fret cells (quiz "find the note" mode) */}
-      {onFretClick && [0, 1, 2, 3, 4, 5].flatMap((s) => Array.from({ length: nFrets + (showOpen ? 1 : 0) }, (_, i) => {
+      {onFretClick && (hitString == null ? [0, 1, 2, 3, 4, 5] : [hitString]).flatMap((s) => Array.from({ length: nFrets + (showOpen ? 1 : 0) }, (_, i) => {
         const f = showOpen ? i : from + 1 + i;
         const cx = dotX(f);
-        return <rect key={`c${s}-${f}`} className="fret-hit" x={Math.min(X(cx - fretWidth / 2), X(cx + fretWidth / 2))} y={stringY(s) - rowH / 2} width={f === 0 ? 28 : fretWidth} height={rowH}
+        return <rect key={`c${s}-${f}`} className="fret-hit" x={Math.min(X(cx - fretWidth / 2), X(cx + fretWidth / 2))} y={stringY(s) - hitH / 2} width={f === 0 ? 40 : fretWidth} height={hitH}
           onClick={() => onFretClick(s, f)} />;
       }))}
       {/* note dots */}
@@ -90,7 +92,7 @@ export default function FretDiagram({
             <circle cx={X(dotX(d.fret))} cy={stringY(d.string)} r={d.isRoot ? r + 0.8 : r}
               fill={tone || 'var(--dot)'} stroke={tone || 'var(--dot-stroke)'} strokeWidth="1.4" />
             {d.label && (
-              <text x={X(dotX(d.fret))} y={stringY(d.string) + 3.8} fontSize={compact ? 9.5 : 10.5} fontWeight="700" textAnchor="middle"
+              <text x={X(dotX(d.fret))} y={stringY(d.string) + 3.8} fontSize="12" fontWeight="600" textAnchor="middle"
                 fill={tone ? 'var(--tone-ink)' : 'var(--text)'}>{d.label}</text>
             )}
           </g>

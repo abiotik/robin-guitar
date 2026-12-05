@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Mic, MicOff, Volume2 } from 'lucide-react';
+import { Mic, MicOff, Volume2, Check } from 'lucide-react';
 import { useMicPitch, NOTE_NAMES_SHARP, freqToMidi } from '../mic.js';
 import { playMelodic } from '../audio.js';
 import { useSettings } from '../settings.js';
@@ -53,12 +53,12 @@ export default function TunerTab() {
         <div className="tuner-dial" aria-hidden="true">
           <svg viewBox="0 0 240 132">
             <path d="M20 120 A100 100 0 0 1 220 120" fill="none" stroke="var(--border)" strokeWidth="10" strokeLinecap="round" />
-            <path d="M111 21 A100 100 0 0 1 129 21" fill="none" stroke="var(--green)" strokeWidth="10" />
+            <path d="M111 21 A100 100 0 0 1 129 21" fill="none" stroke={inTune ? 'var(--green)' : 'var(--border-strong)'} strokeWidth="10" />
             {[-50, -25, 0, 25, 50].map((c) => {
               const a = (c * 1.6 - 90) * Math.PI / 180;
               return <line key={c} x1={120 + 84 * Math.cos(a)} y1={120 + 84 * Math.sin(a)} x2={120 + 74 * Math.cos(a)} y2={120 + 74 * Math.sin(a)} stroke="var(--muted)" strokeWidth="2" />;
             })}
-            <g style={{ transform: `rotate(${reading ? angle : 0}deg)`, transformOrigin: '120px 120px', transition: 'transform .12s ease-out' }}>
+            <g style={{ transform: `rotate(${reading ? angle : 0}deg)`, transformOrigin: '120px 120px', transition: 'transform .1s ease-out', opacity: reading ? 1 : 0.25 }}>
               <line x1="120" y1="120" x2="120" y2="30" stroke={inTune ? 'var(--green)' : reading ? 'var(--amber)' : 'var(--muted)'} strokeWidth="4" strokeLinecap="round" />
             </g>
             <circle cx="120" cy="120" r="8" fill="var(--text)" />
@@ -68,7 +68,7 @@ export default function TunerTab() {
           {mic.listening ? (reading ? (
             <>
               <strong className="tuner-note">{NOTE_NAMES_SHARP[((reading.midi % 12) + 12) % 12]}<sub>{Math.floor(reading.midi / 12) - 1}</sub></strong>
-              <span className="tuner-cents">{inTune ? 'In tune ✓' : `${Math.abs(cents)} cents ${cents < 0 ? 'flat — tighten' : 'sharp — loosen'}`}</span>
+              <span className="tuner-cents">{inTune ? <><Check aria-hidden="true" className="inline-icon" /> In tune</> : `${Math.abs(cents)} cents ${cents < 0 ? 'flat — tighten' : 'sharp — loosen'}`}</span>
               <span className="muted small-text">{reading.freq.toFixed(1)} Hz{target != null && target !== reading.midi ? ` · nearest string ${nameOf(target)}` : ''}</span>
             </>
           ) : <span className="muted">Listening… play a single string.</span>) : <span className="muted">Start the microphone to tune.</span>}

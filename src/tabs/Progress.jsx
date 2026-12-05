@@ -1,5 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Flame } from 'lucide-react';
+import { Flame, Check } from 'lucide-react';
+import AchievementIcon from '../components/AchievementIcon.jsx';
+import ConfirmDialog from '../components/ConfirmDialog.jsx';
+
+const RESET_SCOPES = {
+  drills: { option: 'Drill scores only', title: 'Reset drill scores?', verb: 'Reset drill scores' },
+  journey: { option: 'Theory course progress, Practice mastery & achievements', title: 'Reset your theory course, Practice mastery and achievements?', verb: 'Reset course and mastery' },
+  practice: { option: 'Practice time & playing history', title: 'Reset practice time and playing history?', verb: 'Reset practice time' },
+  all: { option: 'All progress', title: 'Reset all progress?', verb: 'Reset all progress' },
+};
 import { loadStats, DRILL_NAMES } from '../stats.js';
 import { getHistory, getToday, getStreak, setGoalMin, fmt, flushPractice } from '../practice.js';
 import { exportBackup, importBackup, resetProgress, readData, localDay } from '../storage.js';
@@ -12,13 +21,13 @@ function AchievementsCard() {
   const doneLevels = allLevels.filter((l) => levelState(j, l.id).done).length;
   return (
     <div className="card">
-      <details><summary><b>Achievements</b> · {earned} / {ACHIEVEMENTS.length} earned · {doneLevels}/{allLevels.length} levels</summary>
+      <details><summary><b>Achievements</b>{earned || doneLevels ? ` · ${earned} of ${ACHIEVEMENTS.length} earned · ${doneLevels} of ${allLevels.length} levels done` : ` · ${ACHIEVEMENTS.length} to earn`}</summary>
       <div className="ach-grid">
         {ACHIEVEMENTS.map((a) => {
           const date = j.ach[a.id];
           return (
             <div className={`ach ${date ? 'earned' : ''}`} key={a.id} title={date ? `Earned ${date}` : 'Locked'}>
-              <span className="ach-icon">{a.icon}</span>
+              <AchievementIcon id={a.id} />
               <b>{a.name}</b>
               <small>{a.desc}</small>
               {date && <small className="ach-date">{date}</small>}
@@ -47,19 +56,18 @@ function PracticeCard() {
       <h3 style={{ marginTop: 0 }}>Daily practice</h3>
       <div className="row" style={{ gap: 14 }}>
         {today.seconds > 0 && (
-          <span className={`chip ${today.seconds >= goalSec ? '' : 'accent'}`}
-            style={today.seconds >= goalSec ? { background: 'var(--green-dim)', color: 'var(--green)', borderColor: 'transparent' } : undefined}>
-            {today.seconds >= goalSec ? `today ${fmt(today.seconds)} · goal met ✓` : `today ${fmt(today.seconds)} · ${fmt(goalSec - today.seconds)} to go`}
+          <span className="chip" style={today.seconds >= goalSec ? { color: 'var(--good-text)' } : undefined}>
+            {today.seconds >= goalSec ? <><Check aria-hidden="true" /> Today {fmt(today.seconds)}, goal met</> : `Today ${fmt(today.seconds)}, ${fmt(goalSec - today.seconds)} to go`}
           </span>
         )}
-        {streak > 0 && <span className="chip"><Flame aria-hidden="true" style={{ width: 13, height: 13 }} /> {streak}-day streak</span>}
-        <span className="muted" style={{ marginLeft: 'auto', fontSize: 13 }}>
+        {streak > 0 && <span className="chip"><Flame aria-hidden="true" /> {streak}-day streak</span>}
+        <span className="muted" style={{ marginLeft: 'auto' }}>
           <label>Goal{' '}
           <input
             type="number" min="1" max="240" value={goalText}
             onChange={(e) => setGoalText(e.target.value)} onBlur={commitGoal}
             onKeyDown={(e) => { if (e.key === 'Enter') commitGoal(); }}
-            style={{ width: 64 }}
+            style={{ width: 72 }}
           />{' '}
           min/day</label>
         </span>
@@ -176,7 +184,7 @@ function PlayingCard() {
   const data = readData('gl-playing-v1', {});
   const count = Object.values(data).reduce((n, item) => n + (item.count || 0), 0);
   const verified = Object.values(data).reduce((n, item) => n + (item.verified || 0), 0);
-  return <section className="plain-section"><h3>Playing practice</h3><p><b>{count}</b> chords played · <b>{verified}</b> checked by microphone · <b>{Object.keys(data).length}</b> different chords</p><p className="muted small-text">Quiz scores measure recognition. This records hands-on practice from “Put it on the guitar”.</p></section>;
+  return <section className="plain-section"><h3>Playing practice</h3>{count ? <p><b>{count}</b> chords played · <b>{verified}</b> checked by microphone · <b>{Object.keys(data).length}</b> different chords</p> : <p>No chords played yet. Chords you play in a chord session appear here.</p>}<p className="muted small-text">Quiz scores measure recognition. This records hands-on practice from “Put it on the guitar”.</p></section>;
 }
 function DataControls() {
   const [scope, setScope] = useState('drills');
@@ -222,9 +230,9 @@ function DataControls() {
     <p className="muted small-text">Progress is saved on this device only. Export a backup to keep a copy or to move to another device.</p>
     <div className="row"><button className="btn" onClick={download}>Export backup</button><button className="btn" onClick={copy}>Copy backup text</button><button className="btn" onClick={()=>input.current.click()}>Restore from file</button><button className="btn" onClick={()=>setPasteOpen(!pasteOpen)} aria-expanded={pasteOpen}>Restore from text</button><input ref={input} type="file" accept=".json,application/json" onChange={read} hidden /></div>
     {pasteOpen && <div className="paste-box"><textarea value={pasteText} onChange={e=>setPasteText(e.target.value)} placeholder="Paste the backup text here" rows={4} aria-label="Backup text" /><button className="btn" disabled={!pasteText.trim()} onClick={()=>{setMessage('');try{const d=JSON.parse(pasteText);if(d.app!=='Guitar Learner'||d.version!==1)throw new Error('This is not a Guitar Learner backup.');setBackup(pasteText);setPasteOpen(false);setPasteText('');}catch(e){setMessage(e instanceof SyntaxError?'The text is not a valid backup.':e.message);}}}>Check backup</button></div>}
-    {backup && <div className="explain"><p>Restoring replaces your theory course progress, quiz scores, Practice mastery, practice history and daily sessions with the selected backup. Export your current progress first if you want to keep it.</p><div className="row"><button className="btn primary" onClick={restore}>Replace progress with backup</button><button className="btn" onClick={()=>setBackup(null)}>Cancel restore</button></div></div>}
-    <div className="row" style={{marginTop:18}}><label>Reset <select value={scope} onChange={e=>{setScope(e.target.value);setConfirm(false);}}><option value="drills">Drill scores only</option><option value="journey">Theory course progress, Practice mastery & achievements</option><option value="practice">Practice time & playing history</option><option value="all">All progress</option></select></label><button className="btn" onClick={()=>setConfirm(true)}>Reset selected progress</button></div>
-    {confirm && <div className="explain"><p>This clears the selected history on this device. Export a backup if you want to restore it later.</p><div className="row"><button className="btn" onClick={reset}>Confirm reset</button><button className="btn" onClick={()=>setConfirm(false)}>Cancel</button></div></div>}
+    {backup && <ConfirmDialog title="Replace your progress with this backup?" confirmLabel="Replace progress with backup" onConfirm={restore} onCancel={()=>setBackup(null)}><p>Restoring replaces your theory course progress, quiz scores, Practice mastery, practice history and daily sessions on this device. Export your current progress first if you want to keep it.</p></ConfirmDialog>}
+    <div className="row" style={{marginTop:18}}><label>Reset <select value={scope} onChange={e=>{setScope(e.target.value);setConfirm(false);}}>{Object.entries(RESET_SCOPES).map(([k,v])=><option key={k} value={k}>{v.option}</option>)}</select></label><button className="btn" onClick={()=>setConfirm(true)}>Reset selected progress</button></div>
+    {confirm && <ConfirmDialog title={RESET_SCOPES[scope].title} confirmLabel={RESET_SCOPES[scope].verb} onConfirm={reset} onCancel={()=>setConfirm(false)}><p>This deletes it from this device. Export a backup first if you want to restore it later.</p></ConfirmDialog>}
     {message && <p role="status">{message}</p>}
   </section>;
 }

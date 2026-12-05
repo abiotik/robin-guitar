@@ -70,7 +70,7 @@ export default function EarTab() {
   return (
     <div>
       <h1>Ear training</h1>
-      <p className="sub">Press Play (or R), answer, repeat. After the first question, new questions play automatically.</p>
+      <p className="sub">Listen, then name what you hear. After each answer the next sound plays by itself.</p>
       <div className="seg" style={{ marginBottom: 16 }}>
         <button className={mode === 'interval' ? 'active' : ''} onClick={() => setMode('interval')}>Intervals</button>
         <button className={mode === 'chord' ? 'active' : ''} onClick={() => setMode('chord')}>Chord quality</button>

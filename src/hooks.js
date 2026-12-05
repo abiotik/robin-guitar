@@ -29,6 +29,26 @@ export function useHashRoute(valid, fallback) {
   return [route, navigate];
 }
 
+// ─── Back closes an overlay ────────────────────────────────────────────
+// An open sheet or dialog adds one history entry, so the Android Back button
+// (or the browser's Back) closes the overlay instead of changing the page
+// underneath it. Closing the overlay any other way removes that entry again.
+export function useBackToClose(open, close) {
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  useEffect(() => {
+    if (!open) return undefined;
+    window.history.pushState({ overlay: true }, '');
+    let popped = false;
+    const onPop = () => { popped = true; closeRef.current(); };
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      if (!popped && window.history.state?.overlay) window.history.back();
+    };
+  }, [open]);
+}
+
 // ─── Keyboard shortcuts ─────────────────────────────────────────────────
 // map: { '1': fn, Enter: fn, ' ': fn, r: fn }. Ignored while typing in a field
 // or when a modal dialog or sheet is open.
