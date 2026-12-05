@@ -2,6 +2,7 @@ import React, { createContext, useEffect, useRef, useState } from 'react';
 import {
   GraduationCap, Dumbbell, BookOpen, Layers, LayoutGrid, Target, Ear, Repeat, ListMusic, Guitar, Timer, BarChart3,
   Settings as SettingsIcon, Gauge, MoreHorizontal, X, Music2,
+  Info,
 } from 'lucide-react';
 import TodayTab, { ChordSession } from './tabs/Today.jsx';
 import JourneyTab from './tabs/Journey.jsx';
@@ -196,7 +197,7 @@ export default function App() {
             <div className="brand"><Logo /> <span>Robin Guitar<small>jazz guitar · practice</small></span></div>
             {navList(SIDEBAR, true)}
             <PracticeWidget />
-            <a className="nav-settings" href="./about.html">About Robin Guitar</a>
+            <a className="nav-settings about-link" href="./about.html"><Info aria-hidden="true" /> <span className="label">About Robin Guitar</span></a>
             <button className="nav-settings" onClick={() => setSettingsOpen(true)}><SettingsIcon aria-hidden="true" /> <span className="label">Settings</span></button>
           </aside>
 

@@ -179,7 +179,7 @@ function JazzPractice({ onNavigate }) {
             </div>
             {playing && backing && <p className="muted small-text" role="status">Backing track playing after a one-bar count-in.</p>}
             {error && <p className="banner warn" role="alert">{error}</p>}
-            <div className="row" style={{ marginTop: 14 }}>
+            <div className="row" style={{ marginTop: 16 }}>
               <button className="btn primary" disabled={!session.played} onClick={complete}>Finish session</button>
               {!session.played && <span className="muted small-text">Press “I played it” above when you have played the chord.</span>}
             </div>

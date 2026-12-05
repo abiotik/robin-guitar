@@ -100,7 +100,7 @@ export default function TunerTab() {
             </button>
           ))}
         </div>
-        <div className="row" style={{ marginTop: 14 }}>
+        <div className="row" style={{ marginTop: 16 }}>
           <label className="row tight">Reference A4
             <NumberField min={415} max={466} value={a4} onChange={(v) => update({ a4: v })} aria-label="Reference A4 in hertz" /> Hz
           </label>

@@ -102,6 +102,22 @@ await step('Pixel 7 landscape: pages fit and bottom bar stays usable', async () 
   for (const r of ['today', 'prog', 'tuner', 'fretboard']) {
     await p.goto(`${BASE}#/${r}`); await p.getByRole('heading', { level: 1 }).waitFor(); await noOverflow(p, `landscape #/${r}`);
   }
+  // Sideways on a stand: an 80px icon rail, the title near the top, Start next to the tempo.
+  const rail = await p.evaluate(() => document.querySelector('.sidebar').getBoundingClientRect().width);
+  assert.ok(rail <= 96, `sidebar is a rail in landscape (${rail}px)`);
+  await p.goto(`${BASE}#/metronome`);
+  const top = await p.getByRole('button', { name: /^Start/ }).evaluate((b) => b.getBoundingClientRect().bottom);
+  assert.ok(top <= (await p.evaluate(() => window.innerHeight)), `Metronome Start is on the first screen (${Math.round(top)}px)`);
+  await ctx.close();
+});
+
+await step('Segmented controls: 8px between segments (.ux-profile.md)', async () => {
+  const { ctx, p } = await androidPage('Pixel 7');
+  for (const r of ROUTES) {
+    await p.goto(`${BASE}#/${r}`); await p.getByRole('heading', { level: 1 }).waitFor();
+    const gap = await p.evaluate(() => { let min = 99; for (const s of document.querySelectorAll('.seg')) { const bs = [...s.children].map((e) => e.getBoundingClientRect()).filter((x) => x.width > 0); for (let i = 1; i < bs.length; i++) if (Math.abs(bs[i].top - bs[i - 1].top) < 2) min = Math.min(min, bs[i].left - bs[i - 1].right); } return min; });
+    assert.ok(gap >= 7.5, `#/${r}: segments ${gap}px apart`);
+  }
   await ctx.close();
 });
 

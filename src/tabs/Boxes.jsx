@@ -80,7 +80,7 @@ function ScaleBoxes({ solfege }) {
 
   return (
     <div className="card">
-      <div className="row" style={{ marginBottom: 10 }}>
+      <div className="row" style={{ marginBottom: 12 }}>
         <span className="muted">Root</span>
         <div className="seg">
           {DRILL_ROOTS.map((r) => (
@@ -88,7 +88,7 @@ function ScaleBoxes({ solfege }) {
           ))}
         </div>
       </div>
-      <div className="row" style={{ marginBottom: 10 }}>
+      <div className="row" style={{ marginBottom: 12 }}>
         <span className="muted">Scale</span>
         <select aria-label="Scale" value={scaleIdx} onChange={(e) => { setScaleIdx(Number(e.target.value)); setBox(-1); }}>
           {SCALES.map((s, i) => <option key={s.name} value={i}>{s.name}</option>)}
@@ -98,7 +98,7 @@ function ScaleBoxes({ solfege }) {
           <button className={labels === 'note' ? 'active' : ''} onClick={() => setLabels('note')}>Notes</button>
         </div>
       </div>
-      <div className="row" style={{ marginBottom: 14 }}>
+      <div className="row" style={{ marginBottom: 16 }}>
         <div className="seg">
           <button className={box === -1 ? 'active' : ''} onClick={() => setBox(-1)}>Full neck</button>
           {boxes.map((b, i) => (
@@ -113,7 +113,7 @@ function ScaleBoxes({ solfege }) {
         <FretDiagram dots={dots} from={0} to={15} fretWidth={50} />
       </div>
 
-      <div className="row" style={{ marginTop: 12, gap: 6 }}>
+      <div className="row" style={{ marginTop: 12, gap: 8 }}>
         {scale.d.map((spec) => (
           <span key={spec} className="chip">
             <span className="tone-swatch" style={toneSwatch(spec)} aria-hidden="true" />
@@ -137,8 +137,8 @@ function ChordGrips({ solfege }) {
 
   return (
     <div>
-      <div className="card" style={{ marginBottom: 14 }}>
-        <div className="row" style={{ marginBottom: 10 }}>
+      <div className="card" style={{ marginBottom: 16 }}>
+        <div className="row" style={{ marginBottom: 12 }}>
           <span className="muted">Root</span>
           <div className="seg">
             {DRILL_ROOTS.map((r) => (
@@ -192,7 +192,7 @@ function ChordGrips({ solfege }) {
           );
         })}
       </div>
-      <p className="muted small-text" style={{ marginTop: 10 }}>
+      <p className="muted small-text" style={{ marginTop: 12 }}>
         Every shape is movable: the filled green dot is the root. Slide it to any fret and the grip becomes that chord.
       </p>
       <div className="card">

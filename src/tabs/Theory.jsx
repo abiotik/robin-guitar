@@ -81,7 +81,7 @@ function LessonSevenths() {
       <Notes notes={chordNotes('F', '7')} hl={[3]} />
       <p><b>{dchord('B', 'm7', solfege)}</b>: from B major, flat the 3 and the 7:</p>
       <Notes notes={chordNotes('B', 'm7')} hl={[1, 3]} />
-      <table style={{ marginTop: 10 }}>
+      <table style={{ marginTop: 12 }}>
         <thead><tr><th>Symbol</th><th>Formula</th><th>On C</th></tr></thead>
         <tbody>
           {rows.map(([sym, f]) => (
@@ -177,10 +177,10 @@ function LessonTwoFiveOne() {
   return (
     <div className="card">
       <p>The <b>ii–V–I</b> is jazz's core cadence: tension building through the ii and V, resolving to I. In {dn('C', solfege)} major:</p>
-      <div className="row" style={{ gap: 18, margin: '12px 0' }}>
+      <div className="row" style={{ gap: 20, margin: '12px 0' }}>
         {[['2', 'm7', 'iim7'], ['5', '7', 'V7'], ['1', 'maj7', 'Imaj7']].map(([deg, sym, rn]) => (
           <div key={rn} style={{ textAlign: 'center' }}>
-            <div className="chip accent" style={{ marginBottom: 6 }}>{rn}</div>
+            <div className="chip accent" style={{ marginBottom: 8 }}>{rn}</div>
             <div style={{ fontSize: 20, fontWeight: 600 }}>{dchord(noteForDegree('C', deg), sym, solfege)}</div>
             <div className="muted" style={{ fontSize: 12 }}>{chordNotes(noteForDegree('C', deg), sym).map((n) => dn(n, solfege)).join(' ')}</div>
           </div>

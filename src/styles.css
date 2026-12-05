@@ -170,7 +170,7 @@ p { margin: 8px 0; }
 .small-text { font-size: 12px; }
 .formula { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; color: var(--text); }
 
-.page-settings, .bottom-nav { display: none; }
+.icon-btn.page-settings, .bottom-nav { display: none; }
 
 /* ─── Surfaces ─── */
 .card {
@@ -224,7 +224,7 @@ p { margin: 8px 0; }
 .chip.amber { color: var(--amber); }
 .tone-swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: var(--dot); border: 1.5px solid var(--dot-stroke); }
 
-.seg { display: inline-flex; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 4px; gap: 2px; flex-wrap: wrap; }
+.seg { display: inline-flex; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 4px; gap: 8px; flex-wrap: wrap; }
 .seg button {
   border: none; background: transparent; color: var(--muted); padding: 8px 12px; border-radius: var(--radius-s); min-height: 48px; min-width: 48px; justify-content: center;
   font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
@@ -573,8 +573,17 @@ details > summary { cursor: pointer; padding: 12px 0; font-weight: 600; min-heig
 @keyframes sheet-in { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* ─── Responsive ─── */
+/* Tablets and phones held sideways: the sidebar becomes an 80px icon rail,
+   so the page keeps its width and the title starts at the top. */
 @media (max-width: 1000px) and (min-width: 701px) {
-  .sidebar { width: 210px; }
+  .sidebar { width: 80px; padding: 8px 4px; }
+  .sidebar .brand { justify-content: center; padding: 4px 0 12px; }
+  .sidebar .brand > span, .sidebar .nav-group-label, .sidebar .practice-widget { display: none; }
+  .sidebar .nav { gap: 4px; }
+  .sidebar .nav button, .sidebar .nav-settings { flex-direction: column; justify-content: center; gap: 4px; padding: 8px 2px; font-size: 12px; text-align: center; line-height: 1.2; }
+  .sidebar .nav-group + .nav-group { border-top: 1px solid var(--border); padding-top: 4px; }
+  .sidebar .about-link .label { display: none; }
+  .main { padding-top: 20px; }
 }
 @media (max-width: 860px) {
   .lesson-layout { flex-direction: column; }
@@ -864,3 +873,17 @@ input, textarea { caret-color: var(--accent); }
 html { scrollbar-color: var(--border-strong) transparent; }
 .tuner-cents, .tempo-control b, .now-cell b, .big-number, .bar-num { font-variant-numeric: tabular-nums; }
 .big-number { font-size: 28px; font-weight: 600; margin: 8px 0; }
+
+/* Metronome: Start next to the tempo. */
+.metro-go { margin-left: auto; }
+@media (max-width: 700px) { .metro-go { width: 100%; margin-left: 0; } .metro-go .btn { width: 100%; } }
+
+/* Short screens (a phone on its side on a music stand): no subtitles, and the
+   tuner shows the dial beside its reading and button. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .main .sub { display: none; }
+  .tuner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; column-gap: 24px; }
+  .tuner-dial { grid-row: span 2; }
+  .tuner-dial svg { width: min(100%, 300px); }
+  .tuner-readout { margin-bottom: 8px; }
+}

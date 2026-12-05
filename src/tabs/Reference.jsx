@@ -36,7 +36,7 @@ export default function ReferenceTab() {
 
       <div className="card">
         <h2 style={{ marginTop: 0 }}>Scales</h2>
-        <div className="row" style={{ marginBottom: 6 }}>
+        <div className="row" style={{ marginBottom: 8 }}>
           <select aria-label="Scale" value={scaleIdx} onChange={(e) => setScaleIdx(Number(e.target.value))}>
             {SCALES.map((s, i) => <option key={s.name} value={i}>{s.name}</option>)}
           </select>

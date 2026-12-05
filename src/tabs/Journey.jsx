@@ -112,9 +112,9 @@ export default function JourneyTab({ onNavigate }) {
           <div className="seg" style={{ marginBottom: 16 }}>
             {Object.entries(TRACKS).map(([id, t]) => (
               <button key={id} className={track === id ? 'active' : ''} onClick={() => pickTrack(id)}>
-                {id === 'chords' && <Music2 style={{ width: 14, height: 14, marginRight: 5, verticalAlign: '-2px' }} />}
-                {id === 'scales' && <ListMusic style={{ width: 14, height: 14, marginRight: 5, verticalAlign: '-2px' }} />}
-                {id === 'ear' && <Ear style={{ width: 14, height: 14, marginRight: 5, verticalAlign: '-2px' }} />}
+                {id === 'chords' && <Music2 style={{ width: 14, height: 14, marginRight: 4, verticalAlign: '-2px' }} />}
+                {id === 'scales' && <ListMusic style={{ width: 14, height: 14, marginRight: 4, verticalAlign: '-2px' }} />}
+                {id === 'ear' && <Ear style={{ width: 14, height: 14, marginRight: 4, verticalAlign: '-2px' }} />}
                 {t.label}
               </button>
             ))}
@@ -169,7 +169,7 @@ function Header() {
   const streak = getStreak();
   if (streak < 1) return null;
   return (
-    <div className="row" style={{ marginBottom: 14, gap: 10 }}>
+    <div className="row" style={{ marginBottom: 16, gap: 12 }}>
       <span className="chip accent"><Flame aria-hidden="true" style={{ width: 13, height: 13, verticalAlign: '-2px' }} /> {streak}-day streak</span>
     </div>
   );
@@ -321,7 +321,7 @@ function MasterySession({ cfg, solfege, lvl, onExit, onToast }) {
           <span className="mastery-label">{points} / {PASS_POINTS}</span>
         </div>
       )}
-      <div className="card" style={{ marginTop: 14 }}>
+      <div className="card" style={{ marginTop: 16 }}>
         <div className="row" style={{ marginBottom: 12 }}>
           {q.isReview && <span className="chip">review</span>}
           {retrying && <span className="chip">Let’s try that again</span>}
@@ -406,7 +406,7 @@ function CheckpointRun({ cfg, solfege, cp, onExit, onToast }) {
               ? correct === CP_QUESTIONS ? 'Perfect run — flawless.' : `Passed with ${correct} of ${CP_QUESTIONS} — the path continues.`
               : `You need ${CP_PASS} to pass. Every miss came with its explanation — one more run.`}
           </p>
-          <div className="row" style={{ justifyContent: 'center', marginTop: 10 }}>
+          <div className="row" style={{ justifyContent: 'center', marginTop: 12 }}>
             {!result.passed && <button className="btn primary" onClick={restart}><Play /> Try again</button>}
             <button className="btn" onClick={onExit}>Back to path</button>
           </div>
@@ -497,7 +497,7 @@ function Speed({ cfg, solfege, lvl, onExit, onToast }) {
             <span className="chip accent" style={{ fontSize: 14 }}>⏱ {left}s</span>
             <span className="chip amber" style={{ fontSize: 14 }}>{score} correct</span>
           </div>
-          <div className="row" style={{ margin: '14px 0' }}>
+          <div className="row" style={{ margin: '16px 0' }}>
             <h2 style={{ margin: 0 }}>{q.prompt}</h2>
             {cfg.autoplay && <button className="btn small" onClick={() => playInterval(q.midis)}><Volume2 /> Replay</button>}
           </div>
@@ -508,7 +508,7 @@ function Speed({ cfg, solfege, lvl, onExit, onToast }) {
           <h2>Time is up</h2>
           <p className="big-number">{score}</p>
           <p className="muted">{misses} missed · best: {over.best}{over.isBest && score > 0 ? '. That is a new record.' : ''}</p>
-          <div className="row" style={{ justifyContent: 'center', marginTop: 10 }}>
+          <div className="row" style={{ justifyContent: 'center', marginTop: 12 }}>
             <button className="btn primary" onClick={() => { scoreRef.current = 0; setScore(0); setMisses(0); setLeft(SPEED_SECONDS); setOver(null); setQ(makeQ()); }}>
               <Play /> Again
             </button>

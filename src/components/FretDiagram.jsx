@@ -5,7 +5,7 @@ import { SettingsContext } from '../settings.js';
 // dots: [{ string 0(lowE)..5(highE), fret, label, isRoot, dim, highlight, spec }]
 // spec: the note's degree ('1', 'b3', '5', 'b7', '9'…). Root, 3rds, 5ths and 7ths
 // get their fixed chord-tone colour; other degrees stay neutral.
-// from/to: fret window to display. mutedStrings: indices shown with ✕.
+// from/to: fret window to display. mutedStrings: indices drawn with a cross.
 // Mirrors automatically when the left-handed setting is on.
 const INLAYS = [3, 5, 7, 9, 15, 17, 19, 21];
 const NAMES = ['low E', 'A', 'D', 'G', 'B', 'high E'];
@@ -20,6 +20,11 @@ function toneFill(d) {
   if (d.isRoot) return TONE[1];
   if (d.highlight) return TONE[7];
   return null;
+}
+
+// A drawn cross (muted string, wrong tap): a shape, not a text glyph.
+function Cross({ x, y, size, color }) {
+  return <path d={`M${x - size} ${y - size}L${x + size} ${y + size}M${x + size} ${y - size}L${x - size} ${y + size}`} stroke={color} strokeWidth="2" strokeLinecap="round" />;
 }
 
 export default function FretDiagram({
@@ -67,9 +72,9 @@ export default function FretDiagram({
       {stringLabels.map((sl, s) => (
         <g key={s}>
           <line x1={X(pad.l - (showOpen ? 0 : 6))} y1={stringY(s)} x2={X(w - pad.r)} y2={stringY(s)} stroke="var(--string)" strokeWidth={0.9 + (5 - s) * 0.28} />
-          <text x={X(10)} y={stringY(s) + 4} fontSize="12" textAnchor="middle" fill={mutedStrings.includes(s) ? 'var(--red)' : 'var(--muted)'} fontWeight="600">
-            {mutedStrings.includes(s) ? '✕' : sl}
-          </text>
+          {mutedStrings.includes(s)
+            ? <Cross x={X(10)} y={stringY(s)} size={5} color="var(--red)" /> /* muted string */
+            : <text x={X(10)} y={stringY(s) + 4} fontSize="12" textAnchor="middle" fill="var(--muted)" fontWeight="600">{sl}</text>}
         </g>
       ))}
       {/* fret numbers */}
@@ -91,7 +96,8 @@ export default function FretDiagram({
           <g key={i} opacity={d.dim ? 0.22 : 1}>
             <circle cx={X(dotX(d.fret))} cy={stringY(d.string)} r={d.isRoot ? r + 0.8 : r}
               fill={tone || 'var(--dot)'} stroke={tone || 'var(--dot-stroke)'} strokeWidth="1.4" />
-            {d.label && (
+            {d.label === '✕' ? <Cross x={X(dotX(d.fret))} y={stringY(d.string)} size={5} color={tone ? 'var(--tone-ink)' : 'var(--text)'} />
+              : d.label && (
               <text x={X(dotX(d.fret))} y={stringY(d.string) + 3.8} fontSize="12" fontWeight="600" textAnchor="middle"
                 fill={tone ? 'var(--tone-ink)' : 'var(--text)'}>{d.label}</text>
             )}

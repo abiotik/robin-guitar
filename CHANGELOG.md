@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Guitar on the lap, phone on the stand
+- **Tablets and phones held sideways (701–1000 px):** the sidebar is an 80 px icon rail with short labels, so pages keep their width and the title starts at the top.
+- **Short screens:** page subtitles are hidden, and the tuner shows its dial beside the reading and the Start button, so both fit on a phone held sideways.
+- **Metronome:** Start and Stop sit next to the tempo, above the settings, on every screen size.
+- **Segmented controls:** 8 px between segments, as `.ux-profile.md` asks for adjacent targets. Root pickers wrap to five per row on phones.
+- **Fret diagrams:** muted strings and a wrong tap are drawn crosses, not a text glyph.
+- **Spacing:** the remaining inline spacing values use the 4 px scale.
+- **Fixed:** the phone settings icon appeared above page titles on desktop.
+
 ### Forms, feedback and wording
 - **Chart editor:** errors appear after you leave a field or press Save, never while you type. Save is always enabled; when something is missing it says what and moves to that field. Name and tempo errors are written out, and the chords box turns red when it has an error.
 - **Practice drills:** wrong-answer feedback reads the same as in the chord session ("Not quite. Here is what happened:"). The next button says "Next question"; the last checkpoint question says "Finish checkpoint".

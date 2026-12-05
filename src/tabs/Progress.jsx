@@ -54,7 +54,7 @@ function PracticeCard() {
   return (
     <div className="card">
       <h3 style={{ marginTop: 0 }}>Daily practice</h3>
-      <div className="row" style={{ gap: 14 }}>
+      <div className="row" style={{ gap: 16 }}>
         {today.seconds > 0 && (
           <span className="chip" style={today.seconds >= goalSec ? { color: 'var(--good-text)' } : undefined}>
             {today.seconds >= goalSec ? <><Check aria-hidden="true" /> Today {fmt(today.seconds)}, goal met</> : `Today ${fmt(today.seconds)}, ${fmt(goalSec - today.seconds)} to go`}
@@ -134,7 +134,7 @@ export default function ProgressTab() {
       <div className="card">
         <h3 style={{ marginTop: 0 }}>Answers · last 14 days</h3>
         {totals.total > 0 ? <>
-          <div className="row" style={{ gap: 14 }}>
+          <div className="row" style={{ gap: 16 }}>
             <span className="chip accent">{totals.total} answered</span>
             <span className="chip amber">{Math.round((100 * totals.correct) / totals.total)}% overall</span>
           </div>
@@ -231,7 +231,7 @@ function DataControls() {
     <div className="row"><button className="btn" onClick={download}>Export backup</button><button className="btn" onClick={copy}>Copy backup text</button><button className="btn" onClick={()=>input.current.click()}>Restore from file</button><button className="btn" onClick={()=>setPasteOpen(!pasteOpen)} aria-expanded={pasteOpen}>Restore from text</button><input ref={input} type="file" accept=".json,application/json" onChange={read} hidden /></div>
     {pasteOpen && <div className="paste-box"><textarea value={pasteText} onChange={e=>setPasteText(e.target.value)} placeholder="Paste the backup text here" rows={4} aria-label="Backup text" /><button className="btn" disabled={!pasteText.trim()} onClick={()=>{setMessage('');try{const d=JSON.parse(pasteText);if(d.app!=='Guitar Learner'||d.version!==1)throw new Error('This is not a Guitar Learner backup.');setBackup(pasteText);setPasteOpen(false);setPasteText('');}catch(e){setMessage(e instanceof SyntaxError?'The text is not a valid backup.':e.message);}}}>Check backup</button></div>}
     {backup && <ConfirmDialog title="Replace your progress with this backup?" confirmLabel="Replace progress with backup" onConfirm={restore} onCancel={()=>setBackup(null)}><p>Restoring replaces your theory course progress, quiz scores, Practice mastery, practice history and daily sessions on this device. Export your current progress first if you want to keep it.</p></ConfirmDialog>}
-    <div className="row" style={{marginTop:18}}><label>Reset <select value={scope} onChange={e=>{setScope(e.target.value);setConfirm(false);}}>{Object.entries(RESET_SCOPES).map(([k,v])=><option key={k} value={k}>{v.option}</option>)}</select></label><button className="btn" onClick={()=>setConfirm(true)}>Reset selected progress</button></div>
+    <div className="row" style={{marginTop:20}}><label>Reset <select value={scope} onChange={e=>{setScope(e.target.value);setConfirm(false);}}>{Object.entries(RESET_SCOPES).map(([k,v])=><option key={k} value={k}>{v.option}</option>)}</select></label><button className="btn" onClick={()=>setConfirm(true)}>Reset selected progress</button></div>
     {confirm && <ConfirmDialog title={RESET_SCOPES[scope].title} confirmLabel={RESET_SCOPES[scope].verb} onConfirm={reset} onCancel={()=>setConfirm(false)}><p>This deletes it from this device. Export a backup first if you want to restore it later.</p></ConfirmDialog>}
     {message && <p role="status">{message}</p>}
   </section>;

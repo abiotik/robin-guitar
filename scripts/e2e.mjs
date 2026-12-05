@@ -625,6 +625,14 @@ await step('Accessibility: no WCAG 2 A/AA violations on any page, dark and light
   assert.deepEqual(found, [], found.join('\n'));
 });
 
+await step('Desktop: the phone settings icon stays hidden', async () => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const r of ['today', 'tuner', 'prog']) {
+    await page.goto(`${BASE}#/${r}`); await page.getByRole('heading', { level: 1 }).waitFor();
+    assert.equal(await page.locator('.page-settings').isVisible(), false, `#/${r}`);
+  }
+});
+
 await step('no uncaught errors in the console', async () => { assert.deepEqual(errors, []); });
 
 for (const b of micBrowsers) await b.close().catch(() => {});

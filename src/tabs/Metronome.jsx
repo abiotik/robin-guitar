@@ -74,6 +74,12 @@ export default function MetronomeTab() {
             ))}
           </div>
           {running && <span className="chip">bar {bar + 1}</span>}
+          {/* The main action sits next to the tempo, above the settings. */}
+          <div className="metro-go">
+            {!running
+              ? <button className="btn primary big" onClick={() => start()}><Play /> Start <kbd className="kbd-hint">Space</kbd></button>
+              : <button className="btn big" onClick={stop}><Square /> Stop <kbd className="kbd-hint">Space</kbd></button>}
+          </div>
         </div>
 
         <input aria-label="Tempo in beats per minute" type="range" min="30" max="260" value={bpm} onChange={(e) => changeBpm(Number(e.target.value))} className="tempo-slider" />
@@ -107,11 +113,6 @@ export default function MetronomeTab() {
           )}
         </div>
 
-        <div className="row">
-          {!running
-            ? <button className="btn primary big" onClick={() => start()}><Play /> Start <kbd className="kbd-hint">Space</kbd></button>
-            : <button className="btn big" onClick={stop}><Square /> Stop <kbd className="kbd-hint">Space</kbd></button>}
-        </div>
       </section>
 
       <section className="plain-section">
