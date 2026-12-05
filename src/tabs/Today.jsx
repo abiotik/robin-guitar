@@ -109,7 +109,7 @@ function JazzPractice({ onNavigate }) {
   return (
     <div>
       <h1>Chord session</h1>
-      <p className="sub">Practise chord types on the guitar: a quick review, eight questions on one chord type, then play it with a backing track.</p>
+      <p className="sub">Review, learn one chord type, then play it with a backing track.</p>
 
       {!session && (
         <section className="card daily-hero">
@@ -148,7 +148,7 @@ function JazzPractice({ onNavigate }) {
               {Array.from({ length: session.stage === 'review' ? REVIEW_N : LEARN_N }, (_, i) => <span key={i} className={i < session.index ? 'done' : i === session.index ? 'now' : ''} />)}
             </div>}
             <span className="eyebrow">
-              {session.stage === 'retry' ? `Practice your mistakes · ${(session.mistakes || []).length} left` : <>{session.stage === 'review' ? (isReviewOfLesson ? `Warm-up · ${lesson.name}` : 'Review') : `Learn · ${lesson.name}`}{' '}· question {session.index + 1} of {session.stage === 'review' ? REVIEW_N : LEARN_N}</>}
+              {session.stage === 'retry' ? `Practise your mistakes · ${(session.mistakes || []).length} left` : <>{session.stage === 'review' ? (isReviewOfLesson ? `Warm-up · ${lesson.name}` : 'Review') : `Learn · ${lesson.name}`}{' '}· question {session.index + 1} of {session.stage === 'review' ? REVIEW_N : LEARN_N}</>}
             </span>
             <h2 className="quiz-prompt">{q.prompt}</h2>
             {q.levelId === 'maj' && <details className="scale-hint" key={session.stage + session.index + q.prompt}>

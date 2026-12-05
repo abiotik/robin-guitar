@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Forms, feedback and wording
+- **Chart editor:** errors appear after you leave a field or press Save, never while you type. Save is always enabled; when something is missing it says what and moves to that field. Name and tempo errors are written out, and the chords box turns red when it has an error.
+- **Practice drills:** wrong-answer feedback reads the same as in the chord session ("Not quite. Here is what happened:"). The next button says "Next question"; the last checkpoint question says "Finish checkpoint".
+- **Names:** the drill's back button says "Practice" (the hub's name) instead of "Path". Verbs use "Practise" and nouns "Practice" throughout ("Practise · 0 of 10", "Practise your mistakes").
+- **Chord session:** a one-line subtitle, so the question starts higher.
+
 ### Phone navigation
 - **Bottom bar:** Learn, Practice, Library, Tuner and More. Fretboard notes and the Chord drill open from Practice. Play-along, Metronome and Tuner lead the More sheet, so the tools used with the guitar in hand are one tap away.
 - **No brand bar:** pages start at the top of the screen with their title. Settings is an icon beside the title. Each phone page gains about 60 px of content.

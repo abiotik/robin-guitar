@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Save, X, Trash2, Copy } from 'lucide-react';
 import { parseChart, guessKey, MAX_CHART_TEXT } from '../charts.js';
 import { DRILL_ROOTS, dchord, dn } from '../theory.js';
@@ -14,6 +14,12 @@ export default function ChartEditor({ chart, onSave, onCancel, onDelete, solfege
   const [tempo, setTempo] = useState(String(chart.tempo));
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [copied, setCopied] = useState(false);
+  // Errors appear after a field is left once, or after Save is pressed.
+  const [touched, setTouched] = useState({});
+  const [attempted, setAttempted] = useState(false);
+  const show = (f) => attempted || touched[f];
+  const leave = (f) => () => setTouched((t) => ({ ...t, [f]: true }));
+  const nameRef = useRef(null); const tempoRef = useRef(null); const textRef = useRef(null);
   const parsed = useMemo(() => parseChart(text), [text]);
   const guessed = guessKey(parsed.bars);
   const effectiveKey = !keyTouched && guessed ? guessed : key;
@@ -21,8 +27,14 @@ export default function ChartEditor({ chart, onSave, onCancel, onDelete, solfege
   const tempoOk = Number.isFinite(tempoN) && tempoN >= 40 && tempoN <= 300;
   const canSave = name.trim() && !parsed.errors.length && parsed.bars.length && tempoOk;
 
+  const nameOk = !!name.trim();
+  const textOk = !parsed.errors.length && parsed.bars.length > 0;
   const save = () => {
-    if (!canSave) return;
+    if (!canSave) {
+      setAttempted(true);
+      (!nameOk ? nameRef : !tempoOk ? tempoRef : textRef).current?.focus();
+      return;
+    }
     onSave({ ...chart, name: name.trim().slice(0, 80), text, key: effectiveKey, tempo: Math.round(tempoN) });
   };
   const copy = async () => {
@@ -37,7 +49,9 @@ export default function ChartEditor({ chart, onSave, onCancel, onDelete, solfege
       </div>
       <div className="editor-fields">
         <label className="field"><span>Name</span>
-          <input type="text" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="My tune" />
+          <input ref={nameRef} type="text" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} onBlur={leave('name')} placeholder="My tune"
+            aria-invalid={show('name') && !nameOk} aria-describedby="chart-name-error" />
+          {show('name') && !nameOk && <small id="chart-name-error" className="danger-text">Enter a name for the chart.</small>}
         </label>
         <label className="field"><span>Written in</span>
           <select value={effectiveKey} onChange={(e) => { setKey(e.target.value); setKeyTouched(true); }}>
@@ -45,12 +59,14 @@ export default function ChartEditor({ chart, onSave, onCancel, onDelete, solfege
           </select>
         </label>
         <label className="field"><span>Tempo</span>
-          <input type="number" min="40" max="300" value={tempo} onChange={(e) => setTempo(e.target.value)} aria-invalid={!tempoOk} />
+          <input ref={tempoRef} type="number" min="40" max="300" value={tempo} onChange={(e) => setTempo(e.target.value)} onBlur={leave('tempo')}
+            aria-invalid={show('tempo') && !tempoOk} aria-describedby="chart-tempo-error" />
+          {show('tempo') && !tempoOk && <small id="chart-tempo-error" className="danger-text">Enter a tempo from 40 to 300 bpm.</small>}
         </label>
       </div>
       <label className="field"><span>Chords</span>
-        <textarea className="chart-text" value={text} rows={6} maxLength={MAX_CHART_TEXT} spellCheck={false}
-          onChange={(e) => setText(e.target.value)} placeholder={EXAMPLE} aria-describedby="chart-help chart-errors" />
+        <textarea ref={textRef} className="chart-text" value={text} rows={6} maxLength={MAX_CHART_TEXT} spellCheck={false}
+          onChange={(e) => setText(e.target.value)} onBlur={leave('text')} placeholder={EXAMPLE} aria-invalid={show('text') && !textOk} aria-describedby="chart-help chart-errors" />
       </label>
       <details id="chart-help" className="chart-help">
         <summary>How to write a chart</summary>
@@ -62,8 +78,8 @@ export default function ChartEditor({ chart, onSave, onCancel, onDelete, solfege
         </ul>
       </details>
       <div id="chart-errors" aria-live="polite">
-        {parsed.errors.length > 0 && <ul className="chart-errors">{parsed.errors.slice(0, 6).map((e, i) => <li key={i}>{e.message}</li>)}</ul>}
-        {!parsed.errors.length && parsed.notes.length > 0 && <ul className="chart-notes">{parsed.notes.slice(0, 6).map((n, i) => <li key={i}>{n}</li>)}</ul>}
+        {show('text') && parsed.errors.length > 0 && <ul className="chart-errors">{parsed.errors.slice(0, 6).map((e, i) => <li key={i}>{e.message}</li>)}</ul>}
+        {(!parsed.errors.length || !show('text')) && parsed.notes.length > 0 && <ul className="chart-notes">{parsed.notes.slice(0, 6).map((n, i) => <li key={i}>{n}</li>)}</ul>}
       </div>
       {parsed.bars.length > 0 && (
         <div className="chart-grid preview" aria-label="Preview">
@@ -75,7 +91,7 @@ export default function ChartEditor({ chart, onSave, onCancel, onDelete, solfege
         </div>
       )}
       <div className="row">
-        <button className="btn primary" disabled={!canSave} onClick={save}><Save /> Save chart</button>
+        <button className="btn primary" onClick={save}><Save /> Save chart</button>
         <button className="btn" onClick={onCancel}>Cancel</button>
         <button className="btn ghost" onClick={copy}><Copy /> {copied ? 'Copied' : 'Copy as text'}</button>
         {!chart.isNew && (confirmDelete

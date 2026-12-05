@@ -187,7 +187,7 @@ await step('Chord session: missed question returns until answered correctly', as
     await page.locator('.explain').waitFor();
     await page.keyboard.press('Enter');
   }
-  await page.getByText(/Practice your mistakes/).waitFor();
+  await page.getByText(/Practise your mistakes/).waitFor();
   assert.equal(await page.locator('.quiz-prompt').innerText(), missed);
   let q = await page.evaluate(() => JSON.parse(localStorage.getItem('gl-daily-v1')).question);
   let correct = q.options.findIndex(o => o.correct);
@@ -212,7 +212,7 @@ await step('Practice: the drill for the course answers and advances', async () =
     await page.locator('.explain').waitFor();
     await page.keyboard.press('Enter');
   }
-  await page.getByRole('button', { name: 'Path' }).click();
+  await page.locator('main').getByRole('button', { name: 'Practice', exact: true }).click();
   await page.getByRole('heading', { name: 'Practice', level: 1 }).waitFor();
 });
 
@@ -356,8 +356,12 @@ await step('Chart editor: errors, save, play with the scale guide, edit, delete'
   await page.getByPlaceholder('My tune').fill('Test changes');
   const text = page.locator('textarea.chart-text');
   await text.fill('| Dm7 G7 | Cmaj7 X | ');
+  assert.equal(await page.locator('.chart-errors').count(), 0, 'no error while the field is still being typed in');
+  await page.keyboard.press('Tab'); // leaving the field shows the error
   await page.locator('.chart-errors').getByText(/Bar 2/).waitFor();
-  assert.ok(await page.getByRole('button', { name: 'Save chart' }).isDisabled(), 'cannot save with errors');
+  await page.getByRole('button', { name: 'Save chart' }).click(); // Save stays enabled, refuses and returns to the field
+  assert.equal(await page.evaluate(() => document.activeElement.className), 'chart-text', 'focus returns to the chords');
+  assert.equal(await page.getByText('Test changes in C').count(), 0, 'nothing saved with errors');
   await text.fill('| Dm7 G7 | Cmaj7 | % | A7b9 |');
   await page.locator('.chart-notes').getByText(/A7b9 played as A7/).waitFor();
   assert.equal(await page.locator('.chart-grid.preview .bar-cell').count(), 4);

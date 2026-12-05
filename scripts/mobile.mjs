@@ -145,7 +145,7 @@ await step('Chord session by touch: answer, practise the mistake, check playing 
     await p.locator('.explain').waitFor();
     await p.locator('.explain .btn.primary').tap();
   }
-  await p.getByText(/Practice your mistakes/).waitFor();
+  await p.getByText(/Practise your mistakes/).waitFor();
   const q = await p.evaluate(() => JSON.parse(localStorage.getItem('gl-daily-v1')).question);
   await p.locator('.option').nth(q.options.findIndex((o) => o.correct)).tap();
   await p.locator('.explain .btn.primary').tap();

@@ -226,7 +226,7 @@ function Path({ cfg, track, focus, onStart }) {
                     ) : (
                       <>
                         <button className="btn small primary" onClick={() => onStart(item, 'session')}>
-                          <Play /> {s.done ? 'Review' : `Practice ${s.points}/${PASS_POINTS}`}
+                          <Play /> {s.done ? 'Review' : `Practise · ${s.points} of ${PASS_POINTS}`}
                         </button>
                         {s.done && (
                           <button className="btn small" onClick={() => onStart(item, 'speed')}>
@@ -311,7 +311,7 @@ function MasterySession({ cfg, solfege, lvl, onExit, onToast }) {
   return (
     <div>
       <div className="row" style={{ marginBottom: 12 }}>
-        <button className="btn small" onClick={onExit}><ArrowLeft /> Path</button>
+        <button className="btn small" onClick={onExit}><ArrowLeft aria-hidden="true" /> Practice</button>
         <b>{lvl.name}</b>
         {done && <span className="chip">completed — reviewing</span>}
       </div>
@@ -349,7 +349,7 @@ function MasterySession({ cfg, solfege, lvl, onExit, onToast }) {
           </div>
         )}
       </div>
-      {picked && q.sym !== undefined && <details className="card"><summary>Practice this chord on the guitar</summary><PlayOnGuitar root={q.root} sym={q.sym} /></details>}
+      {picked && q.sym !== undefined && <details className="card"><summary>Practise this chord on the guitar</summary><PlayOnGuitar root={q.root} sym={q.sym} /></details>}
     </div>
   );
 }
@@ -395,7 +395,7 @@ function CheckpointRun({ cfg, solfege, cp, onExit, onToast }) {
     return (
       <div>
         <div className="row" style={{ marginBottom: 12 }}>
-          <button className="btn small" onClick={onExit}><ArrowLeft /> Path</button>
+          <button className="btn small" onClick={onExit}><ArrowLeft aria-hidden="true" /> Practice</button>
           <b><Flag aria-hidden="true" className="inline-icon" /> {cp.name}</b>
         </div>
         <div className="card" style={{ textAlign: 'center' }}>
@@ -418,7 +418,7 @@ function CheckpointRun({ cfg, solfege, cp, onExit, onToast }) {
   return (
     <div>
       <div className="row" style={{ marginBottom: 12 }}>
-        <button className="btn small" onClick={onExit}><ArrowLeft /> Path</button>
+        <button className="btn small" onClick={onExit}><ArrowLeft aria-hidden="true" /> Practice</button>
         <b><Flag aria-hidden="true" className="inline-icon" /> {cp.name}</b>
         <span className="chip accent">Q {qNum}/{CP_QUESTIONS}</span>
         <span className="chip amber">{correct} correct</span>
@@ -431,7 +431,7 @@ function CheckpointRun({ cfg, solfege, cp, onExit, onToast }) {
         <QOptions q={q} picked={picked} onPick={answer} onNext={next} />
         {picked && (
           <Explain q={q} picked={picked} onNext={next}
-            nextLabel={qNum >= CP_QUESTIONS ? 'Finish' : 'Next'}
+            nextLabel={qNum >= CP_QUESTIONS ? 'Finish checkpoint' : 'Next question'}
             extra={
               <button className="btn small" onClick={() => (cfg.autoplay ? playInterval(q.midis) : cfg.reveal(q))}>
                 <Volume2 /> {cfg.hearLabel}
@@ -488,7 +488,7 @@ function Speed({ cfg, solfege, lvl, onExit, onToast }) {
   return (
     <div>
       <div className="row" style={{ marginBottom: 12 }}>
-        <button className="btn small" onClick={onExit}><ArrowLeft /> Path</button>
+        <button className="btn small" onClick={onExit}><ArrowLeft aria-hidden="true" /> Practice</button>
         <b style={{ fontSize: 15 }}><Zap style={{ width: 15, height: 15, verticalAlign: '-2px' }} /> Speed · {lvl.name}</b>
       </div>
       {!over ? (
@@ -526,10 +526,10 @@ function QOptions({ q, picked, onPick, onNext }) {
   return <Options options={q.options} picked={idx} onPick={(i) => onPick(q.options[i])} onNext={onNext} layout="wide" />;
 }
 
-function Explain({ q, picked, onNext, extra, nextLabel = 'Next' }) {
+function Explain({ q, picked, onNext, extra, nextLabel = 'Next question' }) {
   return (
     <div className={`explain ${picked.correct ? 'good' : 'bad'}`} role="status">
-      <b>{picked.correct ? 'Right.' : 'Not quite — here\u2019s what happened:'}</b>
+      <b>{picked.correct ? 'Right.' : 'Not quite. Here is what happened:'}</b>
       <ul>
         {q.explain(picked).map((line, i) => <li key={i}>{line}</li>)}
       </ul>
