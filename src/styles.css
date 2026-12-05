@@ -837,3 +837,26 @@ details.card > summary { cursor: pointer; font-weight: 600; }
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 700px) { .audio-loading { bottom: calc(80px + env(safe-area-inset-bottom)); } }
+
+/* Lessons: "Stop for now" is a quiet text action, not a third button. */
+.btn.learn-pause { border-color: transparent; background: none; color: var(--muted); padding-left: 0; padding-right: 0; text-decoration: underline; text-underline-offset: 4px; }
+.btn.learn-pause:hover:not(:disabled) { border-color: transparent; color: var(--text); }
+/* On phones Back and Next stack, the main action on top, so labels never wrap. */
+@media (max-width: 480px) {
+  .learn-nav { flex-direction: column-reverse; align-items: stretch; }
+  .learn-nav .btn { width: 100%; }
+}
+
+/* Practice paths: locked steps are quiet one-line rows, so the open steps stand out. */
+.level-card.locked { padding: 8px 12px; border-color: transparent; border-bottom-color: var(--border); border-radius: 0; background: transparent; }
+.level-card.locked .level-title small { display: none; }
+.level-card.locked .level-head { align-items: center; min-height: 32px; }
+.level-card.checkpoint.locked { border-style: solid; border-color: transparent; border-bottom-color: var(--border); }
+.path:has(.level-card.locked) { row-gap: 8px; }
+
+/* Browser surfaces in the app's colours; live numbers keep a fixed width. */
+::selection { background: var(--accent-strong); color: var(--accent-contrast); }
+input, textarea { caret-color: var(--accent); }
+html { scrollbar-color: var(--border-strong) transparent; }
+.tuner-cents, .tempo-control b, .now-cell b, .big-number, .bar-num { font-variant-numeric: tabular-nums; }
+.big-number { font-size: 28px; font-weight: 600; margin: 8px 0; }

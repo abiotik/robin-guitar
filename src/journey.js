@@ -9,19 +9,19 @@ import { loadPractice, getStreak } from './practice.js';
 export const PASS_POINTS = 10;
 
 export const LEVELS = [
-  { id: 'maj',  name: 'Major triads',      syms: [''],              blurb: 'Where everything starts: 1–3–5 straight from the major scale.' },
-  { id: 'min',  name: 'Minor triads',      syms: ['m'],             blurb: 'Flatten the 3rd and the colour turns dark.' },
-  { id: 'dim',  name: 'Diminished triads', syms: ['dim'],           blurb: 'Flat 3rd and flat 5th — pure tension.' },
-  { id: 'aug',  name: 'Augmented triads',  syms: ['aug'],           blurb: 'Major 3rd, raised 5th — the dreamlike one.' },
-  { id: 'sus',  name: 'Sus chords',        syms: ['sus2', 'sus4'],  blurb: 'No 3rd at all: the 2nd or 4th takes its place.' },
-  { id: 'maj7', name: 'Major 7th',         syms: ['maj7'],          blurb: 'Add the natural 7th — the smooth jazz default.' },
-  { id: 'dom7', name: 'Dominant 7th',      syms: ['7'],             blurb: 'Major triad plus the flat 7 — the engine of the blues.' },
-  { id: 'm7',   name: 'Minor 7th',         syms: ['m7'],            blurb: 'Minor triad plus flat 7 — the ii in every ii–V–I.' },
-  { id: 'half', name: 'm7♭5 & dim7',       syms: ['m7b5', 'dim7'],  blurb: 'The dark sevenths: half-diminished and fully diminished.' },
-  { id: 'six',  name: '6ths & mMaj7',      syms: ['6', 'm6', 'mMaj7'], blurb: 'Colour chords: the 6th instead of (or with) the 7th.' },
-  { id: 'nine', name: '9th chords',        syms: ['9', 'maj9', 'm9'], blurb: 'Past the octave: stack another 3rd to reach the 9.' },
-  { id: 'eleven', name: '11th chords',     syms: ['11', 'm11'],     blurb: 'Six notes deep — the 11 floats over the whole stack.' },
-  { id: 'thirteen', name: '13th chords',   syms: ['13'],            blurb: 'The full tower: every extension up to the 13.' },
+  { id: 'maj',  name: 'Major triads',      syms: [''],              blurb: 'Degrees 1, 3 and 5 of the major scale.' },
+  { id: 'min',  name: 'Minor triads',      syms: ['m'],             blurb: 'A major triad with the 3rd lowered: 1, ♭3, 5.' },
+  { id: 'dim',  name: 'Diminished triads', syms: ['dim'],           blurb: 'Lowered 3rd and lowered 5th: 1, ♭3, ♭5. It sounds tense.' },
+  { id: 'aug',  name: 'Augmented triads',  syms: ['aug'],           blurb: 'Major 3rd and raised 5th: 1, 3, ♯5. It sounds unresolved.' },
+  { id: 'sus',  name: 'Sus chords',        syms: ['sus2', 'sus4'],  blurb: 'No 3rd: the 2nd (sus2) or the 4th (sus4) replaces it.' },
+  { id: 'maj7', name: 'Major 7th',         syms: ['maj7'],          blurb: 'A major triad plus the major 7th: 1, 3, 5, 7.' },
+  { id: 'dom7', name: 'Dominant 7th',      syms: ['7'],             blurb: 'A major triad plus the lowered 7th: 1, 3, 5, ♭7. The V chord and the blues chord.' },
+  { id: 'm7',   name: 'Minor 7th',         syms: ['m7'],            blurb: 'A minor triad plus the lowered 7th: 1, ♭3, 5, ♭7. The ii in a ii–V–I.' },
+  { id: 'half', name: 'm7♭5 & dim7',       syms: ['m7b5', 'dim7'],  blurb: 'm7♭5 (1, ♭3, ♭5, ♭7) and dim7 (1, ♭3, ♭5, ♭♭7).' },
+  { id: 'six',  name: '6ths & mMaj7',      syms: ['6', 'm6', 'mMaj7'], blurb: 'The 6th instead of the 7th (6, m6), and a minor triad with a major 7th (mMaj7).' },
+  { id: 'nine', name: '9th chords',        syms: ['9', 'maj9', 'm9'], blurb: 'A seventh chord plus the 9th, which is the 2nd an octave up.' },
+  { id: 'eleven', name: '11th chords',     syms: ['11', 'm11'],     blurb: 'A seventh chord plus the 9th and 11th. The 11th is the 4th an octave up.' },
+  { id: 'thirteen', name: '13th chords',   syms: ['13'],            blurb: 'A dominant 7th plus the 9th and 13th. The 13th is the 6th an octave up.' },
 ];
 
 // Checkpoints: short mixed exams gating progress. 8 questions, pass with 7.
@@ -31,21 +31,21 @@ export const CP_PASS = 7;
 export const CHORD_PATH = [
   { kind: 'level', ...LEVELS[0] },
   { kind: 'level', ...LEVELS[1] },
-  { kind: 'checkpoint', id: 'cp-majmin', name: 'Checkpoint · Major vs Minor', covers: ['maj', 'min'], blurb: 'Eight mixed questions — spell them and name them, any root.' },
+  { kind: 'checkpoint', id: 'cp-majmin', name: 'Checkpoint · Major vs Minor', covers: ['maj', 'min'], blurb: 'Eight mixed questions on major and minor triads, any root.' },
   { kind: 'level', ...LEVELS[2] },
   { kind: 'level', ...LEVELS[3] },
   { kind: 'level', ...LEVELS[4] },
-  { kind: 'checkpoint', id: 'cp-triads', name: 'Checkpoint · All triads', covers: ['maj', 'min', 'dim', 'aug', 'sus'], blurb: 'Every triad colour in one mixed round.' },
+  { kind: 'checkpoint', id: 'cp-triads', name: 'Checkpoint · All triads', covers: ['maj', 'min', 'dim', 'aug', 'sus'], blurb: 'Eight mixed questions on all the triad types.' },
   { kind: 'level', ...LEVELS[5] },
   { kind: 'level', ...LEVELS[6] },
   { kind: 'level', ...LEVELS[7] },
   { kind: 'level', ...LEVELS[8] },
-  { kind: 'checkpoint', id: 'cp-sevenths', name: 'Checkpoint · Seventh chords', covers: ['maj7', 'dom7', 'm7', 'half'], blurb: 'maj7, 7, m7, m7♭5 and dim7 — mixed and shuffled.' },
+  { kind: 'checkpoint', id: 'cp-sevenths', name: 'Checkpoint · Seventh chords', covers: ['maj7', 'dom7', 'm7', 'half'], blurb: 'Eight mixed questions on maj7, 7, m7, m7♭5 and dim7.' },
   { kind: 'level', ...LEVELS[9] },
   { kind: 'level', ...LEVELS[10] },
   { kind: 'level', ...LEVELS[11] },
   { kind: 'level', ...LEVELS[12] },
-  { kind: 'checkpoint', id: 'cp-final', name: 'Final checkpoint · Everything', covers: LEVELS.map((l) => l.id), blurb: 'From major triads to 13ths. Pass this and the tower is yours.' },
+  { kind: 'checkpoint', id: 'cp-final', name: 'Final checkpoint · Everything', covers: LEVELS.map((l) => l.id), blurb: 'Eight mixed questions on every chord type, from triads to 13ths.' },
 ];
 
 // Shuffled deck of all 12 roots: guarantees full coverage with no
@@ -394,15 +394,15 @@ export const INTERVALS = {
 export const iname = (st) => INTERVALS[st].name;
 
 export const EAR_PATH = [
-  { kind: 'level', id: 'ear-m2', name: 'Minor 2nd', mode: 'binary', intervals: [1], pool: [1], blurb: 'Learn the sound of one semitone: is it there or not?' },
-  { kind: 'level', id: 'ear-M2', name: 'Major 2nd', intervals: [2], pool: [1, 2], blurb: 'Whole step vs half step — the first real distinction.' },
-  { kind: 'level', id: 'ear-3rds', name: '3rds', intervals: [3, 4], pool: [1, 2, 3, 4], blurb: 'Minor and major 3rds join the pool: sad vs bright.' },
-  { kind: 'level', id: 'ear-4th', name: 'Perfect 4th', intervals: [5], pool: [1, 2, 3, 4, 5], blurb: 'The open, stable 4th — against everything learned so far.' },
-  { kind: 'checkpoint', id: 'ear-cp1', name: 'Checkpoint · 2nds to 4th', pool: [1, 2, 3, 4, 5], blurb: 'Eight mixed intervals from everything so far.' },
-  { kind: 'level', id: 'ear-tt5', name: 'Tritone & 5th', intervals: [6, 7], pool: [1, 2, 3, 4, 5, 6, 7], blurb: 'Tension and its resolution, side by side.' },
-  { kind: 'level', id: 'ear-6ths', name: '6ths', intervals: [8, 9], pool: [1, 2, 3, 4, 5, 6, 7, 8, 9], blurb: 'The wide, singing intervals.' },
-  { kind: 'level', id: 'ear-7oct', name: '7ths & Octave', intervals: [10, 11, 12], pool: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], blurb: 'The big leaps that close the octave.' },
-  { kind: 'checkpoint', id: 'ear-cp2', name: 'Final · All intervals', pool: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], blurb: 'Every interval from minor 2nd to octave.' },
+  { kind: 'level', id: 'ear-m2', name: 'Minor 2nd', mode: 'binary', intervals: [1], pool: [1], blurb: 'One half step (one fret). Hear whether it is there or not.' },
+  { kind: 'level', id: 'ear-M2', name: 'Major 2nd', intervals: [2], pool: [1, 2], blurb: 'Two half steps. Tell a whole step from a half step.' },
+  { kind: 'level', id: 'ear-3rds', name: '3rds', intervals: [3, 4], pool: [1, 2, 3, 4], blurb: 'Minor 3rd (3 half steps) and major 3rd (4 half steps).' },
+  { kind: 'level', id: 'ear-4th', name: 'Perfect 4th', intervals: [5], pool: [1, 2, 3, 4, 5], blurb: 'Perfect 4th: 5 half steps.' },
+  { kind: 'checkpoint', id: 'ear-cp1', name: 'Checkpoint · 2nds to 4th', pool: [1, 2, 3, 4, 5], blurb: 'Eight mixed intervals, from the minor 2nd to the perfect 4th.' },
+  { kind: 'level', id: 'ear-tt5', name: 'Tritone & 5th', intervals: [6, 7], pool: [1, 2, 3, 4, 5, 6, 7], blurb: 'Tritone (6 half steps) and perfect 5th (7 half steps).' },
+  { kind: 'level', id: 'ear-6ths', name: '6ths', intervals: [8, 9], pool: [1, 2, 3, 4, 5, 6, 7, 8, 9], blurb: 'Minor 6th (8 half steps) and major 6th (9 half steps).' },
+  { kind: 'level', id: 'ear-7oct', name: '7ths & Octave', intervals: [10, 11, 12], pool: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], blurb: 'Minor 7th (10), major 7th (11) and the octave (12 half steps).' },
+  { kind: 'checkpoint', id: 'ear-cp2', name: 'Final · All intervals', pool: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], blurb: 'Eight mixed intervals, from the minor 2nd to the octave.' },
 ];
 
 // Ear questions: play the interval (nylon voice), identify it.
@@ -495,17 +495,17 @@ const SCALE_CONFUSIONS = {
 };
 
 export const SCALE_LEVELS = [
-  { id: 'sc-major', name: 'The Major scale', scales: ['Major (Ionian)'], blurb: 'The mother scale — every other formula is measured against it.' },
-  { id: 'sc-minor', name: 'Natural Minor', scales: ['Natural Minor (Aeolian)'], blurb: 'Same notes, darker home: ♭3, ♭6, ♭7.' },
-  { id: 'sc-pent', name: 'Pentatonics', scales: ['Major Pentatonic', 'Minor Pentatonic'], blurb: 'Five notes, no tension — the improviser\u2019s safety net.' },
-  { id: 'sc-blues', name: 'Blues scale', scales: ['Blues'], blurb: 'Minor pentatonic plus the blue note.' },
-  { id: 'sc-harm', name: 'Harmonic Minor', scales: ['Harmonic Minor'], blurb: 'The raised 7th changes everything.' },
-  { id: 'sc-mel', name: 'Melodic Minor', scales: ['Melodic Minor'], blurb: 'The jazz minor: dark bottom, bright top.' },
-  { id: 'sc-dormix', name: 'Dorian & Mixolydian', scales: ['Dorian', 'Mixolydian'], blurb: 'The two workhorse modes of jazz.' },
-  { id: 'sc-lydphr', name: 'Lydian & Phrygian', scales: ['Lydian', 'Phrygian'], blurb: 'One floats up, one leans dark.' },
-  { id: 'sc-loc', name: 'Locrian', scales: ['Locrian'], blurb: 'The last mode standing — over m7♭5 it finally makes sense.' },
-  { id: 'sc-bebop', name: 'Bebop scales', scales: ['Bebop Dominant', 'Bebop Major'], blurb: 'Eight-note lines that keep chord tones on the beat.' },
-  { id: 'sc-exotic', name: 'Exotic colours', scales: ['Whole Tone', 'Phrygian Dominant'], blurb: 'For when the changes ask for something stranger.' },
+  { id: 'sc-major', name: 'The Major scale', scales: ['Major (Ionian)'], blurb: 'The reference scale. Every other scale formula is measured against it.' },
+  { id: 'sc-minor', name: 'Natural Minor', scales: ['Natural Minor (Aeolian)'], blurb: 'Major with a lowered 3rd, 6th and 7th: ♭3, ♭6, ♭7.' },
+  { id: 'sc-pent', name: 'Pentatonics', scales: ['Major Pentatonic', 'Minor Pentatonic'], blurb: 'Five notes: major without the 4th and 7th, minor without the 2nd and ♭6th.' },
+  { id: 'sc-blues', name: 'Blues scale', scales: ['Blues'], blurb: 'Minor pentatonic plus the ♭5.' },
+  { id: 'sc-harm', name: 'Harmonic Minor', scales: ['Harmonic Minor'], blurb: 'Natural minor with a raised 7th.' },
+  { id: 'sc-mel', name: 'Melodic Minor', scales: ['Melodic Minor'], blurb: 'Major with a lowered 3rd. Jazz players use it up and down.' },
+  { id: 'sc-dormix', name: 'Dorian & Mixolydian', scales: ['Dorian', 'Mixolydian'], blurb: 'Dorian (minor with a natural 6th) and Mixolydian (major with a ♭7).' },
+  { id: 'sc-lydphr', name: 'Lydian & Phrygian', scales: ['Lydian', 'Phrygian'], blurb: 'Lydian (major with a ♯4) and Phrygian (minor with a ♭2).' },
+  { id: 'sc-loc', name: 'Locrian', scales: ['Locrian'], blurb: 'Minor with a ♭2 and ♭5. It fits the m7♭5 chord.' },
+  { id: 'sc-bebop', name: 'Bebop scales', scales: ['Bebop Dominant', 'Bebop Major'], blurb: 'Eight-note scales with one passing note, so chord tones fall on the beat.' },
+  { id: 'sc-exotic', name: 'Exotic colours', scales: ['Whole Tone', 'Phrygian Dominant'], blurb: 'Whole tone and Phrygian dominant.' },
 ];
 
 export const SCALE_PATH = [
@@ -513,16 +513,16 @@ export const SCALE_PATH = [
   { kind: 'level', ...SCALE_LEVELS[1] },
   { kind: 'level', ...SCALE_LEVELS[2] },
   { kind: 'level', ...SCALE_LEVELS[3] },
-  { kind: 'checkpoint', id: 'sc-cp1', name: 'Checkpoint · Foundations', covers: ['sc-major', 'sc-minor', 'sc-pent', 'sc-blues'], blurb: 'Major, minor, pentatonics and blues — mixed.' },
+  { kind: 'checkpoint', id: 'sc-cp1', name: 'Checkpoint · Foundations', covers: ['sc-major', 'sc-minor', 'sc-pent', 'sc-blues'], blurb: 'Eight mixed questions on major, minor, pentatonic and blues scales.' },
   { kind: 'level', ...SCALE_LEVELS[4] },
   { kind: 'level', ...SCALE_LEVELS[5] },
   { kind: 'level', ...SCALE_LEVELS[6] },
   { kind: 'level', ...SCALE_LEVELS[7] },
   { kind: 'level', ...SCALE_LEVELS[8] },
-  { kind: 'checkpoint', id: 'sc-cp2', name: 'Checkpoint · The modes', covers: ['sc-major', 'sc-minor', 'sc-dormix', 'sc-lydphr', 'sc-loc'], blurb: 'All seven modes of the major scale, told apart by ear-of-eye.' },
+  { kind: 'checkpoint', id: 'sc-cp2', name: 'Checkpoint · The modes', covers: ['sc-major', 'sc-minor', 'sc-dormix', 'sc-lydphr', 'sc-loc'], blurb: 'Eight mixed questions on the seven modes of the major scale.' },
   { kind: 'level', ...SCALE_LEVELS[9] },
   { kind: 'level', ...SCALE_LEVELS[10] },
-  { kind: 'checkpoint', id: 'sc-final', name: 'Final checkpoint · All scales', covers: SCALE_LEVELS.map((l) => l.id), blurb: 'Every scale in the book, any root.' },
+  { kind: 'checkpoint', id: 'sc-final', name: 'Final checkpoint · All scales', covers: SCALE_LEVELS.map((l) => l.id), blurb: 'Eight mixed questions on every scale, any root.' },
 ];
 
 const scaleFmt = (root, name, solfege) => scaleNotes(root, SC[name].d).map((n) => dn(n, solfege)).join(' ');

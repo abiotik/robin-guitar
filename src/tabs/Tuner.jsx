@@ -47,7 +47,7 @@ export default function TunerTab() {
   return (
     <div>
       <h1>Tuner</h1>
-      <p className="sub">Chromatic tuner. Play one string at a time and let it ring. Sound is analysed on this device only.</p>
+      <p className="sub">Play one string at a time and let it ring. Sound stays on this device.</p>
 
       <section className={`card tuner ${inTune ? 'in-tune' : ''}`}>
         <div className="tuner-dial" aria-hidden="true">

@@ -63,7 +63,7 @@ export default function MetronomeTab() {
   return (
     <div>
       <h1>Metronome</h1>
-      <p className="sub">Time signatures, subdivisions, tap tempo and a speed trainer. Tempo changes apply immediately.</p>
+      <p className="sub">Set a tempo and press Start. Changes apply at once.</p>
 
       <section className="card metro">
         <div className="metro-top">

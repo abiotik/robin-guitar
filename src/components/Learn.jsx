@@ -122,8 +122,11 @@ function TopicIcon({ status }) {
   return <Circle className="topic-icon" aria-hidden="true" />;
 }
 function EvidenceList({ p, details = false }) {
+  const all = topicResults(p.placement);
+  // Topics the check never reached share one line instead of repeating it.
+  const skipped = all.filter((t) => !t.self && t.status === 'unchecked');
   return <ul className="evidence">
-    {topicResults(p.placement).map((t) => <li key={t.course}>
+    {all.filter((t) => !skipped.includes(t)).map((t) => <li key={t.course}>
       <TopicIcon status={t.status} />
       <div>
         <b>{TOPICS[t.course]}</b> <span className={`topic-status ${t.status}`}>{STATUS_TEXT[t.status]}</span>
@@ -135,6 +138,13 @@ function EvidenceList({ p, details = false }) {
         </details>}
       </div>
     </li>)}
+    {skipped.length > 0 && <li key="skipped">
+      <TopicIcon status="unchecked" />
+      <div>
+        <b>{skipped.map((t) => TOPICS[t.course]).join(', ')}</b> <span className="topic-status unchecked">{STATUS_TEXT.unchecked}</span>
+        <p>The check stopped after two new topics in a row, so {skipped.length === 1 ? 'this topic counts' : 'these topics count'} as still to learn.</p>
+      </div>
+    </li>}
   </ul>;
 }
 function suggestionReason(p, rec) {

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Design review, second pass
+- **Practice paths:** locked steps are one-line rows without descriptions, so the open step stands out. The Practice page is about 750 px shorter on a phone.
+- **Level descriptions** are plain formulas instead of slogans ("A major triad with the 3rd lowered: 1, ♭3, 5" instead of "the colour turns dark"), for chords, scales, intervals and checkpoints.
+- **Placement result:** topics the check never reached share one row instead of repeating the same sentence three times.
+- **Lessons:** "Stop for now" is a quiet text action instead of a third button. On phones, Back and Next stack with the main action on top, so labels never wrap.
+- **Tool pages:** one-line subtitles on Tuner, Metronome, Play-along and Fretboard notes.
+- **Details:** text selection and the text cursor use the app colours; tempo, cents and timers use fixed-width digits so they do not jitter.
+
 ### Mobile design pass (UX audit against `.ux-profile.md`)
 - **Contrast (WCAG AAA):** every text colour reaches 7:1 on every surface in both themes. The accent, ochre, green and red each have a text tone; primary buttons keep the brand rust. Fret wires, inlay dots and control borders reach 3:1. A unit test checks the theme colours.
 - **Tap targets:** every control is at least 48 × 48 px: buttons, segmented controls, menus, inputs, the settings icon, collapsible rows, chapter tabs and metronome steppers. In Find the note, the asked string has a 48 px tap row. A phone test checks every page.

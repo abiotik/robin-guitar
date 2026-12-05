@@ -118,7 +118,7 @@ export default function ProgressionsTab() {
   return (
     <div>
       <h1>Play-along</h1>
-      <p className="sub">Charts with a rhythm section in any key, a scale guide for every chord, and your own charts.</p>
+      <p className="sub">Play over a chart with a band, in any key. Add your own charts.</p>
 
       {editing ? (
         <ChartEditor key={editing.id} chart={editing} solfege={solfege} onSave={onSave} onCancel={() => setEditing(null)} onDelete={onDelete} />

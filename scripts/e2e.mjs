@@ -66,7 +66,10 @@ await step('Uncertain learner: the check stops early, explains its evidence, and
   for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'I’m not sure yet' }).click();
   await page.getByRole('heading', { name: 'Your starting suggestion' }).waitFor();
   await page.getByRole('heading', { name: 'Notes and pitch', level: 2 }).waitFor();
-  assert.equal(await page.getByText('Not checked', { exact: true }).count(), 2, 'unasked topics are shown as not checked');
+  // Topics the check never reached share one row instead of repeating the same sentence.
+  assert.equal(await page.getByText('Not checked', { exact: true }).count(), 1, 'unasked topics are grouped');
+  await page.getByText('Seventh chords and progressions, Jazz harmony', { exact: true }).waitFor();
+  await page.getByText(/these topics count as still to learn/).waitFor();
   await page.getByText('Partly known').waitFor();
   await page.getByRole('button', { name: 'Start Notes and pitch' }).click();
   await page.getByRole('heading', { name: 'Up next: The seven note letters' }).waitFor();
