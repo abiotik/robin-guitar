@@ -32,7 +32,7 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).catch(() => caches.match('./'))));
+  e.respondWith(caches.match(e.request, { ignoreSearch: true, ignoreVary: true }).then((hit) => hit || fetch(e.request).catch(() => caches.match('./'))));
 });
 `,
       });
@@ -47,6 +47,11 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   build: {
     chunkSizeWarningLimit: 900,
-    rollupOptions: { output: { manualChunks: { tone: ['tone'], react: ['react', 'react-dom'] } } },
+    rollupOptions: { output: { manualChunks(id) {
+          // toneParts.js joins Tone.js, so the sound engine stays out of the start-up files.
+          if (id.includes('/node_modules/tone/') || id.endsWith('/src/toneParts.js')) return 'tone';
+          if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
+          return undefined;
+        } } },
   },
 });

@@ -1,23 +1,26 @@
-import React, { createContext, useEffect, useRef, useState } from 'react';
+import React, { Suspense, createContext, lazy, useEffect, useRef, useState } from 'react';
 import {
   GraduationCap, Dumbbell, BookOpen, Layers, LayoutGrid, Target, Ear, Repeat, ListMusic, Guitar, Timer, BarChart3,
   Settings as SettingsIcon, Gauge, MoreHorizontal, X, Music2,
   Info,
 } from 'lucide-react';
 import TodayTab, { ChordSession } from './tabs/Today.jsx';
-import JourneyTab from './tabs/Journey.jsx';
-import TheoryTab from './tabs/Theory.jsx';
-import ReferenceTab from './tabs/Reference.jsx';
-import BoxesTab from './tabs/Boxes.jsx';
-import DrillTab from './tabs/Drill.jsx';
-import EarTab from './tabs/EarTraining.jsx';
-import TwoFiveOneTab from './tabs/TwoFiveOne.jsx';
-import ProgressionsTab from './tabs/Progressions.jsx';
-import FretboardTab from './tabs/Fretboard.jsx';
-import MetronomeTab from './tabs/Metronome.jsx';
-import TunerTab from './tabs/Tuner.jsx';
-import ProgressTab from './tabs/Progress.jsx';
-import { stopAll } from './audio.js';
+// Learn (the home page) ships in the main file; every other page is its own
+// chunk, fetched in idle time after the first screen (see the preload below).
+const page = (load) => { const C = lazy(load); C.preload = load; return C; };
+const JourneyTab = page(() => import('./tabs/Journey.jsx'));
+const TheoryTab = page(() => import('./tabs/Theory.jsx'));
+const ReferenceTab = page(() => import('./tabs/Reference.jsx'));
+const BoxesTab = page(() => import('./tabs/Boxes.jsx'));
+const DrillTab = page(() => import('./tabs/Drill.jsx'));
+const EarTab = page(() => import('./tabs/EarTraining.jsx'));
+const TwoFiveOneTab = page(() => import('./tabs/TwoFiveOne.jsx'));
+const ProgressionsTab = page(() => import('./tabs/Progressions.jsx'));
+const FretboardTab = page(() => import('./tabs/Fretboard.jsx'));
+const MetronomeTab = page(() => import('./tabs/Metronome.jsx'));
+const TunerTab = page(() => import('./tabs/Tuner.jsx'));
+const ProgressTab = page(() => import('./tabs/Progress.jsx'));
+import { stopAll, loadTone } from './audio.js';
 import PracticeWidget from './components/PracticeWidget.jsx';
 import SettingsDialog from './components/SettingsDialog.jsx';
 import Logo from './components/Logo.jsx';
@@ -69,6 +72,13 @@ const SHEET = [
 const BOTTOM = ['today', 'journey', 'theory', 'tuner'];
 const SHORT = {};
 
+// While a page chunk loads: nothing for 300 ms (no flicker), then a quiet line.
+function PageLoading() {
+  const [show, setShow] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setShow(true), 300); return () => clearTimeout(t); }, []);
+  return show ? <p className="muted page-loading" role="status">Loading this page…</p> : null;
+}
+
 export default function App() {
   const { settings, update } = useSettingsState();
   const [tab, navigateRaw] = useHashRoute(TABS.map((t) => t.id), 'today');
@@ -81,6 +91,20 @@ export default function App() {
   const mainRef = useRef(null);
   const moreBtnRef = useRef(null);
   const sheetRef = useRef(null);
+  // After the first screen: fetch the other pages while the phone is idle,
+  // so later taps are instant.
+  useEffect(() => {
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
+    const cancel = window.cancelIdleCallback || clearTimeout;
+    const id = idle(() => { TABS.forEach((t) => t.comp.preload?.()); }, { timeout: 4000 });
+    // The sound engine creates an audio context when it loads, which browsers
+    // allow only after a tap: load it on the first tap or key press.
+    const warm = () => { loadTone().catch(() => {}); };
+    window.addEventListener('pointerdown', warm, { once: true });
+    window.addEventListener('keydown', warm, { once: true });
+    return () => { cancel(id); window.removeEventListener('pointerdown', warm); window.removeEventListener('keydown', warm); };
+  }, []);
+
   // Back closes the More sheet or Settings before it changes the page.
   useBackToClose(moreOpen, () => setMoreOpen(false));
   useBackToClose(settingsOpen, () => setSettingsOpen(false));
@@ -214,7 +238,7 @@ export default function App() {
             <ErrorBoundary resetKey={active.id}
               onReset={active.id === 'session' ? () => { try { localStorage.removeItem('gl-daily-v1'); } catch { /* ignore */ } } : undefined}
               resetLabel="End this chord session">
-              <Comp key={active.id} onNavigate={navigate} />
+              <Suspense fallback={<PageLoading />}><Comp key={active.id} onNavigate={navigate} /></Suspense>
             </ErrorBoundary>
           </main>
 

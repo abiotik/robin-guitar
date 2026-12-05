@@ -625,6 +625,22 @@ await step('Accessibility: no WCAG 2 A/AA violations on any page, dark and light
   assert.deepEqual(found, [], found.join('\n'));
 });
 
+await step('Start-up: the sound engine waits for the first tap; offline cache ignores Vary', async () => {
+  const html = readFileSync('dist/index.html', 'utf8');
+  assert.ok(!/modulepreload[^>]*tone-/.test(html), 'Tone.js is not preloaded by the page');
+  assert.ok(/ignoreVary: true/.test(readFileSync('dist/sw.js', 'utf8')), 'the service worker matches cached files whatever their Vary header');
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
+  await ctx.addInitScript(() => localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true })));
+  const p = await ctx.newPage(); const files = []; const warnings = [];
+  p.on('request', (r) => files.push(r.url())); p.on('console', (m) => { if (/AudioContext/.test(m.text())) warnings.push(m.text()); });
+  await p.goto(`${BASE}#/today`); await p.getByRole('heading', { level: 1 }).waitFor(); await p.waitForTimeout(2500);
+  assert.ok(!files.some((u) => /tone-/.test(u)), 'no Tone.js download before a tap');
+  assert.deepEqual(warnings, [], 'no AudioContext warning at start-up');
+  await p.locator('main').click({ position: { x: 5, y: 5 } }); // first tap warms the engine
+  await p.waitForResponse((r) => /tone-/.test(r.url()), { timeout: 5000 });
+  await ctx.close();
+});
+
 await step('Desktop: the phone settings icon stays hidden', async () => {
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const r of ['today', 'tuner', 'prog']) {

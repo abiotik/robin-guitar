@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Faster start, reliable offline
+- **Start-up is about twice as fast on a mid-range phone** (first screen in about 1.2 s instead of 2.2 s, measured with a 4× slower CPU and a slow 4G network):
+  - The sound engine (Tone.js, about 260 KB) loads on the first tap instead of at start.
+  - Each page except Learn is its own file. The other pages are fetched while the phone is idle, so moving between them stays instant.
+  - No more "AudioContext was not allowed to start" warnings at start.
+- **Offline:** the service worker matches cached files whatever their `Vary` header. Some hosts send `Vary: Origin`, and the app's own scripts then missed the cache, so the app could not start without a connection. Tested with the server stopped.
+- A page that is still loading shows "Loading this page…" after 300 ms (nothing before, to avoid a flash).
+
 ### Guitar on the lap, phone on the stand
 - **Tablets and phones held sideways (701–1000 px):** the sidebar is an 80 px icon rail with short labels, so pages keep their width and the title starts at the top.
 - **Short screens:** page subtitles are hidden, and the tuner shows its dial beside the reading and the Start button, so both fit on a phone held sideways.

@@ -1,4 +1,7 @@
-import * as Tone from 'tone';
+// Tone.js (about 260 KB) loads on the first sound, not at app start.
+let Tone = null;
+let tonePromise = null;
+export const loadTone = () => tonePromise || (tonePromise = import('./toneParts.js').then((m) => { Tone = m; return m; }));
 import { chordMidis, walkingBass } from './theory.js';
 
 // ─── Audio engine ───────────────────────────────────────────────────────
@@ -100,6 +103,7 @@ function synthFallback() {
 }
 
 export async function ensureAudio() {
+  await loadTone();
   await Tone.start();
   guitar = await instrument('guitar', GUITAR_URLS, 0.6, -3);
   return guitar || synthFallback();
@@ -127,6 +131,7 @@ function ensureClick() {
 }
 
 async function voiceFor(name) {
+  await loadTone();
   if (name === 'nylon') { await Tone.start(); nylon = await instrument('nylon', NYLON_URLS, 1.2, -2); if (nylon) return nylon; }
   return ensureAudio();
 }
@@ -174,8 +179,7 @@ export async function playMelodic(midis, gap = 0.5, dur = 0.45, voice = 'guitar'
 export function stopAll() {
   generation++;
   pendingTimers.forEach(clearTimeout); pendingTimers.clear();
-  Tone.Transport.stop(); Tone.Transport.cancel();
-  Tone.Draw.cancel(0);
+  if (Tone) { Tone.Transport.stop(); Tone.Transport.cancel(); Tone.Draw.cancel(0); }
   if (part) { part.dispose(); part = null; }
   if (metroLoop) { metroLoop.dispose(); metroLoop = null; }
   [guitar, nylon, fallback, piano, bass].forEach((s) => s?.releaseAll());
@@ -282,6 +286,7 @@ export async function startMetronome(bpm, subdivision = '4n', {
 } = {}) {
   stopAll();
   const request = generation;
+  await loadTone();
   await Tone.start();
   if (request !== generation) return false;
   const c = ensureClick();
@@ -314,13 +319,13 @@ export async function startMetronome(bpm, subdivision = '4n', {
 }
 
 export function setBpm(bpm) {
-  Tone.Transport.bpm.value = bpm;
+  if (Tone) Tone.Transport.bpm.value = bpm;
 }
 
 export const isTransportRunning = () => running;
 
 // Diagnostics for tests: open the app with ?debug to read the audio clock state.
 if (typeof window !== 'undefined' && /[?&]debug\b/.test(window.location.search)) {
-  window.__glAudio = () => ({ running, transport: Tone.Transport.state, ticks: Tone.Transport.ticks, seconds: +Tone.Transport.seconds.toFixed(2), ctx: Tone.getContext().state, now: +Tone.now().toFixed(2), part: part ? { state: part.state, progress: part.progress } : null, bpm: Tone.Transport.bpm.value });
+  window.__glAudio = () => (!Tone ? { running, loaded: false } : { running, transport: Tone.Transport.state, ticks: Tone.Transport.ticks, seconds: +Tone.Transport.seconds.toFixed(2), ctx: Tone.getContext().state, now: +Tone.now().toFixed(2), part: part ? { state: part.state, progress: part.progress } : null, bpm: Tone.Transport.bpm.value });
 }
 
