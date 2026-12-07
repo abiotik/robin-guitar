@@ -183,6 +183,11 @@ function Path({ cfg, track, focus, onStart }) {
   const focused = focusIdx >= 0 && pathUnlocked(j, path, focusIdx) ? path[focusIdx] : null;
   const nextStep = focused;
   const allLevelsDone = track === 'chords' && LEVELS.every((l) => levelState(j, l.id).done);
+  // Show the open steps and the next locked one; the rest of the map waits behind a button.
+  const [showAll, setShowAll] = useState(false);
+  const firstLocked = path.findIndex((_, i) => !pathUnlocked(j, path, i));
+  const shown = showAll || firstLocked < 0 ? path : path.slice(0, firstLocked + 1);
+  const later = path.length - shown.length + (track === 'chords' && !allLevelsDone ? 1 : 0);
 
   return (
     <div>
@@ -194,7 +199,7 @@ function Path({ cfg, track, focus, onStart }) {
       <details className="path-details" open>
       <summary>{cfg.label} track{nextStep ? ` · ${nextStep.name} is highlighted` : ''}</summary>
       <div className="path">
-        {path.map((item, i) => {
+        {shown.map((item, i) => {
           const s = levelState(j, item.id);
           const unlocked = pathUnlocked(j, path, i);
           const state = s.done ? 'done' : unlocked ? 'active' : 'locked';
@@ -241,7 +246,7 @@ function Path({ cfg, track, focus, onStart }) {
           );
         })}
 
-        {track === 'chords' && (
+        {track === 'chords' && (allLevelsDone || shown.length === path.length) && (
           <div className={`level-card ${allLevelsDone ? 'active mix' : 'locked'}`}>
             <div className="level-head">
               <span className="level-num"><Trophy style={{ width: 15, height: 15 }} /></span>
@@ -261,6 +266,11 @@ function Path({ cfg, track, focus, onStart }) {
           </div>
         )}
       </div>
+      {firstLocked >= 0 && (later > 0 || showAll) && (
+        <button className="btn path-more" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+          {showAll ? 'Show fewer steps' : `Show the ${later} later steps`}
+        </button>
+      )}
       </details>
     </div>
   );

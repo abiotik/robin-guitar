@@ -38,7 +38,7 @@ function makeIntervalQuestion() {
   const midis = [base, base + target.semis];
   const play = () => playMelodic(midis, 0.6, 0.55, 'nylon');
   return {
-    prompt: <>Which interval is this? <span className="muted" style={{ fontSize: 14 }}>(played low → high)</span></>,
+    prompt: <>Which interval is this?<span className="prompt-note">Played low note first, then high.</span></>,
     options: INTERVALS.map((i) => ({ key: i.key, label: i.label })),
     correct: target.key,
     explain: <><b>{target.label}</b> — {target.semis} half step{target.semis > 1 ? 's' : ''}. Replay it and sing both notes before moving on.</>,

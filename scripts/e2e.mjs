@@ -567,6 +567,22 @@ await step('Chord session: microphone check finishes the playing step', async ()
   await b.close();
 });
 
+await step('Journey: a new path shows the open step and the next locked one; the rest opens on request', async () => {
+  const ctx = await browser.newContext();
+  await ctx.addInitScript(() => { localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true })); });
+  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  await p.goto(`${BASE}#/journey`);
+  const more = p.getByRole('button', { name: /^Show the \d+ later steps$/ });
+  await more.waitFor();
+  assert.equal(await p.locator('.path .level-card').count(), 2, 'Major triads and the next locked step');
+  assert.equal(await p.getByText('Mastery mix').count(), 0);
+  await more.click();
+  await p.getByText('Mastery mix').waitFor();
+  assert.ok(await p.locator('.path .level-card').count() >= 18);
+  await p.getByRole('button', { name: 'Show fewer steps' }).waitFor();
+  await ctx.close();
+});
+
 await step('Journey: a finished path still shows every level and the Mastery mix', async () => {
   const ctx = await browser.newContext();
   await ctx.addInitScript(() => {

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Choice grids and the Practice map
+- **Choices with five or more options** (keys, chord types, strings, beats per bar, neck boxes) are a grid of bordered keys instead of loose text in a gray slab. Six options sit in one row, or in two rows of three on a phone (E A D / G B e).
+- **Practice:** each track shows the open steps and the next locked one. "Show the 16 later steps" opens the full map. On a phone the page is about a third as long.
+- **ii–V–I:** the three chord cards sit in one row, read left to right.
+- **Fretboard notes:** "Next step" is a secondary button, so answering the question stays the main action.
+- **Ear training:** "Played low note first, then high." is a line under the question instead of a small bracket inside it.
+
 ### No practice timer
 - **The practice timer is gone:** no ring in the sidebar or the More sheet, no daily goal in Settings or Progress, no minutes chart, and no "x of 8 min today" on the chord session. The three time achievements (1, 5 and 10 hours) are removed.
 - **Streaks count practice days:** a day counts once you answer one question in a lesson, a drill, a Practice level or a chord session. Days recorded by the old timer still count. Progress says how the streak works.

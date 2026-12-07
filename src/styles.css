@@ -240,6 +240,21 @@ p { margin: 8px 0; }
    segment onto a second row. Longer sets (roots, positions) still wrap. */
 .seg:not(:has(> :nth-child(5))) { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .seg:not(:has(> :nth-child(5))) > button { text-align: center; line-height: 1.25; }
+/* Five or more choices (roots, chord types, strings, beats): a grid of keys.
+   Each choice is its own bordered key, so the set reads as buttons and the
+   rows line up instead of floating in a gray slab. */
+.seg:has(> :nth-child(5)) {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  background: none; border: none; padding: 0; width: 100%; max-width: 480px;
+}
+.seg:has(> :nth-child(5)) > button { border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 500; padding: 8px; }
+.seg:has(> :nth-child(5)) > button:hover { border-color: var(--border-strong); }
+.seg:has(> :nth-child(5)) > button.active { background: var(--selected-bg); box-shadow: inset 0 0 0 1.5px var(--text); border-color: var(--text); font-weight: 600; }
+/* Exactly six (strings, beats per bar, neck boxes): one row, or two rows of three on a phone. */
+.seg:has(> :nth-child(6)):not(:has(> :nth-child(7))) { width: auto; max-width: 100%; grid-template-columns: repeat(6, minmax(max-content, 1fr)); }
+@media (max-width: 700px) { .seg:has(> :nth-child(6)):not(:has(> :nth-child(7))) { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.path-more { margin-top: 12px; }
+.prompt-note { display: block; margin-top: 4px; font-size: 14px; font-weight: 400; color: var(--muted); }
 
 select, input[type='number'], textarea {
   background: var(--surface2); border: 1px solid var(--border-strong); color: var(--text);
@@ -337,8 +352,8 @@ tr:last-child td { border-bottom: none; }
 .tempo-control b { color: var(--text); font-size: 20px; }
 .tempo-control input { flex: 1; max-width: 360px; }
 .band { margin-bottom: 8px; }
-.cadence { display: flex; gap: 16px; flex-wrap: wrap; margin: 8px 0 16px; }
-.cadence-chord { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 20px; border-radius: var(--radius-s); background: var(--surface2); border: 1px solid var(--border); min-width: 120px; }
+.cadence { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 16px; max-width: 480px; }
+.cadence-chord { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 8px; border-radius: var(--radius-s); background: var(--surface2); border: 1px solid var(--border); min-width: 0; text-align: center; }
 .cadence-chord b { font-size: 20px; }
 
 /* ─── Play-along: selection, scale guide, chart editor ─── */

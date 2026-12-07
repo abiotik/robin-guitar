@@ -160,7 +160,7 @@ function StepBar({ stepIdx, onStep }) {
       <p><span className="muted">{stepIdx >= 0 ? `Step ${stepIdx + 1} of ${STEPS.length}` : 'Custom practice'}</span> <b>{stepIdx >= 0 ? STEPS[stepIdx].title : 'Your own strings and frets'}</b></p>
       <div className="row">
         {stepIdx > 0 && <button className="btn" onClick={() => onStep(STEPS[stepIdx - 1])}>Previous step</button>}
-        {stepIdx < STEPS.length - 1 && <button className="btn primary" onClick={() => onStep(STEPS[stepIdx + 1] || STEPS[0])}>{stepIdx < 0 ? 'Back to the plan' : 'Next step'}</button>}
+        {stepIdx < STEPS.length - 1 && <button className="btn" onClick={() => onStep(STEPS[stepIdx + 1] || STEPS[0])}>{stepIdx < 0 ? 'Back to the plan' : 'Next step'}</button>}
       </div>
     </div>
   );
