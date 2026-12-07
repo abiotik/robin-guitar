@@ -222,6 +222,7 @@ p { margin: 8px 0; }
 .chip svg { width: 16px; height: 16px; }
 .chip.accent { color: var(--accent); }
 .chip.amber { color: var(--amber); }
+/* unslop-anything-ignore status-dot -- legend swatch: each sits beside its degree and note name */
 .tone-swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: var(--dot); border: 1.5px solid var(--dot-stroke); }
 
 .seg { display: inline-flex; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 4px; gap: 8px; flex-wrap: wrap; }
@@ -545,6 +546,7 @@ details > summary { cursor: pointer; padding: 12px 0; font-weight: 600; min-heig
 .dialog-body { padding: 20px 24px; }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .dialog-head h2 { margin: 0; display: flex; align-items: center; gap: 12px; font-size: 20px; }
+/* unslop-anything-ignore welcome-back -- first-run screen; no "Welcome back" copy */
 .welcome { margin: 12px 0 4px; }
 .welcome ol { padding-left: 20px; margin: 12px 0; }
 .welcome li { margin: 8px 0; }

@@ -241,6 +241,28 @@ await step('Play-along: count-in then the bar highlight moves', async () => {
   await page.waitForFunction(() => !document.querySelector('.bar-cell.now'));
 });
 
+await step('Play-along by keyboard: Enter or Space picks a bar and steps through its chords; after a click Space still plays', async () => {
+  await page.goto(`${BASE}#/prog`); await page.reload();
+  const cells = page.locator('.chart-grid .bar-cell');
+  const multi = await cells.evaluateAll((els) => els.findIndex((e) => e.querySelectorAll('.chords span').length > 1));
+  assert.ok(multi > 0, 'the default chart has a two-chord bar');
+  await cells.nth(multi - 1).focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press(' ');
+  const cur = () => page.locator('.bar-cell.sel .cur').textContent();
+  const first = await cur();
+  await page.keyboard.press('Enter');
+  const second = await cur();
+  assert.notEqual(first, second, 'Enter again shows the second chord');
+  assert.ok((await cells.nth(multi).getAttribute('aria-label')).endsWith(`showing ${second}`), 'the bar names the chord it shows');
+  assert.equal(await page.locator('.transport').getByRole('button', { name: /Stop/ }).count(), 0, 'keyboard Space on a bar does not start the band');
+  await cells.nth(0).click();
+  await page.keyboard.press(' ');
+  await page.locator('.transport').getByRole('button', { name: /Stop/ }).waitFor();
+  await page.keyboard.press(' ');
+  await page.locator('.transport').getByRole('button', { name: /Play/ }).waitFor();
+});
+
 await step('Play-along: tempo is exact on the first play after a tempo change', async () => {
   // v3 played the first chart after any tempo change at bpm²/previous bpm.
   await page.goto(`${BASE}#/prog`);

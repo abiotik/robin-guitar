@@ -58,6 +58,7 @@ const CLICK_INPUTS = new Set(['checkbox', 'radio', 'range', 'button', 'submit', 
 // Elements that got focus from a tap or click rather than Tab. (Chromium
 // starts matching :focus-visible on any key press, so it can't tell these apart.)
 const pointerFocused = new WeakSet();
+export const focusedByPointer = (el) => pointerFocused.has(el);
 let pointerAt = 0;
 if (typeof window !== 'undefined') {
   window.addEventListener('pointerdown', () => { pointerAt = Date.now(); }, true);

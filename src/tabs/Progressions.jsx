@@ -3,7 +3,7 @@ import { Play, Square, Repeat, Guitar, Piano, Drum, AudioWaveform, Plus, Pencil,
 import { SolfegeContext } from '../App.jsx';
 import { ROOTS, jazzBlues, birdBlues, minorBlues, STANDARDS, dchord, dn, rnLabel, transposeBars } from '../theory.js';
 import { playProgression, stopAll, setBpm } from '../audio.js';
-import { useDataVersion, useHotkeys, useTransportRunning } from '../hooks.js';
+import { focusedByPointer, useDataVersion, useHotkeys, useTransportRunning } from '../hooks.js';
 import { loadCharts, parseChart, saveChart, deleteChart, newChartId, chartText } from '../charts.js';
 import ChartEditor from '../components/ChartEditor.jsx';
 import ScaleGuide from '../components/ScaleGuide.jsx';
@@ -161,7 +161,7 @@ export default function ProgressionsTab() {
             {chorus > 0 && <span className="chip accent">chorus {chorus + 1}</span>}
             {count && <span className="chip amber count-in" aria-live="assertive">count-in {count}</span>}
           </div>
-          <p className="muted small-text">{song.blurb}{!playing && bars.length > 0 ? ' Tap or click a bar to see what to play over it.' : ''}</p>
+          <p className="muted small-text">{song.blurb}{!playing && bars.length > 0 ? ' Tap or click a bar to see what to play over it. With a keyboard, press Enter again to step through a bar’s chords.' : ''}</p>
           {chartError && <p className="banner warn" role="alert">This chart has an error: {chartError} Edit the chart to fix it.</p>}
 
           <div className="chart-grid">
@@ -170,11 +170,20 @@ export default function ProgressionsTab() {
               const isSel = !now && sel.bar === i;
               return (
                 <div className={`bar-cell ${isNow ? 'now' : ''} ${isSel ? 'sel' : ''}`} key={i}
-                  role="button" tabIndex={0} aria-label={`Bar ${i + 1}: ${bar.map((c) => dchord(c.root, c.sym)).join(', ')}`}
-                  onClick={() => setSel({ bar: i, chord: 0 })} onKeyDown={(e) => { if (e.key === 'Enter') setSel({ bar: i, chord: 0 }); }}>
+                  role="button" tabIndex={0}
+                  aria-label={`Bar ${i + 1}: ${bar.map((c) => dchord(c.root, c.sym)).join(', ')}${isSel && bar.length > 1 ? `, showing ${dchord(bar[sel.chord]?.root, bar[sel.chord]?.sym)}` : ''}`}
+                  onClick={() => setSel({ bar: i, chord: 0 })}
+                  onKeyDown={(e) => {
+                    // Enter, or Space after tabbing here, chooses the bar; pressing again steps
+                    // through its chords. After a tap or click, Space stays the Play/Stop shortcut.
+                    if (e.key !== 'Enter' && !(e.key === ' ' && !focusedByPointer(e.currentTarget))) return;
+                    e.preventDefault();
+                    setSel(isSel && bar.length > 1 ? { bar: i, chord: (sel.chord + 1) % bar.length } : { bar: i, chord: 0 });
+                  }}>
                   <span className="bar-num">{i + 1}</span>
                   <div className="chords">
                     {bar.map((c, j) => (
+                      // unslop-anything-ignore clickable-div -- pointer shortcut; Enter on the bar steps through its chords
                       <span key={j} className={(isNow && now.chord === j) || (isSel && sel.chord === j && bar.length > 1) ? 'cur' : ''}
                         onClick={(e) => { e.stopPropagation(); setSel({ bar: i, chord: j }); }}>{dchord(c.root, c.sym, solfege)}</span>
                     ))}

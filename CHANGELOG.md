@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Unslop review (unslop-anything 3.5.0)
+- **Play-along by keyboard:** Enter, or Space after tabbing to a bar, chooses the bar. Pressing again steps through the bar's chords, so the second chord of a two-chord bar (for example F7 in bar 4 of the Jazz Blues) is now reachable without a mouse. The bar's name says which chord it shows. After a tap or click, Space stays the Play/Stop shortcut.
+- **Practice timer:** when nothing has happened for 90 seconds the widget says "Waiting for activity" instead of "Idle — paused", which read like the Pause button had been pressed.
+- **Achievements:** the two speed achievements use a gauge and a fast-forward icon instead of the stock rocket and lightning bolt.
+- **Settings:** the footer is written as sentences instead of words joined with middle dots.
+- `.unslop-anything/chart.md` records the app's top tasks, its brand and the detector findings that stay on purpose (each marked in the code with a reason). The visit report is in `.unslop-anything/visits/`.
+
 ### Faster start, reliable offline
 - **Start-up is about twice as fast on a mid-range phone** (first screen in about 1.2 s instead of 2.2 s, measured with a 4× slower CPU and a slow 4G network):
   - The sound engine (Tone.js, about 260 KB) loads on the first tap instead of at start.

@@ -258,7 +258,9 @@ export default function App() {
             </button>
           </nav>
           {moreOpen && (
+            // unslop-anything-ignore clickable-div -- a tap outside closes the sheet; Escape, Back and More do the same from a keyboard
             <div className="sheet-backdrop" onClick={() => setMoreOpen(false)}>
+              {/* unslop-anything-ignore clickable-div -- stops a tap inside the sheet from closing it */}
               <div className="sheet" id="more-sheet" ref={sheetRef} role="dialog" aria-modal="true" aria-label="All sections" onClick={(e) => e.stopPropagation()}>
                 {navList(SHEET, false)}
                 <PracticeWidget />

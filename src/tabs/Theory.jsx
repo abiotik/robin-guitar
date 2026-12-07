@@ -141,6 +141,7 @@ function LessonHarmonize() {
           </table>
         </div>
       ))}
+      {/* unslop-anything-ignore template-punctuation -- the dots separate chord qualities */}
       <p style={{ marginTop: 12 }}>Memorize the quality sequence — <span className="formula">maj7 · m7 · m7 · maj7 · 7 · m7 · m7♭5</span> — and you can name every chord in any key instantly. The V7 is the only dominant chord in the key, which is why it points so strongly home to I.</p>
     </div>
   );

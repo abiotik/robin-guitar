@@ -101,6 +101,7 @@ export const COURSES = [
         } },
       { id: 'half-steps', title: 'Half steps and whole steps',
         teach: 'On a guitar string, each fret raises the pitch by one half step. Most neighbouring letters are two frets apart, called a whole step. Two pairs are only one fret apart: E to F and B to C. There is no note between them.',
+        // unslop-anything-ignore template-punctuation -- the dots separate notes in a musical example
         example: 'C → D: two frets · E → F: one fret · B → C: one fret', notes: [60, 62, 64, 65, 71, 72],
         make(r) {
           const s = r.pick(ALPHA);
@@ -144,6 +145,7 @@ export const COURSES = [
         } },
       { id: 'enharmonic', title: 'Two names for one sound',
         teach: 'C♯ and D♭ sit on the same fret, so they sound the same. Notes that sound the same but are written differently are called enharmonic. The key you play in decides which name to use.',
+        // unslop-anything-ignore template-punctuation -- the dots separate notes in a musical example
         example: 'C♯ = D♭ · F♯ = G♭ · A♯ = B♭', notes: [60, 61, 62],
         make(r) {
           if (r.int(2) === 0) {
@@ -202,6 +204,7 @@ export const COURSES = [
         } },
       { id: 'scale-degree', title: 'Find a scale degree',
         teach: 'A key gives a scale a home note, called the tonic. Number the scale from that home note. These numbers are called scale degrees. Knowing them lets you name any note’s job in a key.',
+        // unslop-anything-ignore template-punctuation -- the dots separate notes in a musical example
         example: 'C major: C (1) · D (2) · E (3) · F (4) · G (5) · A (6) · B (7)', notes: [60, 62, 64, 65, 67, 69, 71, 72],
         make(r) {
           const k = r.pick(KEYS), sc = majorScale(k), d = 2 + r.int(6);
@@ -283,6 +286,7 @@ export const COURSES = [
         } },
       { id: 'key-chords', title: 'Chords in a major key',
         teach: 'Build a triad on each note of a major scale using only notes from that scale. Degrees 1, 4 and 5 give major chords. Degrees 2, 3 and 6 give minor chords. Degree 7 gives a diminished chord. Roman numerals name them: I, ii, iii, IV, V, vi and vii°.',
+        // unslop-anything-ignore template-punctuation -- the dots separate notes in a musical example
         example: 'C major: C · Dm · Em · F · G · Am · Bdim',
         make(r) {
           const k = r.pick(KEYS), sc = majorScale(k), d = 1 + r.int(7), sym = DIATONIC_TRIAD[d - 1], root = sc[d - 1];
@@ -373,6 +377,7 @@ export const COURSES = [
         } },
       { id: 'guide-tones', title: 'Find the guide tones',
         teach: 'The third tells you whether a chord is major or minor. The seventh tells you which kind of seventh chord it is. Together they are the guide tones, the two notes that describe a chord best. Many jazz guitarists accompany with just these two notes and the root.',
+        // unslop-anything-ignore template-punctuation -- the dots separate notes in a musical example
         example: 'Cmaj7: E and B · C7: E and B♭ · Cm7: E♭ and B♭', notes: [64, 71], chord: true,
         make(r) {
           const sym = r.pick(['maj7', '7', 'm7']), root = rootFor(r, [sym]), n = chordNotes(root, sym);

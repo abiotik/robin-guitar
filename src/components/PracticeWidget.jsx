@@ -21,7 +21,7 @@ export default function PracticeWidget() {
   const frac = Math.min(1, today.seconds / today.goalSec);
   const R = 16.5;
   const C = 2 * Math.PI * R;
-  const status = paused ? 'Timer paused' : counting ? 'Counting' : 'Idle — paused';
+  const status = paused ? 'Timer paused' : counting ? 'Counting' : 'Waiting for activity';
 
   return (
     <div className={`practice-widget ${done ? 'done' : ''}`} title="Counts while you use the app or play along with the metronome or a backing track">

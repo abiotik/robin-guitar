@@ -79,7 +79,7 @@ export default function SettingsDialog({ open, onClose }) {
         </details>
 
         <div className="dialog-foot">
-          <span className="muted small-text">Made by Tigran Tsaturyan · Free for everyone · Version {VERSION}</span>
+          <span className="muted small-text">Made by Tigran Tsaturyan. Free for everyone. Version {VERSION}.</span>
           <button className="btn primary" onClick={onClose}>Done</button>
         </div>
       </div>

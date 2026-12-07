@@ -7,7 +7,9 @@ import { playProgression, stopAll } from '../audio.js';
 import { useTransportRunning } from '../hooks.js';
 
 const CADENCES = {
+  // unslop-anything-ignore template-punctuation -- the dots separate chord functions
   major: { label: 'Major ii–V–I', parts: [{ deg: '2', sym: 'm7', rn: 'iim7' }, { deg: '5', sym: '7', rn: 'V7' }, { deg: '1', sym: 'maj7', rn: 'Imaj7' }], quality: 'm7 · 7 · maj7' },
+  // unslop-anything-ignore template-punctuation -- the dots separate chord functions
   minor: { label: 'Minor ii–V–i', parts: [{ deg: '2', sym: 'm7b5', rn: 'iiø7' }, { deg: '5', sym: '7', rn: 'V7' }, { deg: '1', sym: 'm7', rn: 'im7' }], quality: 'm7♭5 · 7 · m7' },
 };
 
