@@ -1,58 +1,55 @@
 # Robin Guitar
 
-**Free, open-source guitar theory practice, made by Tigran Tsaturyan.**
+**Free, open-source guitar theory practice for Android, made by Tigran Tsaturyan.** Also runs on iPhone, iPad, Mac and in any browser.
 
-A few minutes of practice each day can add up to a much stronger understanding of your guitar. Robin’s fretboard quiz, note-naming exercises and other theory quizzes help you recognise notes, understand chords and recall what you have learned more easily over time.
+[**Download for Android (APK)**](https://github.com/abiotik/robin-guitar/releases/download/android-v4.2.6-test/Robin-Guitar-4.2.6.apk) · [Open in the browser](https://abiotik.github.io/robin-guitar/) · [All releases](https://github.com/abiotik/robin-guitar/releases)
 
-You can practise without picking up a guitar. Fit a short quiz into your commute, a quiet moment during a meeting or a spare few minutes between tasks. Keep returning, revisit your mistakes and let small sessions become a daily habit.
+A few minutes a day add up to a much stronger understanding of your guitar. Robin teaches note names, intervals, scales, chords and harmony in short lessons, then drills them until you recall them without thinking. You can practise without picking up the guitar: on the bus, between tasks or in a quiet moment. When the guitar is in your hands, the tuner, metronome and play-along are one tap away.
 
-## How learning works
+No account, no subscription, no ads. Everything works offline once installed.
 
-Robin is for people who can play a little but know little theory. Everything starts in **Learn**, so there is always one clear next step.
+## What's in the app
 
-- **Find your starting point.** Take a short check of up to 10 questions on note names, intervals and scales, chords, seventh chords and harmony. You can answer *I'm not sure yet*. You can also tick the topics you know, or start from the beginning. The result is a suggestion with the reasons behind it, and you can choose another course or retake the check at any time.
-- **Follow one course at a time.** Five courses build on each other, from note names to jazz harmony. Each one lists what you will be able to do, and every lesson is marked done, up next or later.
-- **One short lesson a day.** Each lesson starts with a warm-up on earlier mistakes. Then comes one new idea in small steps, with new words explained first and notes you can play. It finishes with practice in new keys.
-- **Learn from mistakes.** Your answer and the correct one are both labelled, with an explanation. A similar question comes back after one more, and concepts you keep missing return in later warm-ups.
-- **See your progress.** When you finish a lesson you see what you learned and what comes next, and choose **Finish for today** or **Continue learning**. If you stop partway, you continue where you left off. As you go, Robin may suggest moving on or reviewing an earlier course.
+The phone app has five places in the bottom bar: **Learn**, **Practice**, **Library**, **Tuner** and **More**.
 
-**Practice** has drills that match your course: chords, scales, ear training, the fretboard and ii–V–I. The **Library** has theory chapters plus a reference for scales, chords and shapes. The play-along, metronome and tuner are under **Tools**. Progress from earlier versions and older backups carries over automatically.
+- **Learn.** A short placement check suggests where to start, then one course at a time takes you from note names to jazz harmony. Each lesson opens with a warm-up on earlier mistakes, teaches one idea in small steps and ends with practice in new keys.
+- **Practice.** Drills that follow your course: chords, scales, ear training, the fretboard and ii–V–I. **Fretboard notes** teaches the neck one string at a time and quizzes you on it.
+- **Library.** Theory chapters and a reference for scales, chords and shapes.
+- **Tuner.** Uses the phone's microphone. Sits beside the reading when the phone is held sideways on a stand.
+- **More.** Play-along backing tracks with drums and walking bass, a metronome, Progress and Settings.
 
-## Installation
+Mistakes come back: a wrong answer shows both notes with an explanation, a similar question returns shortly after, and concepts you keep missing return in later warm-ups. Streaks count the days you practise. Progress from earlier versions and backups carries over.
 
-### Android
+## Install on Android
 
-1. Open [Robin Guitar](https://abiotik.github.io/robin-guitar/) in Chrome.
-2. Open the **⋮** menu and choose **Add to Home screen → Install**, or **Install app**.
-3. Launch Robin Guitar from your home screen.
+1. On your phone, [download the Robin Guitar 4.2.6 APK](https://github.com/abiotik/robin-guitar/releases/download/android-v4.2.6-test/Robin-Guitar-4.2.6.apk).
+2. Open the download and tap **Install**, or **Update** if an older version is installed. Your progress is kept.
+3. Launch Robin Guitar from your app drawer.
 
-For the locally built Android test app, the **APK file is in**:
+Needs Android 7.0 or newer. This is a test build that is not on Google Play yet.
 
-```text
-android/app/build/outputs/apk/debug/app-debug.apk
-```
+**If Android blocks the installation**
 
-Copy the APK to your phone, open it and follow Android's installation prompts. This is a debug build. An APK download has not yet been published on GitHub.
+- If prompted to allow this source, tap **Settings → Allow from this source** for the browser or file manager that opened the APK, then go back and tap **Install**. You can also find this under **Settings → Apps → Special app access → Install unknown apps**. Menu names vary by phone.
+- Only allow this for an APK you trust, and turn it off again afterwards.
+- If Play Protect blocks the APK, read the warning and follow the [official Android guidance](https://support.google.com/android/answer/17588095). Keep Play Protect on. You can also use the browser version below.
+- On a work-managed phone, installing may need your administrator's approval.
+
+**Prefer not to install an APK?** Open [Robin Guitar](https://abiotik.github.io/robin-guitar/) in Chrome, open the **⋮** menu and choose **Add to Home screen → Install**.
+
+## Other platforms
 
 ### iPhone or iPad
 
 1. Open [Robin Guitar](https://abiotik.github.io/robin-guitar/) in Safari.
 2. Tap **Share → Add to Home Screen**. Enable **Open as Web App** if shown, then tap **Add**.
-3. Launch Robin Guitar from your home screen.
+3. Launch Robin Guitar from your home screen. Let it finish loading once online before using it offline.
 
-Let the app finish loading online before using it offline. No account or subscription is required.
+### Mac
 
-### Mac (.dmg)
+On an Apple Silicon Mac, [download the Robin Guitar DMG](https://github.com/abiotik/robin-guitar/releases), open it and drag **Robin Guitar** into **Applications**. The build is not notarized by Apple, so the first time, right-click the app, choose **Open**, then confirm.
 
-To create a Mac installer, follow the source setup below, then run:
-
-```sh
-npm run dist
-```
-
-Find the **.dmg file in the project's `release/` folder**. Open it and drag **Robin Guitar** into **Applications**. The filename includes the version and Mac architecture. A downloadable DMG has not yet been published on GitHub.
-
-### Run from source
+## Build from source
 
 Install [Node.js](https://nodejs.org/) 20 or newer and [Git](https://git-scm.com/), then run:
 
@@ -63,4 +60,17 @@ npm ci
 npm run dev
 ```
 
-Open the local address shown in the terminal. To launch the desktop app instead, run `npm run app`.
+Open the local address shown in the terminal. Run `npm run app` for the desktop app, or `npm run dist` to build a Mac installer into `release/`.
+
+To build the Android app, install [Android Studio](https://developer.android.com/studio), then run:
+
+```sh
+npm run android
+cd android && ./gradlew assembleDebug
+```
+
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
