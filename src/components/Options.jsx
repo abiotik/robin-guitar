@@ -15,6 +15,14 @@ export default function Options({ options, picked, onPick, onNext, layout = 'aut
     if (answered) map.PageDown = go; // foot pedals send PageDown; bound only once answered so it still scrolls
   }
   useHotkeys(map, hotkeys);
+  // Grid layouts have narrow answer boxes: the result is a corner badge (tick or
+  // cross) with the words for screen readers, so the box keeps its size.
+  const badge = layout === 'notes' || layout === 'compact';
+  const tag = (kind, Icon, text) => (
+    <span className={`opt-tag ${kind}${badge ? ' opt-badge' : ''}`}>
+      <Icon className="opt-icon" aria-hidden="true" />{badge ? <span className="visually-hidden">{text}</span> : text}
+    </span>
+  );
   return (
     <div className={`options options-${layout}`} role="group" aria-label="Answers">
       {options.map((o, i) => {
@@ -31,8 +39,8 @@ export default function Options({ options, picked, onPick, onNext, layout = 'aut
             {i < 9 && <kbd className="opt-key" aria-hidden="true">{i + 1}</kbd>}
             <span className="opt-label">{o.label}</span>
             {/* Words, not only colour: the learner's choice stays named. */}
-            {state === 'correct' && <span className="opt-tag good"><Check className="opt-icon" aria-hidden="true" />{i === picked ? 'Your answer · correct' : 'Correct answer'}</span>}
-            {state === 'wrong' && <span className="opt-tag bad"><X className="opt-icon" aria-hidden="true" />Your answer</span>}
+            {state === 'correct' && tag('good', Check, i === picked ? 'Your answer · correct' : 'Correct answer')}
+            {state === 'wrong' && tag('bad', X, 'Your answer')}
           </button>
         );
       })}

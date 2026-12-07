@@ -284,7 +284,8 @@ label.check svg { width: 16px; height: 16px; color: var(--accent); }
 .options { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .options-wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
 .options-compact { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-.options-notes { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+.options-notes { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
+.options-notes .opt-label { white-space: nowrap; }
 .option {
   position: relative; display: flex; align-items: center; gap: 12px; text-align: left;
   padding: 12px 16px; border-radius: var(--radius-s); border: 1px solid var(--border-strong);
@@ -643,7 +644,6 @@ details > summary { cursor: pointer; padding: 12px 0; font-weight: 600; min-heig
   .options-compact .opt-tag { flex-basis: 100%; }
   .options-notes { grid-template-columns: repeat(3, 1fr); }
   .options-notes .option { justify-content: center; padding: 12px 8px; font-size: 14px; }
-  .options-notes .opt-icon { display: none; }
   .chart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .statline { margin-left: 0; }
   .seg { max-width: 100%; }
@@ -729,6 +729,8 @@ details.card > summary { cursor: pointer; font-weight: 600; }
 .option.correct, .option.wrong { border-width: 2px; }
 .opt-tag.good { color: var(--good-text); }
 .opt-tag.bad { color: var(--bad-text); }
+.opt-tag.opt-badge { position: absolute; top: 4px; right: 4px; }
+.opt-tag.opt-badge .opt-icon { width: 18px; height: 18px; stroke-width: 2.5; }
 
 /* ─── Learn: the learning home, placement, lessons and feedback ─── */
 .learn { max-width: 760px; }

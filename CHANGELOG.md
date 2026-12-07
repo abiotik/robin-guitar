@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Answer boxes
+- **Fretboard notes and Ear training:** after an answer, the result is a tick or a cross in the corner of the box, and the words stay for screen readers. Before, "Your answer · correct" ran out of the narrow note boxes and made the box taller.
+- Note answer boxes on a wide screen are wide enough for "G♯ / A♭" on one line.
+
 ### Choice grids and the Practice map
 - **Choices with five or more options** (keys, chord types, strings, beats per bar, neck boxes) are a grid of bordered keys instead of loose text in a gray slab. Six options sit in one row, or in two rows of three on a phone (E A D / G B e).
 - **Practice:** each track shows the open steps and the next locked one. "Show the 16 later steps" opens the full map. On a phone the page is about a third as long.

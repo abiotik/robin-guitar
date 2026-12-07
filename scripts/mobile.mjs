@@ -97,6 +97,26 @@ await step('Galaxy S8: fretboard frets are big enough to read and tap', async ()
   await ctx.close();
 });
 
+await step('Galaxy S8: a right or wrong note answer keeps its box size; the result is a corner tick or cross', async () => {
+  const { ctx, p } = await androidPage('Galaxy S8');
+  for (const right of [true, false]) {
+    await p.goto(`${BASE}#/fretboard`); await p.reload();
+    const text = await p.locator('.quiz-prompt').innerText();
+    const [, s, f] = text.match(/string (\d).*fret (\d+)/);
+    const pc = ({ 6: 4, 5: 9, 4: 2, 3: 7, 2: 11, 1: 4 }[s] + Number(f)) % 12;
+    const opt = p.locator('.options .option').nth(right ? pc : (pc + 1) % 12);
+    const before = await opt.boundingBox();
+    await opt.tap();
+    await p.locator('.explain').waitFor();
+    const after = await opt.boundingBox();
+    assert.ok(Math.abs(after.height - before.height) < 1, `answer box grew from ${before.height} to ${after.height} px`);
+    const spill = await p.locator('.options .option').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
+    assert.equal(spill, 0, 'text runs out of an answer box');
+    await p.locator(right ? '.option.correct .opt-badge' : '.option.wrong .opt-badge').waitFor();
+  }
+  await ctx.close();
+});
+
 await step('Pixel 7 landscape: pages fit and bottom bar stays usable', async () => {
   const { ctx, p } = await androidPage('Pixel 7 landscape');
   for (const r of ['today', 'prog', 'tuner', 'fretboard']) {
