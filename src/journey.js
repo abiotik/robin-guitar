@@ -4,7 +4,7 @@ import {
   DRILL_ROOTS, CHORD_BY_SYM, chordNotes, majorScale, noteForDegree,
   dn, dchord, ddeg, rnd, shuffle,
 } from './theory.js';
-import { loadPractice, getStreak } from './practice.js';
+import { getStreak, markPracticeDay } from './practice.js';
 
 export const PASS_POINTS = 10;
 
@@ -110,6 +110,7 @@ export function recordCheckpoint(id, correct, total) {
   s.points = s.done ? PASS_POINTS : 0;
   j.levels[id] = s;
   save(j);
+  markPracticeDay();
   return { ...s, passed };
 }
 
@@ -148,6 +149,7 @@ export function recordAnswer(levelId, correct) {
   if (justCompleted) s.done = true;
   j.levels[levelId] = s;
   save(j);
+  markPracticeDay();
   return { ...s, justCompleted, run: j.run };
 }
 
@@ -157,6 +159,7 @@ export function recordSpeed(poolId, score) {
   const isBest = score > (j.speed[poolId] || 0);
   j.speed[poolId] = best;
   save(j);
+  markPracticeDay();
   return { best, isBest };
 }
 
@@ -291,7 +294,6 @@ export function makeQuestion(level, solfege, reviewLevels = [], draw = null) {
 
 // ─── achievements ───────────────────────────────────────────────────────
 const doneIds = (j) => LEVELS.filter((l) => levelState(j, l.id).done).map((l) => l.id);
-const totalPracticeSec = () => Object.values(loadPractice().days).reduce((a, b) => a + b, 0);
 const bestSpeed = (j) => Math.max(0, ...Object.values(j.speed));
 
 export const ACHIEVEMENTS = [
@@ -315,9 +317,6 @@ export const ACHIEVEMENTS = [
   { id: 'streak7',  icon: '🔥', name: 'One full week',      desc: '7-day practice streak',                 test: () => getStreak() >= 7 },
   { id: 'streak14', icon: '💎', name: 'Two weeks strong',   desc: '14-day practice streak',                test: () => getStreak() >= 14 },
   { id: 'streak30', icon: '👑', name: 'The habit',          desc: '30-day practice streak',                test: () => getStreak() >= 30 },
-  { id: 'hour1',    icon: '⏱', name: 'First hour',         desc: '1 hour of total practice',              test: () => totalPracticeSec() >= 3600 },
-  { id: 'hour5',    icon: '🕰', name: 'Putting in time',    desc: '5 hours of total practice',             test: () => totalPracticeSec() >= 5 * 3600 },
-  { id: 'hour10',   icon: '🎓', name: 'Serious student',    desc: '10 hours of total practice',            test: () => totalPracticeSec() >= 10 * 3600 },
 ];
 
 // Evaluate all achievement tests; store & return newly earned ones.

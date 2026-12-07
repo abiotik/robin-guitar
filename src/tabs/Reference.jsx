@@ -28,7 +28,7 @@ export default function ReferenceTab() {
           <span className="muted">Root</span>
           <div className="seg">
             {ROOTS.map((r) => (
-              <button key={r} className={r === root ? 'active' : ''} onClick={() => setRoot(r)}>{dn(r, solfege)}</button>
+              <button key={r} className={r === root ? 'active' : ''} aria-pressed={r === root} onClick={() => setRoot(r)}>{dn(r, solfege)}</button>
             ))}
           </div>
         </div>
@@ -59,7 +59,7 @@ export default function ReferenceTab() {
             <div className="muted" style={{ fontSize: 12, marginBottom: 4 }}>{g.group}</div>
             <div className="seg">
               {g.chords.map((c) => (
-                <button key={c.sym || 'maj'} className={c.sym === chordSym ? 'active' : ''} onClick={() => setChordSym(c.sym)}>
+                <button key={c.sym || 'maj'} className={c.sym === chordSym ? 'active' : ''} aria-pressed={c.sym === chordSym} onClick={() => setChordSym(c.sym)}>
                   {c.sym === '' ? 'maj' : c.sym.replace('b5', '♭5')}
                 </button>
               ))}

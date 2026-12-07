@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### No practice timer
+- **The practice timer is gone:** no ring in the sidebar or the More sheet, no daily goal in Settings or Progress, no minutes chart, and no "x of 8 min today" on the chord session. The three time achievements (1, 5 and 10 hours) are removed.
+- **Streaks count practice days:** a day counts once you answer one question in a lesson, a drill, a Practice level or a chord session. Days recorded by the old timer still count. Progress says how the streak works.
+- Backups without the old daily goal restore.
+
+### Main screens
+- **Segmented controls** with up to four choices stay on one row of equal segments; a long label wraps inside its segment. Before, a segment such as "Ear · intervals" dropped to a second row on phones. The ear track is now called "Ear".
+- **Band toggles on Play-along** (Drums, Walking bass, Loop, Count-in, Scale guide): "on" has a tinted fill and an accent border, "off" is a plain outline. Before, the gray "off" looked pressed.
+- **Screen readers hear which segment is chosen:** 25 segmented buttons (roots, chord types, modes, meters, the guide mode and others) now report their pressed state.
+- **More sheet:** lists only the pages the bottom bar doesn't have (Play-along, Metronome, the practice tools, the Library pages and Progress).
+
 ### Unslop review (unslop-anything 3.5.0)
 - **Play-along by keyboard:** Enter, or Space after tabbing to a bar, chooses the bar. Pressing again steps through the bar's chords, so the second chord of a two-chord bar (for example F7 in bar 4 of the Jazz Blues) is now reachable without a mouse. The bar's name says which chord it shows. After a tap or click, Space stays the Play/Stop shortcut.
 - **Practice timer:** when nothing has happened for 90 seconds the widget says "Waiting for activity" instead of "Idle — paused", which read like the Pause button had been pressed.

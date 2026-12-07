@@ -91,12 +91,12 @@ export default function MetronomeTab() {
         <div className="metro-grid">
           <div className="field"><span>Beats per bar</span>
             <div className="seg">
-              {METERS.map((m) => <button key={m} className={m === meter ? 'active' : ''} onClick={() => { setMeter(m); restartWith({ meter: m }); }}>{m}</button>)}
+              {METERS.map((m) => <button key={m} className={m === meter ? 'active' : ''} aria-pressed={m === meter} onClick={() => { setMeter(m); restartWith({ meter: m }); }}>{m}</button>)}
             </div>
           </div>
           <div className="field"><span>Subdivision</span>
             <div className="seg">
-              {SUBS.map((s) => <button key={s.key} title={s.title} aria-label={s.title} className={s.key === sub ? 'active' : ''} onClick={() => { setSub(s.key); restartWith({ sub: s.key }); }}>{s.label}</button>)}
+              {SUBS.map((s) => <button key={s.key} title={s.title} aria-label={s.title} className={s.key === sub ? 'active' : ''} aria-pressed={s.key === sub} onClick={() => { setSub(s.key); restartWith({ sub: s.key }); }}>{s.label}</button>)}
             </div>
           </div>
           <label className="check"><input type="checkbox" checked={accent} onChange={(e) => { setAccent(e.target.checked); restartWith({ accent: e.target.checked }); }} /> Accent beat 1</label>

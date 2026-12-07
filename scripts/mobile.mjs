@@ -192,7 +192,9 @@ await step('Bottom bar: the learning hubs and the tuner, five items that fit a 3
   await p.getByRole('heading', { name: 'Tuner' }).waitFor();
   // Play-along and the metronome lead the More sheet.
   await items.filter({ hasText: 'More' }).tap();
-  assert.deepEqual((await p.locator('.sheet .nav button').allInnerTexts()).slice(0, 3), ['Play-along', 'Metronome', 'Tuner']);
+  const sheetItems = await p.locator('.sheet .nav button').allInnerTexts();
+  assert.deepEqual(sheetItems.slice(0, 2), ['Play-along', 'Metronome']);
+  for (const inBar of ['Learn', 'Practice', 'Library', 'Tuner']) assert.ok(!sheetItems.includes(inBar), `the sheet repeats ${inBar} from the bottom bar`);
   await p.keyboard.press('Escape');
   await items.filter({ hasText: 'Library' }).tap();
   await p.getByRole('heading', { name: 'Library', exact: true }).waitFor();

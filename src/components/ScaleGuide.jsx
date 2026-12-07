@@ -59,9 +59,9 @@ export default function ScaleGuide({ bars, bar, chord, solfege }) {
       {useMode !== 'arp' && <p className="muted small-text">{g.why} Amber notes are chord tones: land on them on strong beats.</p>}
       <div className="toolbar">
         <div className="seg" aria-label="Guide mode">
-          <button className={useMode === 'scale' ? 'active' : ''} onClick={() => { setMode('scale'); save({ mode: 'scale' }); }}>Scale</button>
-          <button className={useMode === 'alt' ? 'active' : ''} disabled={!g.alt} title={g.alt ? `${g.alt}` : 'No alternative for this chord'} onClick={() => { setMode('alt'); save({ mode: 'alt' }); }}>Alternative{g.alt ? `: ${g.alt}` : ''}</button>
-          <button className={useMode === 'arp' ? 'active' : ''} onClick={() => { setMode('arp'); save({ mode: 'arp' }); }}>Arpeggio</button>
+          <button className={useMode === 'scale' ? 'active' : ''} aria-pressed={useMode === 'scale'} onClick={() => { setMode('scale'); save({ mode: 'scale' }); }}>Scale</button>
+          <button className={useMode === 'alt' ? 'active' : ''} aria-pressed={useMode === 'alt'} disabled={!g.alt} title={g.alt ? `${g.alt}` : 'No alternative for this chord'} onClick={() => { setMode('alt'); save({ mode: 'alt' }); }}>Alternative{g.alt ? `: ${g.alt}` : ''}</button>
+          <button className={useMode === 'arp' ? 'active' : ''} aria-pressed={useMode === 'arp'} onClick={() => { setMode('arp'); save({ mode: 'arp' }); }}>Arpeggio</button>
         </div>
         <select value={win} aria-label="Neck position" onChange={(e) => { const v = Number(e.target.value); setWin(v); save({ win: v }); }}>
           {WINDOWS.map((w, i) => <option key={w[2]} value={i}>{w[2]}</option>)}

@@ -60,13 +60,16 @@ const bebop=journey.diagnoseScale('C','Mixolydian','Bebop Dominant',false);
 assert.ok(bebop.some(l=>l.includes('leaves out')&&l.includes('7 (B)')),bebop.join(' | '));
 // journey: double-flat degree explained as "flatten twice"
 for(let i=0;i<400;i++){const q=journey.makeQuestion(journey.LEVELS[8],false);if(q.type==='degree'&&q.prompt.includes('diminished 7th')){assert.ok(q.explain().join(' ').includes('flatten twice'));break;}}
-// practice: seconds are buffered in memory and still counted
+// practice days: an answer marks today; the streak counts back from yesterday until today has one
 values.clear();
-practice.addPracticeSeconds(30);
-assert.equal(practice.getToday().seconds,30,'pending seconds visible');
-practice.flushPractice();
-assert.equal(storage.readData('gl-practice-v1',{}).days[storage.localDay()],30,'flush writes');
-assert.equal(practice.setGoalMin(0),8,'invalid goal falls back to default');
+assert.equal(practice.getStreak(),0,'no days, no streak');
+const dayBefore=(n)=>{const d=new Date();d.setDate(d.getDate()-n);return storage.localDay(d);};
+storage.writeData('gl-practice-v1',{days:{[dayBefore(1)]:40,[dayBefore(2)]:1},goalMin:8}); // old timer data (seconds) still counts
+assert.equal(practice.getStreak(),2,'an unfinished today keeps the streak');
+practice.markPracticeDay();practice.markPracticeDay();
+assert.equal(storage.readData('gl-practice-v1',{}).days[storage.localDay()],1,'a day is marked once');
+assert.equal(practice.getStreak(),3,'today extends the streak');
+const noGoal=JSON.parse(storage.exportBackup());noGoal.data['gl-practice-v1']={days:{[storage.localDay()]:1}};storage.importBackup(JSON.stringify(noGoal)); // backups without the old goal restore
 // audio: the nylon file named D5 sounds D#5 and is mapped there
 assert.match(audio,/'D#5': 'D5\.mp3'/);
 assert.doesNotMatch(audio,/\bD5: 'D5\.mp3'/);
@@ -74,7 +77,7 @@ assert.doesNotMatch(audio,/\bD5: 'D5\.mp3'/);
 const daily={day:storage.localDay(),stage:'review',index:0,correct:0,lessonId:'maj',reviewId:'maj',picked:null,question:{levelId:'maj',root:'C',sym:'',prompt:'Spell C',options:[{label:'C E G',correct:true},{label:'C Eb G',correct:false}],explanation:['x'],explanations:[['a'],['b']]}};
 const withDaily=JSON.parse(storage.exportBackup());withDaily.data['gl-daily-v1']=daily;storage.importBackup(JSON.stringify(withDaily));
 daily.question.explanations=[['a']];withDaily.data['gl-daily-v1']=daily;assert.throws(()=>storage.importBackup(JSON.stringify(withDaily)),'mismatched explanations rejected');
-console.log('PASS: transposition, grip spellings, scale diagnosis, double-flat wording, buffered practice time, nylon tuning map, daily backups.');
+console.log('PASS: transposition, grip spellings, scale diagnosis, double-flat wording, practice days, nylon tuning map, daily backups.');
 
 // values created inside the vm sandbox have their own Array prototype: compare as JSON
 const eq=(a,b,m)=>assert.equal(JSON.stringify(a),JSON.stringify(b),m);

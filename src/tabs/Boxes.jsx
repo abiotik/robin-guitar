@@ -31,8 +31,8 @@ export default function BoxesTab() {
         Scale boxes with each note's degree, and jazz chord shapes you can move to any root.
       </p>
       <div className="seg" style={{ marginBottom: 16 }}>
-        <button className={mode === 'scales' ? 'active' : ''} onClick={() => setMode('scales')}>Scale boxes</button>
-        <button className={mode === 'grips' ? 'active' : ''} onClick={() => setMode('grips')}>Chord grips</button>
+        <button className={mode === 'scales' ? 'active' : ''} aria-pressed={mode === 'scales'} onClick={() => setMode('scales')}>Scale boxes</button>
+        <button className={mode === 'grips' ? 'active' : ''} aria-pressed={mode === 'grips'} onClick={() => setMode('grips')}>Chord grips</button>
       </div>
       {mode === 'scales' ? <ScaleBoxes solfege={solfege} /> : <ChordGrips solfege={solfege} />}
     </div>
@@ -84,7 +84,7 @@ function ScaleBoxes({ solfege }) {
         <span className="muted">Root</span>
         <div className="seg">
           {DRILL_ROOTS.map((r) => (
-            <button key={r} className={r === root ? 'active' : ''} onClick={() => { setRoot(r); }}>{dn(r, solfege)}</button>
+            <button key={r} className={r === root ? 'active' : ''} aria-pressed={r === root} onClick={() => { setRoot(r); }}>{dn(r, solfege)}</button>
           ))}
         </div>
       </div>
@@ -94,15 +94,15 @@ function ScaleBoxes({ solfege }) {
           {SCALES.map((s, i) => <option key={s.name} value={i}>{s.name}</option>)}
         </select>
         <div className="seg">
-          <button className={labels === 'deg' ? 'active' : ''} onClick={() => setLabels('deg')}>Degrees</button>
-          <button className={labels === 'note' ? 'active' : ''} onClick={() => setLabels('note')}>Notes</button>
+          <button className={labels === 'deg' ? 'active' : ''} aria-pressed={labels === 'deg'} onClick={() => setLabels('deg')}>Degrees</button>
+          <button className={labels === 'note' ? 'active' : ''} aria-pressed={labels === 'note'} onClick={() => setLabels('note')}>Notes</button>
         </div>
       </div>
       <div className="row" style={{ marginBottom: 16 }}>
         <div className="seg">
-          <button className={box === -1 ? 'active' : ''} onClick={() => setBox(-1)}>Full neck</button>
+          <button className={box === -1 ? 'active' : ''} aria-pressed={box === -1} onClick={() => setBox(-1)}>Full neck</button>
           {boxes.map((b, i) => (
-            <button key={i} className={box === i ? 'active' : ''} onClick={() => setBox(i)}>{b.name}</button>
+            <button key={i} className={box === i ? 'active' : ''} aria-pressed={box === i} onClick={() => setBox(i)}>{b.name}</button>
           ))}
         </div>
         <button className="btn" onClick={playBox}><Play /> Play {box >= 0 ? boxes[box].name : 'scale'}</button>
@@ -142,7 +142,7 @@ function ChordGrips({ solfege }) {
           <span className="muted">Root</span>
           <div className="seg">
             {DRILL_ROOTS.map((r) => (
-              <button key={r} className={r === root ? 'active' : ''} onClick={() => setRoot(r)}>{dn(r, solfege)}</button>
+              <button key={r} className={r === root ? 'active' : ''} aria-pressed={r === root} onClick={() => setRoot(r)}>{dn(r, solfege)}</button>
             ))}
           </div>
         </div>
@@ -150,7 +150,7 @@ function ChordGrips({ solfege }) {
           <span className="muted">Chord</span>
           <div className="seg">
             {GRIP_SYMS.map((s) => (
-              <button key={s} className={s === sym ? 'active' : ''} onClick={() => setSym(s)}>{csym(s) || 'maj'}</button>
+              <button key={s} className={s === sym ? 'active' : ''} aria-pressed={s === sym} onClick={() => setSym(s)}>{csym(s) || 'maj'}</button>
             ))}
           </div>
           <span className="chip amber">

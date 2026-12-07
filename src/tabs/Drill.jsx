@@ -100,8 +100,8 @@ export default function DrillTab() {
       <h1>Chord drill</h1>
       <p className="sub">Name scale degrees and spell chords in any key with the major-scale rule.</p>
       <div className="seg" style={{ marginBottom: 16 }}>
-        <button className={mode === 'degree' ? 'active' : ''} onClick={() => setMode('degree')}>Scale degrees</button>
-        <button className={mode === 'spell' ? 'active' : ''} onClick={() => setMode('spell')}>Spell the chord</button>
+        <button className={mode === 'degree' ? 'active' : ''} aria-pressed={mode === 'degree'} onClick={() => setMode('degree')}>Scale degrees</button>
+        <button className={mode === 'spell' ? 'active' : ''} aria-pressed={mode === 'spell'} onClick={() => setMode('spell')}>Spell the chord</button>
       </div>
       {mode === 'degree'
         ? <QuizCard quiz={degreeQuiz} />

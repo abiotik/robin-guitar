@@ -1,4 +1,5 @@
 import { readData, writeData, localDay } from './storage.js';
+import { markPracticeDay } from './practice.js';
 // ─── Progress persistence (localStorage) ────────────────────────────────
 const KEY = 'gl-stats-v1';
 
@@ -21,6 +22,7 @@ export function recordResult(drillId, correct) {
   days[today] = (days[today] || 0) + 1;
   s._days = days;
   writeData(KEY, s);
+  markPracticeDay();
   return { ...d };
 }
 

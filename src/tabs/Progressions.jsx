@@ -196,8 +196,8 @@ export default function ProgressionsTab() {
 
           <div className="row band">
             <div className="seg" aria-label="Comping instrument">
-              <button className={comp === 'guitar' ? 'active' : ''} onClick={() => { setComp('guitar'); restartIfPlaying({ comp: 'guitar' }); }}><Guitar /> Guitar</button>
-              <button className={comp === 'piano' ? 'active' : ''} onClick={() => { setComp('piano'); restartIfPlaying({ comp: 'piano' }); }}><Piano /> Piano</button>
+              <button className={comp === 'guitar' ? 'active' : ''} aria-pressed={comp === 'guitar'} onClick={() => { setComp('guitar'); restartIfPlaying({ comp: 'guitar' }); }}><Guitar /> Guitar</button>
+              <button className={comp === 'piano' ? 'active' : ''} aria-pressed={comp === 'piano'} onClick={() => { setComp('piano'); restartIfPlaying({ comp: 'piano' }); }}><Piano /> Piano</button>
             </div>
             <button className={`btn toggle ${drums ? 'on' : ''}`} aria-pressed={drums} onClick={() => { setDrums(!drums); restartIfPlaying({ drums: !drums }); }}><Drum /> Drums</button>
             <button className={`btn toggle ${bassOn ? 'on' : ''}`} aria-pressed={bassOn} onClick={() => { setBassOn(!bassOn); restartIfPlaying({ bass: !bassOn }); }}><AudioWaveform /> Walking bass</button>

@@ -44,7 +44,7 @@ const TRACKS = {
     autoplay: false,
   },
   ear: {
-    label: 'Ear · intervals',
+    label: 'Ear',
     path: EAR_PATH,
     makeQ: (lvl) => makeEarQuestion(lvl),
     makeCpQ: (cp) => makeEarCheckpointQuestion(cp),
@@ -111,7 +111,7 @@ export default function JourneyTab({ onNavigate }) {
           <h2 className="h-inline drill-tracks-title">Drill tracks</h2>
           <div className="seg" style={{ marginBottom: 16 }}>
             {Object.entries(TRACKS).map(([id, t]) => (
-              <button key={id} className={track === id ? 'active' : ''} onClick={() => pickTrack(id)}>
+              <button key={id} className={track === id ? 'active' : ''} aria-pressed={track === id} onClick={() => pickTrack(id)}>
                 {id === 'chords' && <Music2 style={{ width: 14, height: 14, marginRight: 4, verticalAlign: '-2px' }} />}
                 {id === 'scales' && <ListMusic style={{ width: 14, height: 14, marginRight: 4, verticalAlign: '-2px' }} />}
                 {id === 'ear' && <Ear style={{ width: 14, height: 14, marginRight: 4, verticalAlign: '-2px' }} />}
@@ -164,7 +164,6 @@ function ForYourCourse({ onNavigate, onStart }) {
   </section>;
 }
 
-// Streak only: the practice timer already lives in the sidebar / More sheet.
 function Header() {
   const streak = getStreak();
   if (streak < 1) return null;

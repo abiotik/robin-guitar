@@ -243,6 +243,7 @@ await step('Play-along: count-in then the bar highlight moves', async () => {
 
 await step('Play-along by keyboard: Enter or Space picks a bar and steps through its chords; after a click Space still plays', async () => {
   await page.goto(`${BASE}#/prog`); await page.reload();
+  await page.getByLabel('Tune').selectOption({ label: 'Jazz Blues' });
   const cells = page.locator('.chart-grid .bar-cell');
   const multi = await cells.evaluateAll((els) => els.findIndex((e) => e.querySelectorAll('.chords span').length > 1));
   assert.ok(multi > 0, 'the default chart has a two-chord bar');

@@ -66,7 +66,7 @@ export default function TwoFiveOneTab() {
       <div className="card">
         <div className="toolbar">
           <div className="seg" aria-label="Cadence type">
-            {Object.entries(CADENCES).map(([id, c]) => <button key={id} className={type === id ? 'active' : ''} onClick={() => setType(id)}>{c.label}</button>)}
+            {Object.entries(CADENCES).map(([id, c]) => <button key={id} className={type === id ? 'active' : ''} aria-pressed={type === id} onClick={() => setType(id)}>{c.label}</button>)}
           </div>
           <label className="row tight">Key
             <select value={key} onChange={(e) => setKey(e.target.value)}>

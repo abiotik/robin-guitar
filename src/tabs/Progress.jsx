@@ -1,22 +1,30 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Flame, Check } from 'lucide-react';
+import { Flame } from 'lucide-react';
 import AchievementIcon from '../components/AchievementIcon.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 
 const RESET_SCOPES = {
   drills: { option: 'Drill scores only', title: 'Reset drill scores?', verb: 'Reset drill scores' },
   journey: { option: 'Theory course progress, Practice mastery & achievements', title: 'Reset your theory course, Practice mastery and achievements?', verb: 'Reset course and mastery' },
-  practice: { option: 'Practice time & playing history', title: 'Reset practice time and playing history?', verb: 'Reset practice time' },
+  practice: { option: 'Streak & playing history', title: 'Reset your streak and playing history?', verb: 'Reset streak and history' },
   all: { option: 'All progress', title: 'Reset all progress?', verb: 'Reset all progress' },
 };
 import { loadStats, DRILL_NAMES } from '../stats.js';
-import { getHistory, getToday, getStreak, setGoalMin, fmt, flushPractice } from '../practice.js';
+import { getStreak } from '../practice.js';
 import { exportBackup, importBackup, resetProgress, readData, localDay } from '../storage.js';
 import { ACHIEVEMENTS, loadJourney, LEVELS, SCALE_LEVELS, EAR_PATH, levelState, checkAchievements } from '../journey.js';
 
+function StreakLine() {
+  const streak = getStreak();
+  return <p className="streak-line">
+    {streak > 0 ? <><Flame aria-hidden="true" className="inline-icon" /> <b>{streak}-day streak.</b> </> : null}
+    A day counts toward your streak once you answer one question in a lesson, a drill or Practice.
+  </p>;
+}
+
 function AchievementsCard() {
   const j = loadJourney();
-  const earned = Object.keys(j.ach).length;
+  const earned = ACHIEVEMENTS.filter((a) => j.ach[a.id]).length;
   const allLevels = [...LEVELS, ...SCALE_LEVELS, ...EAR_PATH.filter(l=>l.kind==='level')];
   const doneLevels = allLevels.filter((l) => levelState(j, l.id).done).length;
   return (
@@ -40,70 +48,9 @@ function AchievementsCard() {
   );
 }
 
-function PracticeCard() {
-  const [goalText, setGoalText] = useState(() => String(getToday().goalMin));
-  const today = getToday();
-  const goalMin = today.goalMin;
-  useEffect(() => { setGoalText(String(goalMin)); }, [goalMin]);
-  const commitGoal = () => { const n = Number(goalText); setGoalText(String(n >= 1 ? setGoalMin(n) : goalMin)); };
-  const streak = getStreak();
-  const hist = getHistory(14);
-  const goalSec = goalMin * 60;
-  const scale = Math.max(goalSec * 1.3, ...hist.map((d) => d.seconds));
-
-  return (
-    <div className="card">
-      <h3 style={{ marginTop: 0 }}>Daily practice</h3>
-      <div className="row" style={{ gap: 16 }}>
-        {today.seconds > 0 && (
-          <span className="chip" style={today.seconds >= goalSec ? { color: 'var(--good-text)' } : undefined}>
-            {today.seconds >= goalSec ? <><Check aria-hidden="true" /> Today {fmt(today.seconds)}, goal met</> : `Today ${fmt(today.seconds)}, ${fmt(goalSec - today.seconds)} to go`}
-          </span>
-        )}
-        {streak > 0 && <span className="chip"><Flame aria-hidden="true" /> {streak}-day streak</span>}
-        <span className="muted" style={{ marginLeft: 'auto' }}>
-          <label>Goal{' '}
-          <input
-            type="number" min="1" max="240" value={goalText}
-            onChange={(e) => setGoalText(e.target.value)} onBlur={commitGoal}
-            onKeyDown={(e) => { if (e.key === 'Enter') commitGoal(); }}
-            style={{ width: 72 }}
-          />{' '}
-          min/day</label>
-        </span>
-      </div>
-
-      <h3>Practice minutes · last 14 days</h3>
-      {hist.some((d) => d.seconds > 0) ? <>
-        <div className="day-bars minutes">
-          <div className="goal-line" style={{ bottom: `${(100 * goalSec) / scale}%` }} />
-          {hist.map((d) => (
-            <div key={d.key} className="day-bar" title={`${d.key}: ${fmt(d.seconds)}`}>
-              <div
-                className="fill"
-                style={{
-                  height: `${(100 * d.seconds) / scale}%`,
-                  background: d.seconds >= goalSec ? 'var(--green)' : undefined,
-                }}
-              />
-            </div>
-          ))}
-        </div>
-        <div className="day-labels">
-          {hist.map((d) => <span key={d.key}>{d.label}</span>)}
-        </div>
-      </> : <p className="muted">No practice time yet. Minutes appear here once you start practising.</p>}
-      <p className="muted small-text" style={{ marginBottom: 0 }}>
-        Time counts while you use the visible app or play along with audio. Pause or resume the timer whenever you need.
-        {hist.some((d) => d.seconds > 0) ? ` The dashed line is your ${goalMin}-minute goal.` : ''}
-      </p>
-    </div>
-  );
-}
-
 export default function ProgressTab() {
   const [stats, setStats] = useState(loadStats);
-  const [revision, setRevision] = useState(0);
+  const [, setRevision] = useState(0);
   useEffect(() => { checkAchievements(); }, []);
   useEffect(() => { const update = () => { setStats(loadStats()); setRevision(n=>n+1); }; window.addEventListener('gl-data-change', update); return () => window.removeEventListener('gl-data-change', update); }, []);
 
@@ -125,9 +72,9 @@ export default function ProgressTab() {
   return (
     <div>
       <h1>Progress</h1>
-      <p className="sub">Practice time, streaks, achievements and drill accuracy.</p>
+      <p className="sub">Your streak, achievements and drill accuracy.</p>
+      <StreakLine />
 
-      <PracticeCard revision={revision} />
       <AchievementsCard />
       <PlayingCard />
 
@@ -193,7 +140,6 @@ function DataControls() {
   const [backup, setBackup] = useState(null);
   const input = useRef(null);
   const download = async () => {
-    flushPractice();
     const text = exportBackup();
     const name = `guitar-learner-backup-${localDay()}.json`;
     try {
@@ -210,7 +156,6 @@ function DataControls() {
     setMessage('Backup file created. If no download appears, use “Copy backup text” and paste it into a note or email.');
   };
   const copy = async () => {
-    flushPractice();
     try { await navigator.clipboard.writeText(exportBackup()); setMessage('Backup copied to the clipboard. Paste it somewhere safe.'); }
     catch { setMessage('Copy failed on this device. Use “Export backup” instead.'); }
   };

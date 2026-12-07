@@ -5,7 +5,7 @@ import { LEVELS, CHORD_PATH, loadJourney, levelState, nextPathStep, makeQuestion
 import { localDay, readData, writeData } from '../storage.js';
 import { dchord, dn, majorScale, noteForDegree } from '../theory.js';
 import { playProgression, stopAll } from '../audio.js';
-import { getToday, getStreak, fmt } from '../practice.js';
+import { getStreak } from '../practice.js';
 import PlayOnGuitar from '../components/PlayOnGuitar.jsx';
 import Options, { NextButton } from '../components/Options.jsx';
 import { useTransportRunning } from '../hooks.js';
@@ -102,7 +102,6 @@ function JazzPractice({ onNavigate }) {
     } catch { if (alive.current) setError('Could not start playback. Try again.'); }
   };
   const complete = () => { stop(); setSession({ ...session, stage: 'done' }); };
-  const today = getToday();
   const streak = getStreak();
   const explanationFor = (s) => (s.question.explanations?.[s.picked]) || s.question.explanation;
 
@@ -123,7 +122,6 @@ function JazzPractice({ onNavigate }) {
           <button className="btn primary big" onClick={start}><Play /> Start a chord session</button>
           <div className="hero-stats">
             <span>About 8 minutes</span>
-            <span>{fmt(today.seconds)} of {today.goalMin} min today</span>
             {streak > 0 && <span><Flame aria-hidden="true" className="inline-icon" /> {streak}-day streak</span>}
           </div>
         </section>

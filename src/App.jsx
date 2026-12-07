@@ -21,7 +21,6 @@ const MetronomeTab = page(() => import('./tabs/Metronome.jsx'));
 const TunerTab = page(() => import('./tabs/Tuner.jsx'));
 const ProgressTab = page(() => import('./tabs/Progress.jsx'));
 import { stopAll, loadTone } from './audio.js';
-import PracticeWidget from './components/PracticeWidget.jsx';
 import SettingsDialog from './components/SettingsDialog.jsx';
 import Logo from './components/Logo.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
@@ -58,13 +57,13 @@ const SIDEBAR = [
   { label: null, items: ['today', 'journey', 'theory', 'progress'] },
   { label: 'Tools', items: ['prog', 'metronome', 'tuner'] },
 ];
-// Phone "More" sheet: every page, grouped. The tools used with the guitar in
-// hand come first.
+// Phone "More" sheet: the pages the bottom bar doesn't have, grouped. The
+// tools used with the guitar in hand come first.
 const SHEET = [
-  { label: 'Tools', items: ['prog', 'metronome', 'tuner'] },
-  { label: 'Learn', items: ['today', 'journey', 'theory', 'progress'] },
+  { label: 'Tools', items: ['prog', 'metronome'] },
   { label: 'Practice', items: ['session', 'drill', 'ear', 'fretboard', '251'] },
   { label: 'Library', items: ['reference', 'boxes'] },
+  { label: 'You', items: ['progress'] },
 ];
 // Phone bottom bar: the three learning hubs and the tuner. Practice tools
 // (Fretboard, Chord drill …) open from the Practice hub; Play-along and the
@@ -220,7 +219,6 @@ export default function App() {
           <aside className="sidebar" aria-label="Sidebar">
             <div className="brand"><Logo /> <span>Robin Guitar<small>jazz guitar · practice</small></span></div>
             {navList(SIDEBAR, true)}
-            <PracticeWidget />
             <a className="nav-settings about-link" href="./about.html"><Info aria-hidden="true" /> <span className="label">About Robin Guitar</span></a>
             <button className="nav-settings" onClick={() => setSettingsOpen(true)}><SettingsIcon aria-hidden="true" /> <span className="label">Settings</span></button>
           </aside>
@@ -263,7 +261,6 @@ export default function App() {
               {/* unslop-anything-ignore clickable-div -- stops a tap inside the sheet from closing it */}
               <div className="sheet" id="more-sheet" ref={sheetRef} role="dialog" aria-modal="true" aria-label="All sections" onClick={(e) => e.stopPropagation()}>
                 {navList(SHEET, false)}
-                <PracticeWidget />
               </div>
             </div>
           )}

@@ -1,7 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { useSettings } from '../settings.js';
-import { getToday, setGoalMin } from '../practice.js';
 
 const VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
 
@@ -9,7 +8,7 @@ function Seg({ value, options, onChange, label }) {
   return (
     <div className="seg" role="radiogroup" aria-label={label}>
       {options.map(([v, text]) => (
-        <button key={String(v)} role="radio" aria-checked={value === v} className={value === v ? 'active' : ''} onClick={() => onChange(v)}>{text}</button>
+        <button key={String(v)} role="radio" aria-checked={value === v} className={value === v ? 'active' : ''} aria-pressed={value === v} onClick={() => onChange(v)}>{text}</button>
       ))}
     </div>
   );
@@ -18,20 +17,13 @@ function Seg({ value, options, onChange, label }) {
 export default function SettingsDialog({ open, onClose }) {
   const { settings, update } = useSettings();
   const ref = useRef(null);
-  const [goal, setGoal] = useState(() => String(getToday().goalMin));
 
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) { setGoal(String(getToday().goalMin)); d.showModal?.(); }
+    if (open && !d.open) d.showModal?.();
     if (!open && d.open) d.close();
   }, [open]);
-
-  const commitGoal = () => {
-    const n = Number(goal);
-    if (Number.isFinite(n) && n >= 1) setGoal(String(setGoalMin(n)));
-    else setGoal(String(getToday().goalMin));
-  };
 
   return (
     <dialog ref={ref} className="dialog" onClose={onClose} onCancel={onClose} aria-labelledby="settings-title"
@@ -54,14 +46,6 @@ export default function SettingsDialog({ open, onClose }) {
           <div><b>Fretboard orientation</b><small>Mirror every neck diagram for left-handed players.</small></div>
           <Seg label="Fretboard orientation" value={settings.leftHanded} onChange={(v) => update({ leftHanded: v })} options={[[false, 'Right-handed'], [true, 'Left-handed']]} />
         </div>
-        <div className="setting">
-          <div><b>Daily goal</b><small>Minutes of practice that count toward your streak.</small></div>
-          <label className="row tight">
-            <input type="number" min="1" max="240" value={goal} onChange={(e) => setGoal(e.target.value)} onBlur={commitGoal}
-              onKeyDown={(e) => { if (e.key === 'Enter') commitGoal(); }} aria-label="Daily goal in minutes" /> min
-          </label>
-        </div>
-
         <div className="setting">
           <div><b>Starting point</b><small>Take the level check again or pick what you know. Finished lessons and scores stay.</small></div>
           <button className="btn" onClick={() => { update({ welcomed: false }); onClose(); }}>Choose where to start</button>

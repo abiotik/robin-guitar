@@ -7,6 +7,7 @@ import {
   endSession, finishPlacement, learnStep, lessonsOf, loadProfile, nextLessonId, nextPlacementIndex, pickAnswer,
   practiceFor, recommendedCourse, restartPlacement, saveProfile, startPractice, startSession, suggestion, topicResults, undoPlacement,
 } from '../learner.js';
+import { markPracticeDay } from '../practice.js';
 import { playChord, stopAll } from '../audio.js';
 import { useDataVersion, useHotkeys } from '../hooks.js';
 import Options, { NextButton } from './Options.jsx';
@@ -420,7 +421,7 @@ function QuestionCard({ p, save }) {
     <p className="learn-step">{label}</p>
     <h2 className="learn-question" id="q-prompt">{q.prompt}</h2>
     <Options key={q.prompt + (q.retry ? 'r' : '')} options={q.choices.map((c, i) => ({ label: c, correct: i === q.answer }))}
-      picked={answered ? s.picked : null} onPick={(i) => save(pickAnswer(p, i))} onNext={() => save(continueSession(p))} layout="wide" />
+      picked={answered ? s.picked : null} onPick={(i) => { save(pickAnswer(p, i)); markPracticeDay(); }} onNext={() => save(continueSession(p))} layout="wide" />
     {answered && <div className={`explain ${right ? 'good' : 'bad'}`} role="status">
       <p className="feedback-title">{right ? <><Check aria-hidden="true" /> Correct.</> : 'Not quite.'}</p>
       {!right && <p>You chose <b>{q.choices[s.picked]}</b>. The correct answer is <b>{q.choices[q.answer]}</b>.</p>}
