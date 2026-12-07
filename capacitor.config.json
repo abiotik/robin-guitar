@@ -2,5 +2,5 @@
   "appId": "com.tik.guitarlearner",
   "appName": "Robin Guitar",
   "webDir": "dist",
-  "android": { "backgroundColor": "#131019" }
+  "android": { "backgroundColor": "#f1f2f4" }
 }

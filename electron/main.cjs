@@ -12,7 +12,7 @@ function createWindow() {
     minWidth: 360,
     minHeight: 500,
     title: 'Robin Guitar',
-    backgroundColor: '#131019',
+    backgroundColor: '#f1f2f4',
     autoHideMenuBar: process.platform !== 'darwin',
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });

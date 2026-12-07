@@ -6,6 +6,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 export default [
   { ignores: ['dist/**', 'release/**', 'android/**', 'node_modules/**', '.checks/**'] },
   js.configs.recommended,
+  { files: ['public/startup-splash.js'], languageOptions: { globals: globals.browser } },
   {
     files: ['src/**/*.{js,jsx}'],
     languageOptions: {

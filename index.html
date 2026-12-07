@@ -40,7 +40,7 @@
       "sameAs": "https://github.com/abiotik/robin-guitar"
 }
     </script>
-    <meta name="theme-color" content="#14241e" />
+    <meta name="theme-color" content="#161412" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
@@ -52,15 +52,48 @@
         document.documentElement.dataset.theme = light ? 'light' : 'dark';
       } catch (e) { document.documentElement.dataset.theme = 'dark'; }
     </script>
-    <style>html[data-theme='dark'], html[data-theme='dark'] body { background: #14241e; } html[data-theme='light'], html[data-theme='light'] body { background: #f7f4eb; } body { margin: 0; }</style>
+    <style>
+      html[data-theme='dark'], html[data-theme='dark'] body { background: #161412; }
+      html[data-theme='light'], html[data-theme='light'] body { background: #f6f4f0; }
+      body { margin: 0; }
+      #startup-splash { position: fixed; inset: 0; z-index: 99999; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: #f1f2f4; }
+      #startup-splash[hidden] { display: none; }
+      #startup-splash svg { display: block; width: 100%; height: 100%; }
+      #startup-splash .splash-note { font: 600 6.6px system-ui, sans-serif; fill: #173d32; text-anchor: middle; dominant-baseline: central; }
+      #startup-splash .splash-word { font: 22px Georgia, serif; letter-spacing: -1px; fill: #23252a; text-anchor: middle; }
+      .app-loading { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; color: #f3efe8; font-family: system-ui, sans-serif; text-align: center; }
+      html[data-theme='light'] .app-loading { color: #1f1d1a; }
+      .app-loading img { display: block; width: 76px; height: 76px; margin: 0 auto 16px; }
+      .app-loading strong { display: block; font-size: 22px; letter-spacing: -.02em; }
+      .app-loading p { margin: 8px 0 0; font-size: 14px; }
+      .app-loading .loading-help { display: none; max-width: 28rem; padding: 0 24px; }
+      .app-loading.delayed .loading-help { display: block; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
-    <noscript>
+    <div id="root">
+      <div class="app-loading" role="status">
+        <div>
+          <img src="./icon.svg" alt="" width="76" height="76" />
+          <strong>Robin Guitar</strong>
+          <p>Loading…</p>
+          <p class="loading-help">Taking longer than expected. Check your connection and reload the page.</p>
+        </div>
+      </div>
+    </div>
+    <script>
+      window.setTimeout(function () {
+        var loading = document.querySelector('.app-loading');
+        if (loading) loading.classList.add('delayed');
+      }, 12000);
+    </script>
+    <noscript><style>.app-loading { display: none; }</style>
       <h1>Robin Guitar — free guitar theory app</h1>
       <p>Learn notes, scales, intervals and chords with interactive lessons and daily theory exercises. Enable JavaScript to use the app.</p>
       <p><a href="./about.html">About Robin Guitar and its theory courses</a> · <a href="https://github.com/abiotik/robin-guitar">Free, open-source guitar theory software on GitHub</a></p>
     </noscript>
+    <button id="startup-splash" type="button" aria-label="Skip Robin Guitar intro" hidden><svg aria-hidden="true"></svg></button>
+    <script src="./startup-splash.js"></script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
