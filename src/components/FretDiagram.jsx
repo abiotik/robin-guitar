@@ -1,5 +1,6 @@
 import React, { useContext } from 'react';
 import { SettingsContext } from '../settings.js';
+import { dn } from '../theory.js';
 
 // Horizontal fretboard diagram (high E on top, as a player looks down).
 // dots: [{ string 0(lowE)..5(highE), fret, label, isRoot, dim, highlight, spec }]
@@ -28,11 +29,13 @@ function Cross({ x, y, size, color }) {
 }
 
 export default function FretDiagram({
-  dots, from = 0, to = 15, mutedStrings = [], stringLabels = ['E', 'A', 'D', 'G', 'B', 'E'],
+  dots, from = 0, to = 15, mutedStrings = [], stringLabels: labelsProp,
   fretWidth = 54, compact = false, label, onFretClick, hitString = null,
 }) {
   const { settings } = useContext(SettingsContext);
   const lefty = !!settings?.leftHanded;
+  // Open-string names follow the note-name setting (E or Mi).
+  const stringLabels = labelsProp || ['E', 'A', 'D', 'G', 'B', 'E'].map((n) => dn(n, !!settings?.solfege));
   const showOpen = from === 0;
   const pad = { l: showOpen ? 50 : 30, r: 16, t: 14, b: 26 };
   const rowH = compact ? 24 : 28;

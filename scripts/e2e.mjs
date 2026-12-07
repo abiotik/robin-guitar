@@ -583,6 +583,20 @@ await step('Journey: a new path shows the open step and the next locked one; the
   await ctx.close();
 });
 
+await step('Solfège: string names, diagram labels and quiz answers use Do Ré Mi', async () => {
+  const ctx = await browser.newContext();
+  await ctx.addInitScript(() => { localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true, solfege: true })); });
+  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  await p.goto(`${BASE}#/fretboard`);
+  assert.match(await p.locator('.quiz-prompt').innerText(), /string 6 · low Mi/);
+  const labels = await p.locator('.fret-diagram').first().locator('text').evaluateAll((els) => els.map((e) => e.textContent));
+  for (const n of ['Mi', 'La', 'Ré', 'Sol', 'Si']) assert.ok(labels.includes(n), `diagram string label ${n}`);
+  assert.ok(!labels.includes('E'), 'no letter string names left');
+  await p.getByRole('button', { name: 'Find the note' }).click();
+  assert.match(await p.locator('.quiz-prompt').innerText(), /on string \d · (low |high )?(Mi|La|Ré|Sol|Si)/);
+  await ctx.close();
+});
+
 await step('Journey: a finished path still shows every level and the Mastery mix', async () => {
   const ctx = await browser.newContext();
   await ctx.addInitScript(() => {

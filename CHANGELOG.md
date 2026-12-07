@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Bug sweep
+- **Library, chapter 5 on a phone:** the table of diatonic chords pushed the whole page 104 px wider than the screen. The chapter now keeps the page width and the table scrolls inside its card.
+- **Solfège:** string names follow the note-name setting everywhere: "string 6 · low Mi" in Fretboard notes, the string picker, the landmark lines and the string labels on every neck diagram.
+- **Speed round:** the timer uses a drawn icon instead of the ⏱ character.
+- Find the note no longer adds a ▸ character to the string name; the band along the neck marks the string.
+- Checked with a crawler that pressed every button, chose every option and tried empty, zero, negative and huge numbers on all 14 pages, on a phone and a desktop: no script errors, no error screens.
+
 ### Bottom bar and the fretboard on a phone
 - **Bottom bar:** the five items share the full width again. The bar still had six columns from an earlier layout, so an empty slot sat at the right edge. While the More sheet is open, only More is highlighted.
 - **Fretboard notes, Find the note:** the asked string is marked along the whole neck with a band and an accent string, so it stays visible after the string names scroll off a phone screen. The edges of the neck fade where frets are hidden, and a line says to swipe. "Streak 0 · best 0" no longer shows before the first answer.

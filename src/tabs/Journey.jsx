@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useContext } from 'react';
-import { Lock, CheckCircle2, Play, Zap, Trophy, ArrowLeft, Volume2, Flame, Ear, Music2, ListMusic, Flag, Target, Guitar, Repeat, GraduationCap } from 'lucide-react';
+import { Lock, CheckCircle2, Play, Zap, Trophy, ArrowLeft, Volume2, Flame, Ear, Music2, ListMusic, Flag, Target, Guitar, Repeat, GraduationCap, Timer } from 'lucide-react';
 import { SolfegeContext } from '../App.jsx';
 import {
   LEVELS, CHORD_PATH, EAR_PATH, SCALE_PATH, SCALE_LEVELS, PASS_POINTS, CP_QUESTIONS, CP_PASS,
@@ -503,7 +503,7 @@ function Speed({ cfg, solfege, lvl, onExit, onToast }) {
       {!over ? (
         <div className={`card speed-card ${flash}`}>
           <div className="row" style={{ justifyContent: 'space-between' }}>
-            <span className="chip accent" style={{ fontSize: 14 }}>⏱ {left}s</span>
+            <span className="chip accent" style={{ fontSize: 14 }}><Timer aria-hidden="true" className="inline-icon" /> {left}s</span>
             <span className="chip amber" style={{ fontSize: 14 }}>{score} correct</span>
           </div>
           <div className="row" style={{ margin: '16px 0' }}>

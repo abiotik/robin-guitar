@@ -10,7 +10,9 @@ import { NextButton } from '../components/Options.jsx';
 import { useHotkeys } from '../hooks.js';
 
 const TUNING = [40, 45, 50, 55, 59, 64]; // low E → high E
-const STRING_NAMES = ['6 · low E', '5 · A', '4 · D', '3 · G', '2 · B', '1 · high E'];
+const OPEN = ['E', 'A', 'D', 'G', 'B', 'E'];
+// "6 · low E" … "1 · high E"; with solfège on, "6 · low Mi" … "1 · high Mi".
+const stringName = (s, solfege = false) => `${6 - s} · ${s === 0 ? 'low ' : s === 5 ? 'high ' : ''}${dn(OPEN[s], solfege)}`;
 const PC_OPTIONS = [
   { pc: 0, sharp: 'C' }, { pc: 1, sharp: 'C#', flat: 'Db' }, { pc: 2, sharp: 'D' }, { pc: 3, sharp: 'D#', flat: 'Eb' },
   { pc: 4, sharp: 'E' }, { pc: 5, sharp: 'F' }, { pc: 6, sharp: 'F#', flat: 'Gb' }, { pc: 7, sharp: 'G' },
@@ -112,7 +114,7 @@ export default function FretboardTab({ onNavigate }) {
     const pc = midi % 12;
     const target = PC_OPTIONS[pc];
     return {
-      prompt: <>What note is on string <span className="amber">{STRING_NAMES[s]}</span>, fret <span className="amber">{fret}</span>?</>,
+      prompt: <>What note is on string <span className="amber">{stringName(s, solfege)}</span>, fret <span className="amber">{fret}</span>?</>,
       options: PC_OPTIONS.map((o) => ({ key: String(o.pc), label: optLabel(o) })),
       correct: String(pc),
       midi, s, fret,
@@ -138,7 +140,7 @@ export default function FretboardTab({ onNavigate }) {
         <QuizCard quiz={quiz} layout="notes">
           <ScrollNeck focusFret={quiz.q.fret} maxFret={Math.max(12, hi)}>
             <FretDiagram dots={[{ string: quiz.q.s, fret: quiz.q.fret, highlight: true, label: '?' }]} from={0} to={Math.max(12, hi)} fretWidth={48}
-              label={`String ${STRING_NAMES[quiz.q.s]}, fret ${quiz.q.fret}`} />
+              label={`String ${stringName(quiz.q.s, solfege)}, fret ${quiz.q.fret}`} />
           </ScrollNeck>
         </QuizCard>
       ) : (
@@ -149,8 +151,8 @@ export default function FretboardTab({ onNavigate }) {
         <div className="toolbar">
           <div className="seg" aria-label="Strings to practise">
             {[0, 1, 2, 3, 4, 5].map((s) => (
-              <button key={s} className={strings.includes(s) ? 'active' : ''} aria-pressed={strings.includes(s)} onClick={() => toggleString(s)} aria-label={`String ${STRING_NAMES[s]}`}>
-                {['E', 'A', 'D', 'G', 'B', 'e'][s]}
+              <button key={s} className={strings.includes(s) ? 'active' : ''} aria-pressed={strings.includes(s)} onClick={() => toggleString(s)} aria-label={`String ${stringName(s, solfege)}`}>
+                {s === 5 && !solfege ? 'e' : dn(OPEN[s], solfege)}
               </button>
             ))}
           </div>
@@ -184,13 +186,14 @@ function StepBar({ stepIdx, onStep }) {
 }
 
 function LearningPlan({ stepIdx, strings, optLabel, onStep, onNavigate, children }) {
+  const solfege = useContext(SolfegeContext);
   const one = strings.length === 1 ? strings[0] : null;
   return (
     <section className="card fret-plan">
       <h2>Learn the neck string by string</h2>
       {stepIdx >= 0 && <p className="muted">{STEPS[stepIdx].tip}</p>}
       {children}
-      {one !== null && <p className="small-text"><b>Landmarks on the {STRING_NAMES[one].split(' · ')[1]} string:</b> {LANDMARKS.map((f) => `${f === 0 ? 'open' : f} ${optLabel(PC_OPTIONS[(TUNING[one] + f) % 12])}`).join(' · ')}</p>}
+      {one !== null && <p className="small-text"><b>Landmarks on the {stringName(one, solfege).split(' · ')[1]} string:</b> {LANDMARKS.map((f) => `${f === 0 ? 'open' : f} ${optLabel(PC_OPTIONS[(TUNING[one] + f) % 12])}`).join(' · ')}</p>}
       <details className="fret-tips">
         <summary>All steps{one !== null ? ' and the landmark diagram' : ''}</summary>
         <ol className="fret-steps">
@@ -203,7 +206,7 @@ function LearningPlan({ stepIdx, strings, optLabel, onStep, onNavigate, children
         {one !== null && (
           <ScrollNeck focusFret={6} maxFret={12}>
             <FretDiagram dots={LANDMARKS.map((f) => ({ string: one, fret: f, isRoot: true, label: optLabel(PC_OPTIONS[(TUNING[one] + f) % 12]).split(' / ')[0] }))} from={0} to={12} fretWidth={48}
-              label={`Landmark notes on string ${STRING_NAMES[one]}`} />
+              label={`Landmark notes on string ${stringName(one, solfege)}`} />
           </ScrollNeck>
         )}
       </details>
@@ -254,17 +257,17 @@ function FindTheNote({ strings, frets: allowed, lo, hi, solfege, optLabel }) {
     : [];
   return (
     <div className="card quiz-card">
-      <div className="quiz-prompt">Find <span className="amber">{optLabel(PC_OPTIONS[q.pc])}</span> on string <span className="amber">{STRING_NAMES[q.s]}</span></div>
+      <div className="quiz-prompt">Find <span className="amber">{optLabel(PC_OPTIONS[q.pc])}</span> on string <span className="amber">{stringName(q.s, solfege)}</span></div>
       <p className="muted small-text">Tap the fret on the highlighted string, between frets {lo} and {hi}.</p>
       <div className="find-board" data-string={q.s}>
         <ScrollNeck focusFret={picked ? picked.fret : (lo + hi) / 2} maxFret={Math.max(12, hi)}>
           <FretDiagram dots={dots} from={0} to={Math.max(12, hi)} fretWidth={48} onFretClick={choose} hitString={q.s}
-            stringLabels={['E', 'A', 'D', 'G', 'B', 'E'].map((l, i) => (i === q.s ? `▸${l}` : l))} />
+          />
         </ScrollNeck>
       </div>
       {picked && (
         <div className={`explain ${correct ? 'good' : 'bad'}`} role="status">
-          <b>{correct ? 'Correct.' : 'Not quite.'}</b> {optLabel(PC_OPTIONS[q.pc])} on string {STRING_NAMES[q.s]} is at fret {q.frets.join(' and ')}. {landmarkHint(q.s, q.frets[0], optLabel)}
+          <b>{correct ? 'Correct.' : 'Not quite.'}</b> {optLabel(PC_OPTIONS[q.pc])} on string {stringName(q.s, solfege)} is at fret {q.frets.join(' and ')}. {landmarkHint(q.s, q.frets[0], optLabel)}
         </div>
       )}
       <div className="quiz-foot">
