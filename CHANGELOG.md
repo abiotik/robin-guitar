@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bottom bar and the fretboard on a phone
+- **Bottom bar:** the five items share the full width again. The bar still had six columns from an earlier layout, so an empty slot sat at the right edge. While the More sheet is open, only More is highlighted.
+- **Fretboard notes, Find the note:** the asked string is marked along the whole neck with a band and an accent string, so it stays visible after the string names scroll off a phone screen. The edges of the neck fade where frets are hidden, and a line says to swipe. "Streak 0 · best 0" no longer shows before the first answer.
+
 ### Answer boxes
 - **Fretboard notes and Ear training:** after an answer, the result is a tick or a cross in the corner of the box, and the words stay for screen readers. Before, "Your answer · correct" ran out of the narrow note boxes and made the box taller.
 - Note answer boxes on a wide screen are wide enough for "G♯ / A♭" on one line.

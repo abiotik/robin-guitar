@@ -243,7 +243,7 @@ export default function App() {
           <nav className="bottom-nav" aria-label="Quick navigation">
             {BOTTOM.map((id) => {
               const t = byId(id); const Icon = t.icon;
-              const on = tab === id || (hub === id && !BOTTOM.includes(tab));
+              const on = !moreOpen && (tab === id || (hub === id && !BOTTOM.includes(tab)));
               return (
                 <button key={id} className={on ? 'active' : ''} aria-current={tab === id ? 'page' : on ? 'true' : undefined} onClick={() => navigate(id)}
                   aria-label={SHORT[id] && t.label.startsWith(SHORT[id]) ? t.label : undefined}>

@@ -68,10 +68,13 @@ export default function FretDiagram({
           ? <g key={`in${f}`}><circle cx={X(dotX(f))} cy={(stringY(4) + stringY(3)) / 2} r="3.6" fill="var(--inlay)" /><circle cx={X(dotX(f))} cy={(stringY(2) + stringY(1)) / 2} r="3.6" fill="var(--inlay)" /></g>
           : <circle key={`in${f}`} cx={X(dotX(f))} cy={(stringY(2) + stringY(3)) / 2} r="3.6" fill="var(--inlay)" />
       ))}
+      {/* the string a "find the note" question asks about: a band along the whole neck,
+          so it stays visible when the string names have scrolled off a phone screen */}
+      {hitString != null && <rect className="hit-band" x={Math.min(X(pad.l), X(w - pad.r))} y={stringY(hitString) - rowH / 2 + 2} width={w - pad.l - pad.r} height={rowH - 4} rx="3" />}
       {/* strings + labels */}
       {stringLabels.map((sl, s) => (
         <g key={s}>
-          <line x1={X(pad.l - (showOpen ? 0 : 6))} y1={stringY(s)} x2={X(w - pad.r)} y2={stringY(s)} stroke="var(--string)" strokeWidth={0.9 + (5 - s) * 0.28} />
+          <line x1={X(pad.l - (showOpen ? 0 : 6))} y1={stringY(s)} x2={X(w - pad.r)} y2={stringY(s)} stroke={s === hitString ? 'var(--accent-strong)' : 'var(--string)'} strokeWidth={(0.9 + (5 - s) * 0.28) + (s === hitString ? 1.2 : 0)} />
           {mutedStrings.includes(s)
             ? <Cross x={X(10)} y={stringY(s)} size={5} color="var(--red)" /> /* muted string */
             : <text x={X(10)} y={stringY(s) + 4} fontSize="12" textAnchor="middle" fill="var(--muted)" fontWeight="600">{sl}</text>}

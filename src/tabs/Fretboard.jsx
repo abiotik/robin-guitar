@@ -67,15 +67,32 @@ function landmarkHint(s, fret, name) {
 
 // On phones the neck keeps a readable, tappable size and scrolls sideways,
 // centred on the fret that matters (the marked note, or the middle of the range).
+// On a phone the neck is wider than the screen. The edges fade where more
+// frets are hidden, and a line under the neck says it scrolls.
 function ScrollNeck({ focusFret, maxFret, children }) {
   const ref = useRef(null);
+  const [edge, setEdge] = useState({ left: false, right: false });
+  const measure = () => {
+    const el = ref.current;
+    if (!el) return;
+    const left = el.scrollLeft > 4, right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setEdge((e) => (e.left === left && e.right === right ? e : { left, right }));
+  };
   useEffect(() => {
     const el = ref.current;
-    if (!el || el.scrollWidth <= el.clientWidth) return;
-    const x = (focusFret / (maxFret + 1)) * el.scrollWidth - el.clientWidth / 2;
-    el.scrollTo({ left: Math.max(0, x), behavior: 'smooth' });
+    if (!el) return undefined;
+    if (el.scrollWidth > el.clientWidth) {
+      const x = (focusFret / (maxFret + 1)) * el.scrollWidth - el.clientWidth / 2;
+      el.scrollTo({ left: Math.max(0, x), behavior: 'smooth' });
+    }
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
   }, [focusFret, maxFret]);
-  return <div className="neck-scroll" ref={ref}>{children}</div>;
+  return <>
+    <div className={`neck-scroll${edge.left ? ' more-left' : ''}${edge.right ? ' more-right' : ''}`} ref={ref} onScroll={measure}>{children}</div>
+    {(edge.left || edge.right) && <p className="neck-hint">Swipe the neck sideways to see frets 0–{maxFret}.</p>}
+  </>;
 }
 
 export default function FretboardTab({ onNavigate }) {
@@ -237,8 +254,8 @@ function FindTheNote({ strings, frets: allowed, lo, hi, solfege, optLabel }) {
     : [];
   return (
     <div className="card quiz-card">
-      <div className="quiz-prompt">Find <span className="amber">{optLabel(PC_OPTIONS[q.pc])}</span> on string <span className="amber">{STRING_NAMES[q.s]}</span> <span className="muted small-text">(frets {lo}–{hi})</span></div>
-      <p className="muted small-text">Click or tap the fret on the highlighted string.</p>
+      <div className="quiz-prompt">Find <span className="amber">{optLabel(PC_OPTIONS[q.pc])}</span> on string <span className="amber">{STRING_NAMES[q.s]}</span></div>
+      <p className="muted small-text">Tap the fret on the highlighted string, between frets {lo} and {hi}.</p>
       <div className="find-board" data-string={q.s}>
         <ScrollNeck focusFret={picked ? picked.fret : (lo + hi) / 2} maxFret={Math.max(12, hi)}>
           <FretDiagram dots={dots} from={0} to={Math.max(12, hi)} fretWidth={48} onFretClick={choose} hitString={q.s}
@@ -252,11 +269,11 @@ function FindTheNote({ strings, frets: allowed, lo, hi, solfege, optLabel }) {
       )}
       <div className="quiz-foot">
         {picked && <NextButton onClick={next}>Next</NextButton>}
-        <div className="statline">
+        {stats.total > 0 && <div className="statline">
           <span className="chip accent">streak {stats.streak}</span>
           <span className="chip amber">best {stats.best}</span>
-          {stats.total > 0 && <span className="chip">{Math.round((100 * stats.correct) / stats.total)}% · {stats.total} answered</span>}
-        </div>
+          <span className="chip">{Math.round((100 * stats.correct) / stats.total)}% · {stats.total} answered</span>
+        </div>}
       </div>
     </div>
   );

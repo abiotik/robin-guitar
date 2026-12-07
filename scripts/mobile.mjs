@@ -91,6 +91,10 @@ await step('Galaxy S8: fretboard frets are big enough to read and tap', async ()
   assert.ok(size.w >= 44 && size.h >= 44, `fret cell ${Math.round(size.w)}×${Math.round(size.h)} px`);
   const label = await p.locator('.quiz-prompt').innerText();
   assert.ok(['6 · low E', '5 · A', '4 · D', '3 · G', '2 · B', '1 · high E'].some((x) => label.includes(x)), label);
+  // The asked string is marked along the whole neck, the neck says it scrolls, and no zero scores show yet.
+  assert.equal(await p.locator('.find-board .hit-band').count(), 1);
+  await p.locator('.quiz-card .neck-hint').waitFor();
+  assert.equal(await p.locator('.quiz-card .statline').count(), 0, 'streak 0 · best 0 before the first answer');
   const cell = p.locator('.fret-hit').nth(7);
   await cell.scrollIntoViewIfNeeded(); await cell.tap();
   await p.locator('.explain').waitFor();
@@ -208,6 +212,10 @@ await step('Bottom bar: the learning hubs and the tuner, five items that fit a 3
     return { w: r.width, h: r.height, clipped: s.scrollWidth > s.clientWidth + 1 || s.getBoundingClientRect().right > r.right };
   }));
   for (const f of fit) assert.ok(f.w >= 48 && f.h >= 48 && !f.clipped, JSON.stringify(f));
+  // The five items share the full width evenly: no empty slot at the right edge.
+  const spread = await p.evaluate(() => { const bs = [...document.querySelectorAll('.bottom-nav button')].map((b) => b.getBoundingClientRect()); return { right: bs.at(-1).right, widths: bs.map((r) => Math.round(r.width)) }; });
+  assert.ok(spread.right > 360 - 12, `the last item ends at ${Math.round(spread.right)} px of 360`);
+  assert.ok(Math.max(...spread.widths) - Math.min(...spread.widths) <= 1, `uneven items ${spread.widths}`);
   await items.filter({ hasText: 'Tuner' }).tap();
   await p.getByRole('heading', { name: 'Tuner' }).waitFor();
   // Play-along and the metronome lead the More sheet.
