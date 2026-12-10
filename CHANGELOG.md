@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Difficulty and polish
+- **Ear training and the Chord drill start at your level.** With **Your level** (the default) the choices follow your finished lessons: 2 in the first course, 3 in the second and 4 after that. Intervals go from half and whole steps to thirds, fourths and fifths. Chord qualities go from major and minor to all four triads, then the four seventh chords. The Chord drill uses common keys and never offers double sharps or flats. **All** brings back every interval, quality, key and chord type, and the choice is remembered.
+- **Brand line:** "jazz guitar · practice" is now "guitar theory · practice".
+- **Practice:** the button on the "For your course" card says **Start**. Screen readers hear "Start: Half and whole steps by ear".
+- **More sheet (phones):** lists only Play-along, Metronome and Progress. The practice tools open from Practice and the reference pages from Library, and a test checks that every page can still be reached on a phone.
+- Metronome checkboxes: already 48 px tall with the whole row tappable, so no change.
+
 ### Phone layout: the thing you practise comes first
 - **Boxes & grips and Scales & chords:** on phones the root grid is one **Key: A** button that opens the keys in a sheet, so the page opens on the diagram. Wide screens keep the grid.
 - **Fretboard notes and Ear training:** on phones the intro line is hidden, the header is tighter and note answers sit four to a row, so the question and every answer fit on one 390 × 720 screen without scrolling.

@@ -517,3 +517,24 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
   }
   console.log('PASS: theme contrast — text 7:1 on every surface, controls and fretboard graphics 3:1, in both themes.');
 }
+
+{
+  // ─── Drill difficulty: Ear training and the Chord drill start at the learner's level ───
+  const lv = await load('src/level.js');
+  for (const done of [0, 3, 4, 7, 8, 10, 11, 12, 20]) {
+    const n = lv.choiceCount(done);
+    assert.ok(n >= 2 && n <= 4, '2 to 4 choices');
+    assert.ok(lv.intervalSet(done).length >= 2 && lv.intervalSet(done).length <= 4);
+    assert.ok(lv.qualitySet(done).length >= 2 && lv.qualitySet(done).length <= 4);
+    // Every chord the level asks for has a simple root with no double sharps or flats.
+    for (const sym of lv.spellSet(done)) {
+      const ok = lv.SIMPLE_ROOTS.filter((r) => !theory.chordNotes(r, sym).some(lv.doubleAccidental));
+      assert.ok(ok.length >= 3, `${sym || 'maj'}: ${ok.length} simple roots`);
+    }
+  }
+  assert.deepEqual([...lv.intervalSet(0)], ['m2', 'M2'], 'the first course hears half and whole steps');
+  for (const r of lv.SIMPLE_ROOTS) for (const d of ['2', '3', '4', '5', '6', '7']) assert.ok(!lv.doubleAccidental(theory.noteForDegree(r, d)), `${r} degree ${d}`);
+  assert.ok(lv.doubleAccidental('Bbb') && lv.doubleAccidental('F##') && !lv.doubleAccidental('Bb') && !lv.doubleAccidental('B'));
+  assert.equal(lv.loadScope(), 'level'); lv.saveScope('all'); assert.equal(lv.loadScope(), 'all'); lv.saveScope('level');
+  console.log('PASS: drill difficulty: 2–4 choices from finished lessons, simple keys without double sharps or flats, "All" remembered.');
+}

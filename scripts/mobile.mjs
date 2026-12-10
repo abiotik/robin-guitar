@@ -223,6 +223,8 @@ await step('Bottom bar: the learning hubs and the tuner, five items that fit a 3
   const sheetItems = await p.locator('.sheet .nav button').allInnerTexts();
   assert.deepEqual(sheetItems.slice(0, 2), ['Play-along', 'Metronome']);
   for (const inBar of ['Learn', 'Practice', 'Library', 'Tuner']) assert.ok(!sheetItems.includes(inBar), `the sheet repeats ${inBar} from the bottom bar`);
+  // Pages that Practice and Library already link to are not repeated either.
+  for (const linked of ['Chord session', 'Chord drill', 'Ear training', 'Fretboard notes', 'ii–V–I', 'Scales & chords', 'Boxes & grips']) assert.ok(!sheetItems.includes(linked), `the sheet repeats ${linked}`);
   await p.keyboard.press('Escape');
   await items.filter({ hasText: 'Library' }).tap();
   await p.getByRole('heading', { name: 'Library', exact: true }).waitFor();

@@ -942,3 +942,7 @@ html { scrollbar-color: var(--border-strong) transparent; }
 .pinned-transport .transport .btn { margin-left: 0; flex-shrink: 0; }
 .pinned-transport .tempo-control { min-width: 0; }
 .pinned-transport .tempo-control input { min-width: 0; }
+/* Drill difficulty: "Your level" or "All", with what that means. */
+.level-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 16px; }
+.level-scope p { margin: 0; flex: 1 1 240px; }
+@media (max-width: 700px) { .level-scope { margin-bottom: 12px; } }

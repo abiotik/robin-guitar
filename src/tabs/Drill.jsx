@@ -6,6 +6,12 @@ import {
   dn, dchord, ddeg, DEGREE_WORDS, rnd, shuffle, alterNote, chordMidis, noteMidi,
 } from '../theory.js';
 import { playChord, playMelodic } from '../audio.js';
+import LevelScope from '../components/LevelScope.jsx';
+import { SIMPLE_ROOTS, choiceCount, doubleAccidental, lessonsDone, loadScope, saveScope, spellSet } from '../level.js';
+
+// lv: null for every key and chord with four choices, or { choices, chords }
+// for the learner's level: simple keys, no double sharps or flats.
+const noDoubles = (notes) => !notes.some(doubleAccidental);
 
 // drillable chord set: triads + sevenths + sixths (skip sus and extended for spelling)
 const SPELL_CHORDS = ALL_CHORDS.filter((c) =>
@@ -25,8 +31,9 @@ function ScaleWithHighlight({ root, hlDegrees }) {
   );
 }
 
-function makeDegreeQuestion(solfege) {
-  const root = rnd(DRILL_ROOTS);
+function makeDegreeQuestion(solfege, lv) {
+  const root = rnd(lv ? SIMPLE_ROOTS : DRILL_ROOTS);
+  const wanted = lv ? lv.choices - 1 : 3;
   const deg = rnd([2, 3, 4, 5, 6, 7]);
   const correct = noteForDegree(root, String(deg));
   const wrongs = new Set();
@@ -35,8 +42,8 @@ function makeDegreeQuestion(solfege) {
     noteForDegree(root, String(deg === 7 ? 2 : deg + 1)),
     noteForDegree(root, String(deg === 2 ? 7 : deg - 1)),
   ]) {
-    if (cand && cand !== correct) wrongs.add(cand);
-    if (wrongs.size === 3) break;
+    if (cand && cand !== correct && !(lv && doubleAccidental(cand))) wrongs.add(cand);
+    if (wrongs.size === wanted) break;
   }
   const options = shuffle([correct, ...wrongs]).map((n) => ({ key: n, label: dn(n, solfege) }));
   return {
@@ -53,19 +60,25 @@ function makeDegreeQuestion(solfege) {
   };
 }
 
-function makeSpellQuestion(solfege) {
-  const root = rnd(DRILL_ROOTS);
-  const chord = rnd(SPELL_CHORDS);
+function makeSpellQuestion(solfege, lv) {
+  let root = rnd(DRILL_ROOTS);
+  let chord = rnd(SPELL_CHORDS);
+  if (lv) {
+    const pairs = SPELL_CHORDS.filter((c) => lv.chords.includes(c.sym))
+      .flatMap((c) => SIMPLE_ROOTS.filter((r) => noDoubles(chordNotes(r, c.sym))).map((r) => [r, c]));
+    [root, chord] = rnd(pairs);
+  }
+  const wanted = lv ? lv.choices - 1 : 3;
   const notes = chordNotes(root, chord.sym);
   const correctKey = notes.join(' ');
   const label = (ns) => ns.map((n) => dn(n, solfege)).join(' – ');
 
   const wrongs = new Set();
   let guard = 0;
-  while (wrongs.size < 3 && guard++ < 60) {
+  while (wrongs.size < wanted && guard++ < 60) {
     const i = 1 + Math.floor(Math.random() * (notes.length - 1));
     const altered = alterNote(notes[i], Math.random() < 0.5 ? 1 : -1);
-    if (!altered) continue;
+    if (!altered || (lv && doubleAccidental(altered))) continue;
     const variant = [...notes];
     variant[i] = altered;
     const key = variant.join(' ');
@@ -92,8 +105,17 @@ export default function DrillTab() {
   const solfege = useContext(SolfegeContext);
   const [mode, setMode] = useState('degree');
 
-  const degreeQuiz = useQuiz('degree', () => makeDegreeQuestion(solfege), [solfege]);
-  const spellQuiz = useQuiz('spell', () => makeSpellQuestion(solfege), [solfege]);
+  const [scope, setScope] = useState(loadScope);
+  const done = useState(lessonsDone)[0];
+  const lv = scope === 'level' ? { choices: choiceCount(done), chords: spellSet(done) } : null;
+  const degreeQuiz = useQuiz('degree', () => makeDegreeQuestion(solfege, lv), [solfege, scope], { resetAnswered: true });
+  const spellQuiz = useQuiz('spell', () => makeSpellQuestion(solfege, lv), [solfege, scope], { resetAnswered: true });
+  const changeScope = (v) => { setScope(v); saveScope(v); };
+  const kinds = { '': 'major', m: 'minor', dim: 'diminished', aug: 'augmented', maj7: 'seventh chords' };
+  const chordWords = lv && [...new Set(lv.chords.map((c) => kinds[c] || 'seventh chords'))].join(', ');
+  const summary = lv
+    ? `${done ? `From your ${done} finished lesson${done === 1 ? '' : 's'}` : 'For a new learner'}: ${lv.choices} choices, common keys${mode === 'spell' ? `, ${chordWords}` : ''}, no double sharps or flats. Choose All for every key${mode === 'spell' ? ' and chord' : ''}.`
+    : `Every key${mode === 'spell' ? ' and chord type' : ''}, four choices.`;
 
   return (
     <div>
@@ -103,6 +125,7 @@ export default function DrillTab() {
         <button className={mode === 'degree' ? 'active' : ''} aria-pressed={mode === 'degree'} onClick={() => setMode('degree')}>Scale degrees</button>
         <button className={mode === 'spell' ? 'active' : ''} aria-pressed={mode === 'spell'} onClick={() => setMode('spell')}>Spell the chord</button>
       </div>
+      <LevelScope scope={scope} onChange={changeScope} summary={summary} />
       {mode === 'degree'
         ? <QuizCard quiz={degreeQuiz} />
         : <QuizCard quiz={spellQuiz} layout="wide" />}

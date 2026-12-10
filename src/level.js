@@ -1,0 +1,41 @@
+// ─── Drill difficulty from the learner's finished lessons ───────────────
+// Ear training and the Chord drill start at the learner's level: fewer
+// answer choices and no double sharps or flats early on. "All" restores
+// every choice. Pure functions, apart from reading and saving the scope.
+import { loadProfile } from './learner.js';
+
+const SCOPE_KEY = 'gl-drill-scope';
+export const lessonsDone = () => loadProfile().finished.length;
+
+// 2 choices in the first course, 3 in the second, 4 after that.
+export const choiceCount = (done) => (done < 4 ? 2 : done < 8 ? 3 : 4);
+
+// Interval sets: half/whole steps first, then the intervals the second
+// course teaches, then the thirds, fourths and fifths heard in chords.
+export function intervalSet(done) {
+  if (done < 4) return ['m2', 'M2'];
+  if (done < 8) return ['M2', 'M3', 'P5'];
+  return ['m3', 'M3', 'P4', 'P5'];
+}
+// Chord qualities: major and minor, then all four triads (from the
+// diminished and augmented lesson), then the four seventh chords.
+export function qualitySet(done) {
+  if (done < 10) return ['maj', 'min'];
+  if (done < 12) return ['maj', 'min', 'dim', 'aug'];
+  return ['maj7', 'dom7', 'm7', 'm7b5'];
+}
+// Chord drill: chord types to spell, and roots whose spellings stay simple.
+export function spellSet(done) {
+  if (done < 10) return ['', 'm'];
+  if (done < 12) return ['', 'm', 'dim', 'aug'];
+  return ['', 'm', 'dim', 'aug', 'maj7', '7', 'm7', 'm7b5'];
+}
+export const SIMPLE_ROOTS = ['C', 'D', 'Eb', 'E', 'F', 'G', 'A', 'Bb'];
+export const doubleAccidental = (note) => /bb|##/.test(note.slice(1));
+
+export function loadScope() {
+  try { return localStorage.getItem(SCOPE_KEY) === 'all' ? 'all' : 'level'; } catch { return 'level'; }
+}
+export function saveScope(scope) {
+  try { localStorage.setItem(SCOPE_KEY, scope); } catch { /* storage full */ }
+}

@@ -57,12 +57,11 @@ const SIDEBAR = [
   { label: null, items: ['today', 'journey', 'theory', 'progress'] },
   { label: 'Tools', items: ['prog', 'metronome', 'tuner'] },
 ];
-// Phone "More" sheet: the pages the bottom bar doesn't have, grouped. The
-// tools used with the guitar in hand come first.
+// Phone "More" sheet: only pages nothing else on the phone links to. The
+// practice tools open from Practice and the reference pages from Library
+// (both in the bottom bar), so they are not repeated here.
 const SHEET = [
   { label: 'Tools', items: ['prog', 'metronome'] },
-  { label: 'Practice', items: ['session', 'drill', 'ear', 'fretboard', '251'] },
-  { label: 'Library', items: ['reference', 'boxes'] },
   { label: 'You', items: ['progress'] },
 ];
 // Phone bottom bar: the three learning hubs and the tuner. Practice tools
@@ -217,7 +216,7 @@ export default function App() {
           <a className="skip-link" href="#main-content" onClick={(e) => { e.preventDefault(); const h = mainRef.current?.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus(); } }}>Skip to content</a>
 
           <aside className="sidebar" aria-label="Sidebar">
-            <div className="brand"><Logo /> <span>Robin Guitar<small>jazz guitar · practice</small></span></div>
+            <div className="brand"><Logo /> <span>Robin Guitar<small>guitar theory · practice</small></span></div>
             {navList(SIDEBAR, true)}
             <a className="nav-settings about-link" href="./about.html"><Info aria-hidden="true" /> <span className="label">About Robin Guitar</span></a>
             <button className="nav-settings" onClick={() => setSettingsOpen(true)}><SettingsIcon aria-hidden="true" /> <span className="label">Settings</span></button>

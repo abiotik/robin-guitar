@@ -159,7 +159,7 @@ function ForYourCourse({ onNavigate, onStart }) {
     <p className="learn-step">For your course · {COURSES[target.course].title}</p>
     <h2>{target.name}</h2>
     <p className="muted">{item.name !== target.name ? `${item.name} · ` : ''}{item.blurb}</p>
-    {open ? <button className="btn primary" onClick={() => onStart(target.track, item)}><Play aria-hidden="true" /> {done ? 'Practise again' : `Practise ${target.name}`}</button>
+    {open ? <button className="btn primary" onClick={() => onStart(target.track, item)} aria-label={`${done ? 'Practise again' : 'Start'}: ${target.name}`}><Play aria-hidden="true" /> {done ? 'Practise again' : 'Start'}</button>
       : <p>This drill opens as you work through {COURSES[target.course].title} in Learn.</p>}
   </section>;
 }
