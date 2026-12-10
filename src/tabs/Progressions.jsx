@@ -1,12 +1,13 @@
 import React, { useState, useContext, useEffect, useMemo, useRef } from 'react';
-import { Play, Square, Repeat, Guitar, Piano, Drum, AudioWaveform, Plus, Pencil, CopyPlus, Compass } from 'lucide-react';
+import { Play, Square, Repeat, Guitar, Piano, Drum, AudioWaveform, Plus, Pencil, CopyPlus, Compass, SlidersHorizontal } from 'lucide-react';
 import { SolfegeContext } from '../App.jsx';
 import { ROOTS, jazzBlues, birdBlues, minorBlues, STANDARDS, dchord, dn, rnLabel, transposeBars } from '../theory.js';
 import { playProgression, stopAll, setBpm } from '../audio.js';
-import { focusedByPointer, useDataVersion, useHotkeys, useTransportRunning } from '../hooks.js';
+import { focusedByPointer, useDataVersion, useHotkeys, usePhone, useTransportRunning } from '../hooks.js';
 import { loadCharts, parseChart, saveChart, deleteChart, newChartId, chartText } from '../charts.js';
 import ChartEditor from '../components/ChartEditor.jsx';
 import ScaleGuide from '../components/ScaleGuide.jsx';
+import Sheet from '../components/Sheet.jsx';
 
 const FORMS = [
   { id: 'blues', name: 'Jazz Blues', gen: jazzBlues, blurb: 'The 12-bar with ii–Vs and the ♯IV°7 passing chord.' },
@@ -47,6 +48,8 @@ export default function ProgressionsTab() {
   const [count, setCount] = useState(null);
   const [chorus, setChorus] = useState(0);
   const [editing, setEditing] = useState(null); // chart being edited
+  const [optionsOpen, setOptionsOpen] = useState(false); // phones: tune, key and band sheet
+  const phone = usePhone();
   const playing = useTransportRunning();
   const mounted = useRef(true);
   const lastBar = useRef(-1);
@@ -90,10 +93,10 @@ export default function ProgressionsTab() {
   };
   const changeTempo = (v) => { setTempo(v); if (playing) setBpm(v); };
 
-  const openNew = () => { stop(); setEditing({ id: newChartId(), name: '', text: '', key: 'C', tempo: 120, isNew: true }); };
-  const openEdit = () => { stop(); setEditing({ ...song.chart }); };
+  const openNew = () => { stop(); setOptionsOpen(false); setEditing({ id: newChartId(), name: '', text: '', key: 'C', tempo: 120, isNew: true }); };
+  const openEdit = () => { stop(); setOptionsOpen(false); setEditing({ ...song.chart }); };
   const copyToMine = () => {
-    stop();
+    stop(); setOptionsOpen(false);
     setEditing({ id: newChartId(), name: `${song.name} (my copy)`, text: chartText(bars), key: /^[A-G][#b]?$/.test(key) ? key : 'C', tempo, isNew: true });
   };
   const onSave = (chart) => {
@@ -110,10 +113,102 @@ export default function ProgressionsTab() {
     PageDown: () => (playing ? stop() : start()), // foot pedal
     ArrowUp: () => changeTempo(Math.min(300, tempo + 2)),
     ArrowDown: () => changeTempo(Math.max(40, tempo - 2)),
-  }, !editing);
+  }, !editing && !optionsOpen);
 
   const keys = keyList(song.kind === 'user' ? song.chart.key : null);
   const title = `${song.name} in ${dn(key, solfege)}`;
+
+  const toolbar = (
+    <div className="toolbar">
+      <label className="row tight">Tune
+        <select value={song.id} onChange={(e) => selectSong(e.target.value)}>
+          <optgroup label="Blues forms">{BUILT_IN.filter((s) => s.kind === 'form').map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
+          <optgroup label="Standards">{BUILT_IN.filter((s) => s.kind === 'standard').map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
+          {charts.length > 0 && <optgroup label="My charts">{songs.filter((s) => s.kind === 'user').map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>}
+        </select>
+      </label>
+      <label className="row tight">Key
+        <select value={key} onChange={(e) => { stop(); setKey(e.target.value); }}>
+          {keys.map((r) => <option key={r} value={r}>{dn(r, solfege)}{r === song.defaultKey && song.kind !== 'form' ? ' (original)' : ''}</option>)}
+        </select>
+      </label>
+      <div className="row tight">
+        {song.kind === 'user'
+          ? <button className="btn small" onClick={openEdit}><Pencil /> Edit chart</button>
+          : <button className="btn small" onClick={copyToMine} title="Copy this tune to your charts and edit it"><CopyPlus /> Copy to my charts</button>}
+        <button className="btn small" onClick={openNew}><Plus /> New chart</button>
+      </div>
+    </div>
+  );
+  const transport = (
+    <div className="transport">
+      {!playing
+        ? <button className="btn primary big" disabled={!!chartError || !bars.length} onClick={() => start()}><Play /> Play <kbd className="kbd-hint">Space</kbd></button>
+        : <button className="btn big" onClick={stop}><Square /> Stop <kbd className="kbd-hint">Space</kbd></button>}
+      <div className="tempo-control">
+        <span><b>{tempo}</b> bpm</span>
+        <input type="range" min="40" max="300" value={tempo} aria-label="Tempo" onChange={(e) => changeTempo(Number(e.target.value))} />
+      </div>
+    </div>
+  );
+  const chartHead = <>
+    <div className="row chart-title">
+      <span className="chart-name">{title}</span>
+      <span className="chip">{bars.length} bars</span>
+      {chorus > 0 && <span className="chip accent">chorus {chorus + 1}</span>}
+      {count && <span className="chip amber count-in" aria-live="assertive">count-in {count}</span>}
+      {phone && <button className="btn small chart-options" aria-haspopup="dialog" onClick={() => setOptionsOpen(true)}><SlidersHorizontal /> Tune, key and band</button>}
+    </div>
+    {phone
+      ? (!playing && bars.length > 0 && <p className="muted small-text">Tap a bar to see what to play over it.</p>)
+      : <p className="muted small-text">{song.blurb}{!playing && bars.length > 0 ? ' Tap or click a bar to see what to play over it. With a keyboard, press Enter again to step through a bar’s chords.' : ''}</p>}
+    {chartError && <p className="banner warn" role="alert">This chart has an error: {chartError} Edit the chart to fix it.</p>}
+  </>;
+  const grid = (
+    <div className="chart-grid">
+      {bars.map((bar, i) => {
+        const isNow = now?.bar === i;
+        const isSel = !now && sel.bar === i;
+        return (
+          <div className={`bar-cell ${isNow ? 'now' : ''} ${isSel ? 'sel' : ''}`} key={i}
+            role="button" tabIndex={0}
+            aria-label={`Bar ${i + 1}: ${bar.map((c) => dchord(c.root, c.sym)).join(', ')}${isSel && bar.length > 1 ? `, showing ${dchord(bar[sel.chord]?.root, bar[sel.chord]?.sym)}` : ''}`}
+            onClick={() => setSel({ bar: i, chord: 0 })}
+            onKeyDown={(e) => {
+              // Enter, or Space after tabbing here, chooses the bar; pressing again steps
+              // through its chords. After a tap or click, Space stays the Play/Stop shortcut.
+              if (e.key !== 'Enter' && !(e.key === ' ' && !focusedByPointer(e.currentTarget))) return;
+              e.preventDefault();
+              setSel(isSel && bar.length > 1 ? { bar: i, chord: (sel.chord + 1) % bar.length } : { bar: i, chord: 0 });
+            }}>
+            <span className="bar-num">{i + 1}</span>
+            <div className="chords">
+              {bar.map((c, j) => (
+                // unslop-anything-ignore clickable-div -- pointer shortcut; Enter on the bar steps through its chords
+                <span key={j} className={(isNow && now.chord === j) || (isSel && sel.chord === j && bar.length > 1) ? 'cur' : ''}
+                  onClick={(e) => { e.stopPropagation(); setSel({ bar: i, chord: j }); }}>{dchord(c.root, c.sym, solfege)}</span>
+              ))}
+            </div>
+            {song.kind === 'form' && <div className="rn">{bar.map((c) => rnLabel(c.deg, c.sym)).join('  ')}</div>}
+          </div>
+        );
+      })}
+    </div>
+  );
+  const band = <>
+    <div className="row band">
+      <div className="seg" aria-label="Comping instrument">
+        <button className={comp === 'guitar' ? 'active' : ''} aria-pressed={comp === 'guitar'} onClick={() => { setComp('guitar'); restartIfPlaying({ comp: 'guitar' }); }}><Guitar /> Guitar</button>
+        <button className={comp === 'piano' ? 'active' : ''} aria-pressed={comp === 'piano'} onClick={() => { setComp('piano'); restartIfPlaying({ comp: 'piano' }); }}><Piano /> Piano</button>
+      </div>
+      <button className={`btn toggle ${drums ? 'on' : ''}`} aria-pressed={drums} onClick={() => { setDrums(!drums); restartIfPlaying({ drums: !drums }); }}><Drum /> Drums</button>
+      <button className={`btn toggle ${bassOn ? 'on' : ''}`} aria-pressed={bassOn} onClick={() => { setBassOn(!bassOn); restartIfPlaying({ bass: !bassOn }); }}><AudioWaveform /> Walking bass</button>
+      <button className={`btn toggle ${loop ? 'on' : ''}`} aria-pressed={loop} onClick={() => { setLoop(!loop); restartIfPlaying({ loop: !loop }); }}><Repeat /> Loop</button>
+      <button className={`btn toggle ${countIn ? 'on' : ''}`} aria-pressed={countIn} onClick={() => setCountIn(!countIn)}>Count-in</button>
+      <button className={`btn toggle ${guideOn ? 'on' : ''}`} aria-pressed={guideOn} onClick={() => setGuideOn(!guideOn)}><Compass /> Scale guide</button>
+    </div>
+    <p className="muted small-text">Tempo changes apply immediately. Band changes restart the chart.</p>
+  </>;
 
   return (
     <div>
@@ -122,90 +217,25 @@ export default function ProgressionsTab() {
 
       {editing ? (
         <ChartEditor key={editing.id} chart={editing} solfege={solfege} onSave={onSave} onCancel={() => setEditing(null)} onDelete={onDelete} />
+      ) : phone ? (
+        // Phones: the chart first, Play and tempo pinned above the bottom bar,
+        // and tune, key, chart editing and band options in a sheet.
+        <>
+          <div className="card">{chartHead}{grid}</div>
+          <Sheet open={optionsOpen} title="Tune, key and band" onClose={() => setOptionsOpen(false)}>
+            {toolbar}
+            <h3 className="learn-sub">Band</h3>
+            {band}
+            <button className="btn primary sheet-done" onClick={() => setOptionsOpen(false)}>Done</button>
+          </Sheet>
+        </>
       ) : (
         <div className="card">
-          <div className="toolbar">
-            <label className="row tight">Tune
-              <select value={song.id} onChange={(e) => selectSong(e.target.value)}>
-                <optgroup label="Blues forms">{BUILT_IN.filter((s) => s.kind === 'form').map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
-                <optgroup label="Standards">{BUILT_IN.filter((s) => s.kind === 'standard').map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
-                {charts.length > 0 && <optgroup label="My charts">{songs.filter((s) => s.kind === 'user').map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>}
-              </select>
-            </label>
-            <label className="row tight">Key
-              <select value={key} onChange={(e) => { stop(); setKey(e.target.value); }}>
-                {keys.map((r) => <option key={r} value={r}>{dn(r, solfege)}{r === song.defaultKey && song.kind !== 'form' ? ' (original)' : ''}</option>)}
-              </select>
-            </label>
-            <div className="row tight">
-              {song.kind === 'user'
-                ? <button className="btn small" onClick={openEdit}><Pencil /> Edit chart</button>
-                : <button className="btn small" onClick={copyToMine} title="Copy this tune to your charts and edit it"><CopyPlus /> Copy to my charts</button>}
-              <button className="btn small" onClick={openNew}><Plus /> New chart</button>
-            </div>
-          </div>
-
-          <div className="transport">
-            {!playing
-              ? <button className="btn primary big" disabled={!!chartError || !bars.length} onClick={() => start()}><Play /> Play <kbd className="kbd-hint">Space</kbd></button>
-              : <button className="btn big" onClick={stop}><Square /> Stop <kbd className="kbd-hint">Space</kbd></button>}
-            <div className="tempo-control">
-              <span><b>{tempo}</b> bpm</span>
-              <input type="range" min="40" max="300" value={tempo} aria-label="Tempo" onChange={(e) => changeTempo(Number(e.target.value))} />
-            </div>
-          </div>
-
-          <div className="row chart-title">
-            <span className="chart-name">{title}</span>
-            <span className="chip">{bars.length} bars</span>
-            {chorus > 0 && <span className="chip accent">chorus {chorus + 1}</span>}
-            {count && <span className="chip amber count-in" aria-live="assertive">count-in {count}</span>}
-          </div>
-          <p className="muted small-text">{song.blurb}{!playing && bars.length > 0 ? ' Tap or click a bar to see what to play over it. With a keyboard, press Enter again to step through a bar’s chords.' : ''}</p>
-          {chartError && <p className="banner warn" role="alert">This chart has an error: {chartError} Edit the chart to fix it.</p>}
-
-          <div className="chart-grid">
-            {bars.map((bar, i) => {
-              const isNow = now?.bar === i;
-              const isSel = !now && sel.bar === i;
-              return (
-                <div className={`bar-cell ${isNow ? 'now' : ''} ${isSel ? 'sel' : ''}`} key={i}
-                  role="button" tabIndex={0}
-                  aria-label={`Bar ${i + 1}: ${bar.map((c) => dchord(c.root, c.sym)).join(', ')}${isSel && bar.length > 1 ? `, showing ${dchord(bar[sel.chord]?.root, bar[sel.chord]?.sym)}` : ''}`}
-                  onClick={() => setSel({ bar: i, chord: 0 })}
-                  onKeyDown={(e) => {
-                    // Enter, or Space after tabbing here, chooses the bar; pressing again steps
-                    // through its chords. After a tap or click, Space stays the Play/Stop shortcut.
-                    if (e.key !== 'Enter' && !(e.key === ' ' && !focusedByPointer(e.currentTarget))) return;
-                    e.preventDefault();
-                    setSel(isSel && bar.length > 1 ? { bar: i, chord: (sel.chord + 1) % bar.length } : { bar: i, chord: 0 });
-                  }}>
-                  <span className="bar-num">{i + 1}</span>
-                  <div className="chords">
-                    {bar.map((c, j) => (
-                      // unslop-anything-ignore clickable-div -- pointer shortcut; Enter on the bar steps through its chords
-                      <span key={j} className={(isNow && now.chord === j) || (isSel && sel.chord === j && bar.length > 1) ? 'cur' : ''}
-                        onClick={(e) => { e.stopPropagation(); setSel({ bar: i, chord: j }); }}>{dchord(c.root, c.sym, solfege)}</span>
-                    ))}
-                  </div>
-                  {song.kind === 'form' && <div className="rn">{bar.map((c) => rnLabel(c.deg, c.sym)).join('  ')}</div>}
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="row band">
-            <div className="seg" aria-label="Comping instrument">
-              <button className={comp === 'guitar' ? 'active' : ''} aria-pressed={comp === 'guitar'} onClick={() => { setComp('guitar'); restartIfPlaying({ comp: 'guitar' }); }}><Guitar /> Guitar</button>
-              <button className={comp === 'piano' ? 'active' : ''} aria-pressed={comp === 'piano'} onClick={() => { setComp('piano'); restartIfPlaying({ comp: 'piano' }); }}><Piano /> Piano</button>
-            </div>
-            <button className={`btn toggle ${drums ? 'on' : ''}`} aria-pressed={drums} onClick={() => { setDrums(!drums); restartIfPlaying({ drums: !drums }); }}><Drum /> Drums</button>
-            <button className={`btn toggle ${bassOn ? 'on' : ''}`} aria-pressed={bassOn} onClick={() => { setBassOn(!bassOn); restartIfPlaying({ bass: !bassOn }); }}><AudioWaveform /> Walking bass</button>
-            <button className={`btn toggle ${loop ? 'on' : ''}`} aria-pressed={loop} onClick={() => { setLoop(!loop); restartIfPlaying({ loop: !loop }); }}><Repeat /> Loop</button>
-            <button className={`btn toggle ${countIn ? 'on' : ''}`} aria-pressed={countIn} onClick={() => setCountIn(!countIn)}>Count-in</button>
-            <button className={`btn toggle ${guideOn ? 'on' : ''}`} aria-pressed={guideOn} onClick={() => setGuideOn(!guideOn)}><Compass /> Scale guide</button>
-          </div>
-          <p className="muted small-text">Tempo changes apply immediately. Band changes restart the chart.</p>
+          {toolbar}
+          {transport}
+          {chartHead}
+          {grid}
+          {band}
         </div>
       )}
 
@@ -214,15 +244,19 @@ export default function ProgressionsTab() {
       )}
 
       {/* While the band plays, the current and next chord and Stop stay on screen. */}
-      {!editing && playing && (() => {
+      {!editing && (playing || phone) && (() => {
         const cur = now && bars[now.bar]?.[now.chord];
         const nb = now ? (now.chord + 1 < bars[now.bar].length ? now.bar : (now.bar + 1) % bars.length) : 0;
         const nc = now && now.chord + 1 < bars[now.bar].length ? now.chord + 1 : 0;
         const nxt = bars[nb]?.[nc];
+        const cells = <>
+          <div className="now-cell"><span className="muted">{cur ? `Bar ${now.bar + 1}` : 'Count-in'}</span><b className="now-chord">{cur ? dchord(cur.root, cur.sym, solfege) : count || '…'}</b></div>
+          <div className="now-cell"><span className="muted">Next</span><b>{nxt ? dchord(nxt.root, nxt.sym, solfege) : ''}</b></div>
+        </>;
+        if (phone) return <div className="now-bar pinned-transport">{playing && <div className="now-row">{cells}</div>}{transport}</div>;
         return (
           <div className="now-bar">
-            <div className="now-cell"><span className="muted">{cur ? `Bar ${now.bar + 1}` : 'Count-in'}</span><b className="now-chord">{cur ? dchord(cur.root, cur.sym, solfege) : count || '…'}</b></div>
-            <div className="now-cell"><span className="muted">Next</span><b>{nxt ? dchord(nxt.root, nxt.sym, solfege) : ''}</b></div>
+            {cells}
             <button className="btn big" onClick={stop}><Square /> Stop</button>
           </div>
         );

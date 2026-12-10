@@ -266,11 +266,25 @@ await step('Play-along by touch: play, guide follows, stop; chart editor with th
   await p.locator('.bar-cell.now').waitFor({ timeout: 12000 });
   await p.locator('.guide-chord').waitFor();
   await p.locator('.transport').getByRole('button', { name: /Stop/ }).tap();
-  await p.getByRole('button', { name: 'New chart' }).tap();
+  // Phones: chart editing and band options live in a sheet; Play and tempo stay pinned.
+  await p.getByRole('button', { name: 'Tune, key and band' }).tap();
+  await p.getByRole('dialog', { name: 'Tune, key and band' }).getByRole('button', { name: 'New chart' }).tap();
   await p.getByPlaceholder('My tune').tap(); await p.keyboard.type('Phone tune');
   await p.locator('textarea.chart-text').tap(); await p.keyboard.type('| Dm7 G7 | Cmaj7 |');
   await p.getByRole('button', { name: 'Save chart' }).tap();
   await p.getByText('Phone tune in C').waitFor();
+});
+
+await step('Key sheet: Boxes & grips and Scales & chords open on one Key button, the grid sits in a sheet', async () => {
+  for (const [route, from, to] of [['boxes', 'A', 'D'], ['reference', 'C', 'G']]) {
+    await p.goto(`${BASE}#/${route}`);
+    assert.equal(await p.locator('main .key-grid').count(), 0, `${route}: no key grid on the page`);
+    await p.getByRole('button', { name: `Key: ${from}` }).tap();
+    const sheet = p.getByRole('dialog', { name: 'Choose a key' });
+    await sheet.getByRole('button', { name: to, exact: true }).tap();
+    await sheet.waitFor({ state: 'hidden' });
+    await p.getByRole('button', { name: `Key: ${to}` }).waitFor();
+  }
 });
 
 await step('Metronome by touch: start, tap tempo, stop', async () => {

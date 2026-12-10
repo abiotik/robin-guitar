@@ -7,6 +7,7 @@ import {
 } from '../theory.js';
 import { playMelodic, playChord } from '../audio.js';
 import FretDiagram from '../components/FretDiagram.jsx';
+import KeyPicker from '../components/KeyPicker.jsx';
 import ToneCheck from '../components/ToneCheck.jsx';
 import { Mic } from 'lucide-react';
 import { recordPlaying } from '../storage.js';
@@ -80,14 +81,7 @@ function ScaleBoxes({ solfege }) {
 
   return (
     <div className="card">
-      <div className="row" style={{ marginBottom: 12 }}>
-        <span className="muted">Root</span>
-        <div className="seg">
-          {DRILL_ROOTS.map((r) => (
-            <button key={r} className={r === root ? 'active' : ''} aria-pressed={r === root} onClick={() => { setRoot(r); }}>{dn(r, solfege)}</button>
-          ))}
-        </div>
-      </div>
+      <KeyPicker roots={DRILL_ROOTS} value={root} onChange={setRoot} solfege={solfege} />
       <div className="row" style={{ marginBottom: 12 }}>
         <span className="muted">Scale</span>
         <select aria-label="Scale" value={scaleIdx} onChange={(e) => { setScaleIdx(Number(e.target.value)); setBox(-1); }}>
@@ -138,14 +132,7 @@ function ChordGrips({ solfege }) {
   return (
     <div>
       <div className="card" style={{ marginBottom: 16 }}>
-        <div className="row" style={{ marginBottom: 12 }}>
-          <span className="muted">Root</span>
-          <div className="seg">
-            {DRILL_ROOTS.map((r) => (
-              <button key={r} className={r === root ? 'active' : ''} aria-pressed={r === root} onClick={() => setRoot(r)}>{dn(r, solfege)}</button>
-            ))}
-          </div>
-        </div>
+        <KeyPicker roots={DRILL_ROOTS} value={root} onChange={setRoot} solfege={solfege} />
         <div className="row">
           <span className="muted">Chord</span>
           <div className="seg">

@@ -129,7 +129,7 @@ export default function FretboardTab({ onNavigate }) {
   return (
     <div>
       <h1>Fretboard notes</h1>
-      <p className="sub">Learn the neck one string at a time, starting from the dotted frets.</p>
+      <p className="sub quiz-intro">Learn the neck one string at a time, starting from the dotted frets.</p>
       <StepBar stepIdx={stepIdx} onStep={(st) => changePlan({ strings: st.strings, range: st.range })} />
       <div className="seg fret-mode" aria-label="Mode">
         <button className={mode === 'name' ? 'active' : ''} aria-pressed={mode === 'name'} onClick={() => setMode('name')}>Name the note</button>

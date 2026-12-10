@@ -6,6 +6,7 @@ import {
   scaleMidis, chordMidis, CHORD_BY_SYM,
 } from '../theory.js';
 import { playMelodic, playChord } from '../audio.js';
+import KeyPicker from '../components/KeyPicker.jsx';
 
 export default function ReferenceTab() {
   const solfege = useContext(SolfegeContext);
@@ -24,14 +25,7 @@ export default function ReferenceTab() {
       <p className="sub">Pick a root, then a scale or a chord. Both panels use the same root.</p>
 
       <div className="card">
-        <div className="row">
-          <span className="muted">Root</span>
-          <div className="seg">
-            {ROOTS.map((r) => (
-              <button key={r} className={r === root ? 'active' : ''} aria-pressed={r === root} onClick={() => setRoot(r)}>{dn(r, solfege)}</button>
-            ))}
-          </div>
-        </div>
+        <KeyPicker roots={ROOTS} value={root} onChange={setRoot} solfege={solfege} />
       </div>
 
       <div className="card">

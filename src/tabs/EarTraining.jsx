@@ -70,8 +70,8 @@ export default function EarTab() {
   return (
     <div>
       <h1>Ear training</h1>
-      <p className="sub">Listen, then name what you hear. After each answer the next sound plays by itself.</p>
-      <div className="seg" style={{ marginBottom: 16 }}>
+      <p className="sub quiz-intro">Listen, then name what you hear. After each answer the next sound plays by itself.</p>
+      <div className="seg quiz-mode">
         <button className={mode === 'interval' ? 'active' : ''} aria-pressed={mode === 'interval'} onClick={() => setMode('interval')}>Intervals</button>
         <button className={mode === 'chord' ? 'active' : ''} aria-pressed={mode === 'chord'} onClick={() => setMode('chord')}>Chord quality</button>
       </div>

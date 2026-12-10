@@ -120,3 +120,18 @@ export function useTransportRunning(initial = false) {
   }, []);
   return running;
 }
+
+// ─── Phone layout ───────────────────────────────────────────────────────
+// True at the phone breakpoint used in styles.css (max-width: 700px).
+export const PHONE_QUERY = '(max-width: 700px)';
+export function usePhone() {
+  const mq = () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(PHONE_QUERY) : null);
+  const [phone, setPhone] = useState(() => !!mq()?.matches);
+  useEffect(() => {
+    const m = mq(); if (!m) return undefined;
+    const on = () => setPhone(m.matches);
+    on(); m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return phone;
+}

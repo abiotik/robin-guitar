@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Phone layout: the thing you practise comes first
+- **Boxes & grips and Scales & chords:** on phones the root grid is one **Key: A** button that opens the keys in a sheet, so the page opens on the diagram. Wide screens keep the grid.
+- **Fretboard notes and Ear training:** on phones the intro line is hidden, the header is tighter and note answers sit four to a row, so the question and every answer fit on one 390 × 720 screen without scrolling.
+- **Play-along on phones:** the chart comes first. Play and tempo are pinned above the bottom bar (with the current and next chord while playing). Tune, key, chart editing and band options move into a **Tune, key and band** sheet.
+- New shared bottom sheet (native modal dialog: focus stays inside, Escape and Back close it).
+
 ### Trust: progress and lesson results say what really happened
 - **Progress counts lesson answers.** "No answers yet" no longer shows after a finished lesson. Answers already saved in lessons count too; from now on they also appear on the daily chart.
 - **Progress leads with the course:** the current course, the next lesson, lessons done in the course and in all, and the lessons to review (misses not yet put right, and finished lessons answered below 3 in 4 right first time), with a button to Learn.
