@@ -35,3 +35,13 @@ export const DRILL_NAMES = {
   'fretboard-find': 'Fretboard: find the note',
   251: 'ii–V–I keys',
 };
+
+// A lesson answer (Learn) counts on the daily chart and toward the streak.
+// Its score lives in the learner profile, so it is not a drill row here.
+export function recordLessonAnswer() {
+  const s = loadStats();
+  const today = localDay();
+  s._days = { ...(s._days || {}), [today]: ((s._days || {})[today] || 0) + 1 };
+  writeData(KEY, s);
+  markPracticeDay();
+}

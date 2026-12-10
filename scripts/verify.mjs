@@ -306,9 +306,23 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
   eq(p.mistakes, {}, 'answering the similar question resolves the mistake');
   assert.equal(p.session.results.total, L.PRACTICE_NEW, 'retries are not counted twice');
   assert.equal(L.nextLessonId(p), 'half-steps');
+  // Steps are known from the start; the score that decides "You can now" counts only new practice questions.
+  eq(L.sessionStages(p.session), ['learn', 'practice'], 'no warm-up step appears after answers');
+  eq(L.lessonScore(p.session), { right: L.PRACTICE_NEW - 1, total: L.PRACTICE_NEW }); assert.ok(L.lessonMastered(p.session), '3 of 4 is enough');
+  const weak = { ...p.session, results: { ...p.session.results, newRight: 1, newTotal: 4 } };
+  assert.ok(!L.lessonMastered(weak), '1 of 4 is not');
+  assert.ok(!L.lessonMastered({ ...weak, results: { right: 1, total: 4, fixed: [], open: [] } }), 'older sessions fall back to all answers');
+  let more = L.morePractice({ ...p, session: weak }, { now: 5 });
+  assert.equal(more.session.stage, 'practice'); assert.equal(more.session.practice.length, L.MORE_PRACTICE); assert.ok(L.validProfile(more));
+  while (more.session.stage === 'practice') { const q = L.currentQuestion(more.session); more = L.continueSession(L.pickAnswer(more, q.answer), { now: 6 }); }
+  eq(L.lessonScore(more.session), { right: 3, total: 3 }); assert.ok(L.lessonMastered(more.session)); assert.equal(more.session.results.total, L.PRACTICE_NEW + 3);
+  assert.ok(L.validProfile({ ...p, session: { ...p.session, hadWarmup: undefined, results: { right: 0, total: 0, fixed: [], open: [] } } }), '4.2.6 sessions stay valid');
+  assert.ok(!L.validProfile({ ...p, session: { ...p.session, results: { ...p.session.results, newRight: 5, newTotal: 4 } } }));
+  assert.ok(L.willWarmUp(L.endSession(p), 'half-steps')); assert.ok(!L.willWarmUp(structuredClone(L.EMPTY), 'letters'));
   // The next day: warm-up questions come first, starting with unresolved mistakes.
   p = L.startSession(L.endSession({ ...p, mistakes: { letters: 2 } }), 'half-steps', { today: '2026-12-02', seed: 's2' });
   assert.equal(p.session.stage, 'warmup'); assert.equal(p.session.warmup[0].lesson, 'letters');
+  eq(L.sessionStages(p.session), ['warmup', 'learn', 'practice']);
   // Lesson performance refines the suggestion.
   const st = (r, t) => ({ right: r, total: t });
   const fast = { ...L.EMPTY, course: 0, finished: ['letters'], stats: { letters: st(9, 9), 'half-steps': st(1, 1) } };

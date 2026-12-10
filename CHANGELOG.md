@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Trust: progress and lesson results say what really happened
+- **Progress counts lesson answers.** "No answers yet" no longer shows after a finished lesson. Answers already saved in lessons count too; from now on they also appear on the daily chart.
+- **Progress leads with the course:** the current course, the next lesson, lessons done in the course and in all, and the lessons to review (misses not yet put right, and finished lessons answered below 3 in 4 right first time), with a button to Learn.
+- **Lesson complete:** "You can now…" needs at least 3 of 4 practice questions on the new lesson right first time (warm-up and retries don't count). Below that it says "You’ve practised how to…" and offers **Try 3 more** beside Finish for today. Sessions saved before this update are judged on all their answers.
+- **Beginners:** after "I’m new to music theory", Learn says "You started at the beginning, as someone new to music theory." and no longer offers "See what your answers showed".
+- **Lesson steps:** only steps that happen are shown, from the start. A first lesson shows Lesson › Practice and stays that way; a Warm-up step appears only when the session has warm-up questions. Learn’s "About 5 minutes" line mentions a warm-up only when there will be one.
+
 ### Bug sweep
 - **Library, chapter 5 on a phone:** the table of diatonic chords pushed the whole page 104 px wider than the screen. The chapter now keeps the page width and the table scrolls inside its card.
 - **Solfège:** string names follow the note-name setting everywhere: "string 6 · low Mi" in Fretboard notes, the string picker, the landmark lines and the string labels on every neck diagram.

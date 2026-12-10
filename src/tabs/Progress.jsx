@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Flame } from 'lucide-react';
+import { ArrowRight, Flame } from 'lucide-react';
 import AchievementIcon from '../components/AchievementIcon.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 
@@ -12,6 +12,8 @@ const RESET_SCOPES = {
 import { loadStats, DRILL_NAMES } from '../stats.js';
 import { getStreak } from '../practice.js';
 import { exportBackup, importBackup, resetProgress, readData, localDay } from '../storage.js';
+import { loadProfile, lessonsOf, MASTERY, nextLessonId } from '../learner.js';
+import { ALL_LESSONS, COURSES, lessonById } from '../theoryCourses.js';
 import { ACHIEVEMENTS, loadJourney, LEVELS, SCALE_LEVELS, EAR_PATH, levelState, checkAchievements } from '../journey.js';
 
 function StreakLine() {
@@ -20,6 +22,43 @@ function StreakLine() {
     {streak > 0 ? <><Flame aria-hidden="true" className="inline-icon" /> <b>{streak}-day streak.</b> </> : null}
     A day counts toward your streak once you answer one question in a lesson, a drill or Practice.
   </p>;
+}
+
+// Lesson answers live in the learner profile (first attempts per lesson).
+function lessonTotals(p) {
+  return Object.values(p.stats).reduce((a, x) => ({ correct: a.correct + x.right, total: a.total + x.total }), { correct: 0, total: 0 });
+}
+
+// Leads the page: where the learner is in the course, what is done, and
+// what the next warm-ups will review.
+function CourseCard({ p, onNavigate }) {
+  const open = () => onNavigate?.('today');
+  if (p.course === null) return <section className="card learn-hero" aria-labelledby="course-title">
+    <h2 id="course-title">No course yet</h2>
+    <p>Your course, finished lessons and what to review appear here once you choose a starting point in Learn.</p>
+    <div className="learn-actions"><button className="btn primary" onClick={open}>Go to Learn <ArrowRight aria-hidden="true" /></button></div>
+  </section>;
+  const c = COURSES[p.course];
+  const nextId = nextLessonId(p);
+  const done = lessonsOf(p.course).filter((id) => p.finished.includes(id)).length;
+  // Lessons with misses not yet put right, then finished lessons answered
+  // below 3 in 4 right first time.
+  const missed = Object.entries(p.mistakes).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
+    .map(([id, n]) => ({ id, why: `${n} missed question${n === 1 ? '' : 's'} not yet put right` }));
+  const shaky = p.finished.filter((id) => !missed.some((m) => m.id === id) && p.stats[id]?.total && p.stats[id].right / p.stats[id].total < MASTERY)
+    .map((id) => ({ id, why: `${p.stats[id].right} of ${p.stats[id].total} right first time` }));
+  const review = [...missed, ...shaky];
+  return <section className="card learn-hero" aria-labelledby="course-title">
+    <p className="learn-step">Course {p.course + 1} of {COURSES.length} · {c.title}</p>
+    <h2 id="course-title">{nextId ? `Up next: lesson ${lessonById(nextId).lesson + 1} of ${c.lessons.length}, ${lessonById(nextId).title}` : `You finished ${c.title}`}</h2>
+    <p>{done} of {c.lessons.length} lessons done in this course · {p.finished.length} of {ALL_LESSONS.length} in all.</p>
+    <h3 className="learn-sub">To review</h3>
+    {review.length
+      ? <><ul className="learn-list">{review.map((r) => <li key={r.id}><b>{lessonById(r.id).title}</b>: {r.why}</li>)}</ul>
+        <p className="muted">Warm-ups bring missed questions back first. You can review any finished lesson from its row in Learn.</p></>
+      : <p className="muted">{p.finished.length ? 'Nothing to review: your finished lessons went well.' : 'Nothing yet. Lessons you find hard will show here.'}</p>}
+    <div className="learn-actions"><button className="btn primary" onClick={open}>Go to Learn <ArrowRight aria-hidden="true" /></button></div>
+  </section>;
 }
 
 function AchievementsCard() {
@@ -48,16 +87,17 @@ function AchievementsCard() {
   );
 }
 
-export default function ProgressTab() {
+export default function ProgressTab({ onNavigate }) {
   const [stats, setStats] = useState(loadStats);
   const [, setRevision] = useState(0);
   useEffect(() => { checkAchievements(); }, []);
   useEffect(() => { const update = () => { setStats(loadStats()); setRevision(n=>n+1); }; window.addEventListener('gl-data-change', update); return () => window.removeEventListener('gl-data-change', update); }, []);
 
+  const profile = loadProfile();
   const drills = Object.entries(stats).filter(([k]) => !k.startsWith('_'));
   const totals = drills.reduce(
     (a, [, d]) => ({ correct: a.correct + d.correct, total: a.total + d.total }),
-    { correct: 0, total: 0 },
+    lessonTotals(profile),
   );
 
   const days = stats._days || {};
@@ -72,19 +112,21 @@ export default function ProgressTab() {
   return (
     <div>
       <h1>Progress</h1>
-      <p className="sub">Your streak, achievements and drill accuracy.</p>
+      <p className="sub">Your course, streak, achievements and accuracy.</p>
       <StreakLine />
+      <CourseCard p={profile} onNavigate={onNavigate} />
 
       <AchievementsCard />
       <PlayingCard />
 
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>Answers · last 14 days</h3>
+        <h3 style={{ marginTop: 0 }}>Answers in lessons and drills</h3>
         {totals.total > 0 ? <>
           <div className="row" style={{ gap: 16 }}>
             <span className="chip accent">{totals.total} answered</span>
             <span className="chip amber">{Math.round((100 * totals.correct) / totals.total)}% overall</span>
           </div>
+          <p className="muted small-text">Last 14 days</p>
           <div className="day-bars">
             {last14.map((d) => (
               <div key={d.key} className="day-bar" title={`${d.key}: ${d.n}`}>
@@ -95,13 +137,13 @@ export default function ProgressTab() {
           <div className="day-labels">
             {last14.map((d) => <span key={d.key}>{d.label}</span>)}
           </div>
-        </> : <p className="muted">No answers yet. Daily answer counts appear here after your first quiz.</p>}
+        </> : <p className="muted">No answers yet. Daily counts appear here after your first lesson or drill question.</p>}
       </div>
 
       <div className="card">
         <h3 style={{ marginTop: 0 }}>By drill</h3>
         {drills.length === 0
-          ? <p className="muted">No answers yet — run a few questions in any drill tab and they'll show up here.</p>
+          ? <p className="muted">No drill answers yet. Fretboard notes, Ear training and the other drills appear here once you try them.</p>
           : (
             <div className="table-scroll"><table>
               <thead>

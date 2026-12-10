@@ -124,6 +124,11 @@ function warmupLessons(p, lessonId, r) {
   const rest = r.shuffle(p.finished.filter((id) => id !== lessonId && !missed.includes(id)));
   return [...missed, ...rest].slice(0, WARMUP_MAX);
 }
+// Whether starting this lesson now would begin with a warm-up.
+export function willWarmUp(p, lessonId) {
+  if (p.session?.stage === 'done') return false; // "keep going" skips it
+  return p.finished.some((id) => id !== lessonId) || Object.entries(p.mistakes).some(([id, n]) => n > 0 && id !== lessonId);
+}
 function questionsFor(id, r, n, taken, part) {
   const out = [];
   for (let i = 0; i < 60 && out.length < n; i++) {
@@ -144,8 +149,41 @@ export function startSession(p, lessonId, { today = localDay(), warmup = true, s
   const practice = questionsFor(lessonId, r, PRACTICE_NEW, taken, 'practice');
   return {
     ...p,
-    session: { day: today, lessonId, stage: warm.length ? 'warmup' : 'learn', step: 0, picked: null, repeat, warmup: warm, practice, results: { right: 0, total: 0, fixed: [], open: [] } },
+    session: {
+      day: today, lessonId, stage: warm.length ? 'warmup' : 'learn', step: 0, picked: null, repeat, hadWarmup: warm.length > 0,
+      warmup: warm, practice, results: { right: 0, total: 0, newRight: 0, newTotal: 0, fixed: [], open: [] },
+    },
   };
+}
+
+// The steps a session really has, known from the start: a session without
+// warm-up questions never shows a Warm-up step. Sessions saved before 4.2.7
+// have no hadWarmup flag, so they fall back to what is still visible.
+export function sessionStages(s) {
+  const warm = s.hadWarmup ?? (s.stage === 'warmup' || s.warmup.length > 0 || (s.stage === 'learn' && s.results.total > 0));
+  return warm ? ['warmup', 'learn', 'practice'] : ['learn', 'practice'];
+}
+
+// Practice questions on the new lesson answered right first time (retries and
+// warm-up excluded). Sessions saved before 4.2.7 fall back to all answers.
+export function lessonScore(s) {
+  const r = s.results;
+  return Number.isInteger(r.newTotal) ? { right: r.newRight, total: r.newTotal } : { right: r.right, total: r.total };
+}
+// "You can now…" needs at least 3 of 4 (75%) right first time.
+export const MASTERY = 0.75;
+export function lessonMastered(s) {
+  const { right, total } = lessonScore(s);
+  return total > 0 && right / total >= MASTERY;
+}
+// "Try 3 more": another short practice round on the same lesson. The round's
+// own score decides the summary line; overall answers keep adding up.
+export const MORE_PRACTICE = 3;
+export function morePractice(p, { now = Date.now() } = {}) {
+  const s = p.session;
+  if (!s || s.stage !== 'done') return p;
+  const practice = questionsFor(s.lessonId, makeRng(`${s.lessonId}|more|${now}`), MORE_PRACTICE, new Set(), 'practice');
+  return { ...p, session: { ...s, stage: 'practice', picked: null, practice, results: { ...s.results, newRight: 0, newTotal: 0 } } };
 }
 export const currentQuestion = (s) => (s?.stage === 'warmup' ? s.warmup[0] : s?.stage === 'practice' ? s.practice[0] : null);
 
@@ -159,6 +197,7 @@ export function pickAnswer(p, choice) {
     const st = stats[q.lesson] || { right: 0, total: 0 };
     stats[q.lesson] = { right: st.right + (correct ? 1 : 0), total: st.total + 1 };
     results.total += 1; if (correct) results.right += 1;
+    if (q.part === 'practice' && Number.isInteger(results.newTotal)) { results.newTotal += 1; if (correct) results.newRight += 1; }
   }
   if (!correct) {
     mistakes[q.lesson] = (mistakes[q.lesson] || 0) + 1;

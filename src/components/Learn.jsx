@@ -4,10 +4,11 @@ import { COURSES, PLACEMENT, lessonById } from '../theoryCourses.js';
 import { CHAPTERS, COURSE_INFO, LESSON_INFO, TOPICS, lessonSteps, noteLabels } from '../curriculum.js';
 import {
   answerPlacement, chooseCourse, continueSession, courseAccuracy, currentQuestion, dismissSuggestion,
-  endSession, finishPlacement, learnStep, lessonsOf, loadProfile, nextLessonId, nextPlacementIndex, pickAnswer,
-  practiceFor, recommendedCourse, restartPlacement, saveProfile, startPractice, startSession, suggestion, topicResults, undoPlacement,
+  endSession, finishPlacement, learnStep, lessonMastered, lessonScore, lessonsOf, loadProfile, morePractice, MORE_PRACTICE, nextLessonId,
+  nextPlacementIndex, pickAnswer, practiceFor, recommendedCourse, restartPlacement, saveProfile, sessionStages, startPractice, startSession,
+  suggestion, topicResults, undoPlacement, willWarmUp,
 } from '../learner.js';
-import { markPracticeDay } from '../practice.js';
+import { recordLessonAnswer } from '../stats.js';
 import { playChord, stopAll } from '../audio.js';
 import { useDataVersion, useHotkeys } from '../hooks.js';
 import Options, { NextButton } from './Options.jsx';
@@ -53,7 +54,7 @@ export default function Learn({ onNavigate }) {
   if (p.session && p.session.stage !== 'done' && !paused) return <Session p={p} save={save} onLibrary={go.chapter} onPause={() => setPaused(true)} />;
   // 3. A lesson just finished: what was learned and what comes next.
   if (p.session?.stage === 'done' && summaryOpen) {
-    return <Completion p={p} onFinish={() => setSummaryOpen(false)}
+    return <Completion p={p} onFinish={() => setSummaryOpen(false)} onMore={() => save(morePractice(p))}
       onContinue={(id) => { setSummaryOpen(true); save(startSession(endSession(p), id, { warmup: false })); }}
       onNextCourse={(i) => { setSummaryOpen(true); save(chooseCourse(endSession(p), i)); }} />;
   }
@@ -186,7 +187,7 @@ function Evidence({ p, onBack, onRetake }) {
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
   return <div className="theory-path learn">
     <h1 ref={heading} tabIndex={-1}>Your starting point</h1>
-    <p className="sub">{p.placement.source === 'self' ? 'You chose the topics you know.' : 'From your placement check.'} Lessons keep refining this.</p>
+    <p className="sub">{startingPointLine(p)} Lessons keep refining this.</p>
     <section className="card"><EvidenceList p={p} details /></section>
     <div className="learn-actions">
       <button className="btn" onClick={onBack}><ArrowLeft aria-hidden="true" /> Back to Learn</button>
@@ -218,6 +219,14 @@ function CoursePicker({ p, onBack, onChoose }) {
     </ol>
     <button className="btn" onClick={onBack}><ArrowLeft aria-hidden="true" /> Back</button>
   </div>;
+}
+
+// "I'm new to music theory" (or nothing ticked) is not a choice of topics.
+const isBeginner = (p) => p.placement.source === 'self' && p.placement.known.length === 0;
+function startingPointLine(p) {
+  if (isBeginner(p)) return 'You started at the beginning, as someone new to music theory.';
+  if (p.placement.source === 'self') return 'You chose the topics you know.';
+  return p.placement.done ? 'Based on your placement check.' : 'You chose this course yourself.';
 }
 
 // ─── course home ────────────────────────────────────────────────────────
@@ -255,7 +264,7 @@ function CourseHome({ p, save, go, onCourses, onEvidence, onSummary, onResume })
       </> : next ? <>
         <h2>Up next: {next.title}</h2>
         <p>{LESSON_INFO[nextId].outcome}</p>
-        <p className="muted">About {LESSON_MINUTES} minutes: a warm-up review, a short lesson, then practice with new notes.</p>
+        <p className="muted">About {LESSON_MINUTES} minutes: {willWarmUp(p, nextId) ? 'a warm-up review, a short lesson, then practice with new notes.' : 'a short lesson, then practice with new notes.'}</p>
         <div className="learn-actions">
           <button className="btn primary learn-main" onClick={() => start(nextId)}><Play aria-hidden="true" /> Start today’s lesson</button>
         </div>
@@ -310,10 +319,10 @@ function CourseHome({ p, save, go, onCourses, onEvidence, onSummary, onResume })
 
     <section className="card">
       <h2 className="h-inline">Your starting point</h2>
-      <p className="muted">{p.placement.source === 'self' ? 'You chose the topics you know.' : p.placement.done ? 'Based on your placement check.' : 'You chose this course yourself.'}
+      <p className="muted">{startingPointLine(p)}
         {acc.total ? ` In this course you’ve answered ${acc.right} of ${acc.total} questions right first time.` : ''}</p>
       <div className="learn-actions">
-        {p.placement.done && <button className="btn" onClick={onEvidence}>See what your answers showed</button>}
+        {p.placement.done && !isBeginner(p) && <button className="btn" onClick={onEvidence}>See what your answers showed</button>}
         <button className="btn" onClick={onCourses}>Choose another course</button>
         <button className="btn ghost" onClick={() => save(restartPlacement(p))}><RotateCcw aria-hidden="true" /> Retake the check</button>
       </div>
@@ -330,7 +339,8 @@ function Session({ p, save, onLibrary, onPause }) {
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); window.scrollTo?.(0, 0); }, [s.stage]);
   const order = ['warmup', 'learn', 'practice', 'done'];
-  const stages = STAGES.filter(([id]) => id !== 'warmup' || s.warmup.length || s.stage === 'warmup' || p.session.results.total);
+  const real = sessionStages(s);
+  const stages = STAGES.filter(([id]) => real.includes(id));
   return <div className="theory-path learn">
     <h1 ref={heading} tabIndex={-1}>{lesson.title}</h1>
     <p className="learn-step">{course.title} · lesson {lesson.lesson + 1} of {course.lessons.length}{s.repeat ? ' · review' : ''}</p>
@@ -421,7 +431,7 @@ function QuestionCard({ p, save }) {
     <p className="learn-step">{label}</p>
     <h2 className="learn-question" id="q-prompt">{q.prompt}</h2>
     <Options key={q.prompt + (q.retry ? 'r' : '')} options={q.choices.map((c, i) => ({ label: c, correct: i === q.answer }))}
-      picked={answered ? s.picked : null} onPick={(i) => { save(pickAnswer(p, i)); markPracticeDay(); }} onNext={() => save(continueSession(p))} layout="wide" />
+      picked={answered ? s.picked : null} onPick={(i) => { if (answered) return; save(pickAnswer(p, i)); recordLessonAnswer(); }} onNext={() => save(continueSession(p))} layout="wide" />
     {answered && <div className={`explain ${right ? 'good' : 'bad'}`} role="status">
       <p className="feedback-title">{right ? <><Check aria-hidden="true" /> Correct.</> : 'Not quite.'}</p>
       {!right && <p>You chose <b>{q.choices[s.picked]}</b>. The correct answer is <b>{q.choices[q.answer]}</b>.</p>}
@@ -434,7 +444,7 @@ function QuestionCard({ p, save }) {
 }
 
 // ─── completion ──────────────────────────────────────────────────────────
-function Completion({ p, onFinish, onContinue, onNextCourse }) {
+function Completion({ p, onFinish, onMore, onContinue, onNextCourse }) {
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); window.scrollTo?.(0, 0); }, []);
   const s = p.session;
@@ -444,13 +454,16 @@ function Completion({ p, onFinish, onContinue, onNextCourse }) {
   const next = nextId && lessonById(nextId);
   const courseFinished = !nextId;
   const nextCourse = courseFinished && lesson.course < COURSES.length - 1 ? lesson.course + 1 : null;
+  const mastered = lessonMastered(s);
+  const score = lessonScore(s);
   const reviewSoon = Object.entries(p.mistakes).filter(([, n]) => n > 0).map(([id]) => lessonById(id).title);
   return <div className="theory-path learn">
     <h1 ref={heading} tabIndex={-1}>Lesson complete</h1>
     <section className="card learn-hero completion">
       <p className="learn-step"><Check aria-hidden="true" /> {lesson.title}</p>
-      <h2>You can now {LESSON_INFO[lesson.id].outcome.replace(/^./, (c) => c.toLowerCase())}</h2>
-      <p>You answered {r.total} question{r.total === 1 ? '' : 's'}, {r.right} right first time.</p>
+      <h2>{mastered ? 'You can now' : 'You’ve practised how to'} {LESSON_INFO[lesson.id].outcome.replace(/^./, (c) => c.toLowerCase())}</h2>
+      <p>You answered {r.total} question{r.total === 1 ? '' : 's'}, {r.right} right first time.
+        {!mastered && `${score.total !== r.total ? ` In the practice on this lesson, ${score.right} of ${score.total} were right first time.` : ''} A few more questions help it stick.`}</p>
       {r.fixed.length > 0 && <><h3 className="learn-sub">Mistakes you corrected</h3>
         <ul className="learn-list">{r.fixed.map((x) => <li key={x}>{x}</li>)}</ul></>}
       {r.open.length > 0 && <><h3 className="learn-sub">Still to practise</h3>
@@ -460,6 +473,7 @@ function Completion({ p, onFinish, onContinue, onNextCourse }) {
         {reviewSoon.length ? `Your next warm-up reviews ${reviewSoon.slice(0, 2).join(' and ')}.` : 'Your next warm-up reviews lessons you’ve finished.'}</p>
       <div className="learn-actions">
         <button className="btn primary learn-main" onClick={onFinish}>Finish for today</button>
+        {!mastered && <button className="btn" onClick={onMore}><RotateCcw aria-hidden="true" /> Try {MORE_PRACTICE} more</button>}
         {next && <button className="btn" onClick={() => onContinue(nextId)}>Continue learning <ArrowRight aria-hidden="true" /></button>}
         {nextCourse !== null && <button className="btn" onClick={() => onNextCourse(nextCourse)}>Start {COURSES[nextCourse].title} <ArrowRight aria-hidden="true" /></button>}
       </div>
