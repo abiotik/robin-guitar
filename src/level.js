@@ -14,13 +14,15 @@ export function levelSource({ finished, placed, total }) {
   return `From the ${total} lessons you know (${placed} placed out)`;
 }
 
-// 2 choices in the first course, 3 in the second, 4 after that.
-export const choiceCount = (done) => (done < 4 ? 2 : done < 8 ? 3 : 4);
+// 3 choices in the first two courses, 4 after that. Never 2: a coin toss
+// says nothing about what the learner knows.
+export const choiceCount = (done) => (done < 8 ? 3 : 4);
 
-// Interval sets: half/whole steps first, then the intervals the second
+// Interval sets: half and whole steps first, with the major 3rd (two whole
+// steps) as a clearly different third choice; then the intervals the second
 // course teaches, then the thirds, fourths and fifths heard in chords.
 export function intervalSet(done) {
-  if (done < 4) return ['m2', 'M2'];
+  if (done < 4) return ['m2', 'M2', 'M3'];
   if (done < 8) return ['M2', 'M3', 'P5'];
   return ['m3', 'M3', 'P4', 'P5'];
 }
@@ -38,6 +40,13 @@ export function spellSet(done) {
   return ['', 'm', 'dim', 'aug', 'maj7', '7', 'm7', 'm7b5'];
 }
 export const SIMPLE_ROOTS = ['C', 'D', 'Eb', 'E', 'F', 'G', 'A', 'Bb'];
+// The Chord drill builds on two lessons: scale degrees on "Find a scale
+// degree", chord spelling on "Build a major triad". Before the learner knows
+// the lesson, "Your level" keeps to the keys of C, G and F and says which
+// lesson to take first.
+export const FIRST_ROOTS = ['C', 'G', 'F'];
+export const DRILL_NEEDS = { degree: 'scale-degree', spell: 'major-triad' };
+export const drillReady = (known, mode) => known.ids.includes(DRILL_NEEDS[mode]);
 export const doubleAccidental = (note) => /bb|##/.test(note.slice(1));
 
 export function loadScope() {

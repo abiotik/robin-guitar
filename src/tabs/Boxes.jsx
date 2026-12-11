@@ -81,25 +81,28 @@ function ScaleBoxes({ solfege }) {
 
   return (
     <div className="card">
-      <KeyPicker roots={DRILL_ROOTS} value={root} onChange={setRoot} solfege={solfege} />
-      <div className="row" style={{ marginBottom: 12 }}>
-        <span className="muted">Scale</span>
-        <select aria-label="Scale" value={scaleIdx} onChange={(e) => { setScaleIdx(Number(e.target.value)); setBox(-1); }}>
-          {SCALES.map((s, i) => <option key={s.name} value={i}>{s.name}</option>)}
-        </select>
-        <div className="seg">
+      {/* Key and Play first, then scale, position and labels: compact enough
+          that the neck starts on the first screen of a phone. */}
+      <div className="boxes-top">
+        <KeyPicker roots={DRILL_ROOTS} value={root} onChange={setRoot} solfege={solfege} />
+        <button className="btn" onClick={playBox}><Play aria-hidden="true" /> Play {box >= 0 ? boxes[box].name : 'scale'}</button>
+      </div>
+      <div className="boxes-controls">
+        <label className="boxes-field"><span className="muted">Scale</span>
+          <select value={scaleIdx} onChange={(e) => { setScaleIdx(Number(e.target.value)); setBox(-1); }}>
+            {SCALES.map((s, i) => <option key={s.name} value={i}>{s.name}</option>)}
+          </select>
+        </label>
+        <label className="boxes-field boxes-position"><span className="muted">Position</span>
+          <select value={box} onChange={(e) => setBox(Number(e.target.value))}>
+            <option value={-1}>Full neck</option>
+            {boxes.map((b, i) => <option key={i} value={i}>{b.name}</option>)}
+          </select>
+        </label>
+        <div className="seg" role="group" aria-label="Labels on the neck">
           <button className={labels === 'deg' ? 'active' : ''} aria-pressed={labels === 'deg'} onClick={() => setLabels('deg')}>Degrees</button>
           <button className={labels === 'note' ? 'active' : ''} aria-pressed={labels === 'note'} onClick={() => setLabels('note')}>Notes</button>
         </div>
-      </div>
-      <div className="row" style={{ marginBottom: 16 }}>
-        <div className="seg">
-          <button className={box === -1 ? 'active' : ''} aria-pressed={box === -1} onClick={() => setBox(-1)}>Full neck</button>
-          {boxes.map((b, i) => (
-            <button key={i} className={box === i ? 'active' : ''} aria-pressed={box === i} onClick={() => setBox(i)}>{b.name}</button>
-          ))}
-        </div>
-        <button className="btn" onClick={playBox}><Play /> Play {box >= 0 ? boxes[box].name : 'scale'}</button>
       </div>
 
       {/* Phones scroll the neck sideways at a readable size, centred on the chosen box. */}

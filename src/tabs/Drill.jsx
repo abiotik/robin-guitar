@@ -7,10 +7,12 @@ import {
 } from '../theory.js';
 import { playChord, playMelodic } from '../audio.js';
 import LevelScope from '../components/LevelScope.jsx';
-import { SIMPLE_ROOTS, choiceCount, doubleAccidental, learnerLevel, levelSource, loadScope, saveScope, spellSet } from '../level.js';
+import { FIRST_ROOTS, SIMPLE_ROOTS, DRILL_NEEDS, choiceCount, doubleAccidental, drillReady, learnerLevel, levelSource, loadScope, saveScope, spellSet } from '../level.js';
+import { lessonById } from '../theoryCourses.js';
 
-// lv: null for every key and chord with four choices, or { choices, chords }
-// for the learner's level: simple keys, no double sharps or flats.
+// lv: null for every key and chord with four choices, or { choices, chords, roots }
+// for the learner's level: simple keys, no double sharps or flats; only C, G
+// and F before the lesson each mode builds on (roots.degree, roots.spell).
 const noDoubles = (notes) => !notes.some(doubleAccidental);
 
 // drillable chord set: triads + sevenths + sixths (skip sus and extended for spelling)
@@ -32,7 +34,7 @@ function ScaleWithHighlight({ root, hlDegrees }) {
 }
 
 function makeDegreeQuestion(solfege, lv) {
-  const root = rnd(lv ? SIMPLE_ROOTS : DRILL_ROOTS);
+  const root = rnd(lv ? lv.roots.degree : DRILL_ROOTS);
   const wanted = lv ? lv.choices - 1 : 3;
   const deg = rnd([2, 3, 4, 5, 6, 7]);
   const correct = noteForDegree(root, String(deg));
@@ -65,7 +67,7 @@ function makeSpellQuestion(solfege, lv) {
   let chord = rnd(SPELL_CHORDS);
   if (lv) {
     const pairs = SPELL_CHORDS.filter((c) => lv.chords.includes(c.sym))
-      .flatMap((c) => SIMPLE_ROOTS.filter((r) => noDoubles(chordNotes(r, c.sym))).map((r) => [r, c]));
+      .flatMap((c) => lv.roots.spell.filter((r) => noDoubles(chordNotes(r, c.sym))).map((r) => [r, c]));
     [root, chord] = rnd(pairs);
   }
   const wanted = lv ? lv.choices - 1 : 3;
@@ -108,14 +110,15 @@ export default function DrillTab() {
   const [scope, setScope] = useState(loadScope);
   const known = useState(learnerLevel)[0];
   const done = known.total;
-  const lv = scope === 'level' ? { choices: choiceCount(done), chords: spellSet(done) } : null;
+  const ready = { degree: drillReady(known, 'degree'), spell: drillReady(known, 'spell') };
+  const lv = scope === 'level' ? { choices: choiceCount(done), chords: spellSet(done), roots: { degree: ready.degree ? SIMPLE_ROOTS : FIRST_ROOTS, spell: ready.spell ? SIMPLE_ROOTS : FIRST_ROOTS } } : null;
   const degreeQuiz = useQuiz('degree', () => makeDegreeQuestion(solfege, lv), [solfege, scope], { resetAnswered: true });
   const spellQuiz = useQuiz('spell', () => makeSpellQuestion(solfege, lv), [solfege, scope], { resetAnswered: true });
   const changeScope = (v) => { setScope(v); saveScope(v); };
   const kinds = { '': 'major', m: 'minor', dim: 'diminished', aug: 'augmented', maj7: 'seventh chords' };
   const chordWords = lv && [...new Set(lv.chords.map((c) => kinds[c] || 'seventh chords'))].join(', ');
   const summary = lv
-    ? `${levelSource(known)}: ${lv.choices} choices, common keys${mode === 'spell' ? `, ${chordWords}` : ''}, no double sharps or flats. Choose All for every key${mode === 'spell' ? ' and chord' : ''}.`
+    ? `${levelSource(known)}: ${lv.choices} choices, ${ready[mode] ? 'common keys' : 'the keys of C, G and F'}${mode === 'spell' ? `, ${chordWords}` : ''}, no double sharps or flats. Choose All for every key${mode === 'spell' ? ' and chord' : ''}.`
     : `Every key${mode === 'spell' ? ' and chord type' : ''}, four choices.`;
 
   return (
@@ -127,6 +130,7 @@ export default function DrillTab() {
         <button className={mode === 'spell' ? 'active' : ''} aria-pressed={mode === 'spell'} onClick={() => setMode('spell')}>Spell the chord</button>
       </div>
       <LevelScope scope={scope} onChange={changeScope} summary={summary} />
+      {lv && !ready[mode] && <p className="drill-note">Best after the lesson <b>{lessonById(DRILL_NEEDS[mode]).title}</b> in Learn. Until then, these questions stay in the keys of C, G and F.</p>}
       {mode === 'degree'
         ? <QuizCard quiz={degreeQuiz} />
         : <QuizCard quiz={spellQuiz} layout="wide" />}

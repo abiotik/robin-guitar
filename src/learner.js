@@ -74,8 +74,8 @@ export function placedOut(p) {
   return COURSES.slice(0, p.course).flatMap((c) => c.lessons.map((l) => l.id)).filter((id) => !p.finished.includes(id));
 }
 export function lessonsKnown(p) {
-  const placed = placedOut(p).length;
-  return { finished: p.finished.length, placed, total: p.finished.length + placed };
+  const out = placedOut(p);
+  return { finished: p.finished.length, placed: out.length, total: p.finished.length + out.length, ids: [...p.finished, ...out] };
 }
 
 // Accuracy of first attempts in one course's lessons.
@@ -183,21 +183,29 @@ export function lessonScore(s) {
   const r = s.results;
   return Number.isInteger(r.newTotal) ? { right: r.newRight, total: r.newTotal } : { right: r.right, total: r.total };
 }
-// "You can now…" needs at least 3 of 4 (75%) right first time.
+// "You can now…" needs at least 3 of 4 (75%) right first time. After
+// "Try 3 more", 2 of 3 in the extra round is enough: with 3 questions, 75%
+// would ask for a perfect round.
 export const MASTERY = 0.75;
+export const MORE_PASS = 2;
 export function lessonMastered(s) {
   const { right, total } = lessonScore(s);
-  return total > 0 && right / total >= MASTERY;
+  if (!total) return false;
+  return s.results.first ? right >= Math.min(MORE_PASS, total) : right / total >= MASTERY;
 }
 // "Try 3 more": another short practice round on the same lesson. The round's
-// own score decides the summary line; overall answers keep adding up. The
-// play step is not repeated: it was already done or skipped.
+// own score decides the summary line; the first round's score is kept in
+// results.first so the summary and the Today line can show both. Overall
+// answers keep adding up. The play step is not repeated: it was already done
+// or skipped.
 export const MORE_PRACTICE = 3;
 export function morePractice(p, { now = Date.now() } = {}) {
   const s = p.session;
   if (!s || s.stage !== 'done') return p;
   const practice = questionsFor(s.lessonId, makeRng(`${s.lessonId}|more|${now}`), MORE_PRACTICE, new Set(), 'practice');
-  return { ...p, session: { ...s, stage: 'practice', picked: null, practice, play: [], results: { ...s.results, newRight: 0, newTotal: 0 } } };
+  const done = lessonScore(s);
+  const first = s.results.first || (done.total ? done : undefined);
+  return { ...p, session: { ...s, stage: 'practice', picked: null, practice, play: [], results: { ...s.results, first, newRight: 0, newTotal: 0 } } };
 }
 export const currentQuestion = (s) => (s?.stage === 'warmup' ? s.warmup[0] : s?.stage === 'practice' ? s.practice[0] : null);
 
@@ -272,7 +280,8 @@ function completeLesson(p) {
   const finished = p.finished.includes(id) ? p.finished : [...p.finished, id];
   const course = lessonById(id).course;
   const score = lessonScore(p.session);
-  const entry = { day: p.session.day, lessonId: id, right: score.right, total: score.total };
+  const first = p.session.results.first;
+  const entry = { day: p.session.day, lessonId: id, right: score.right, total: score.total, ...(first ? { first } : {}) };
   // One entry per lesson and day: "Try 3 more" updates it instead of adding another.
   const history = [...(p.history || []).filter((h) => !(h.day === entry.day && h.lessonId === id)), entry].slice(-HISTORY_MAX);
   const next = { ...p, finished, lastDone: p.session.day, history };

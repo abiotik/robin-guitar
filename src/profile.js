@@ -40,6 +40,7 @@ function validSession(s) {
     && [...s.warmup, ...s.practice].every(validSessionQuestion)
     && plainObject(s.results) && isInt(s.results.right, 0, 99) && isInt(s.results.total, 0, 99) && s.results.right <= s.results.total
     && (s.results.played === undefined || (plainObject(s.results.played) && isInt(s.results.played.total, 1, 4) && isInt(s.results.played.hit, 0, s.results.played.total)))
+    && (s.results.first === undefined || (plainObject(s.results.first) && isInt(s.results.first.total, 1, 99) && isInt(s.results.first.right, 0, s.results.first.total)))
     && (s.results.newTotal === undefined || (isInt(s.results.newTotal, 0, 99) && isInt(s.results.newRight, 0, s.results.newTotal)))
     && Array.isArray(s.results.fixed) && s.results.fixed.length <= MAX_QUESTIONS && s.results.fixed.every((x) => typeof x === 'string' && x.length <= 400)
     && Array.isArray(s.results.open) && s.results.open.length <= MAX_QUESTIONS && s.results.open.every((x) => typeof x === 'string' && x.length <= 400);
@@ -48,7 +49,8 @@ function validSession(s) {
 // "Yesterday / Today" line. Optional: older profiles have none.
 export const HISTORY_MAX = 30;
 const validEntry = (h) => plainObject(h) && isDay(h.day) && h.day !== '' && !!lessonById(h.lessonId)
-  && isInt(h.total, 0, 99) && isInt(h.right, 0, h.total);
+  && isInt(h.total, 0, 99) && isInt(h.right, 0, h.total)
+  && (h.first === undefined || (plainObject(h.first) && isInt(h.first.total, 1, 99) && isInt(h.first.right, 0, h.first.total)));
 export function validProfile(p) {
   if (!plainObject(p) || p.version !== PROFILE_VERSION) return false;
   const pl = p.placement;

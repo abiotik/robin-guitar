@@ -347,11 +347,15 @@ function RecapLine({ p }) {
   const r = recap(p);
   if (!r) return null;
   const title = (id) => lessonById(id).title;
-  const score = (h) => (h.total ? `, ${h.right} of ${h.total} right` : '');
+  // After "Try 3 more" both rounds show: "2 of 4, then 2 of 3 right".
+  const score = (h) => (!h.total ? '' : h.first ? `, ${h.first.right} of ${h.first.total}, then ${h.right} of ${h.total} right` : `, ${h.right} of ${h.total} right`);
   const when = !r.prev ? '' : r.ago === 1 ? 'Yesterday' : r.ago < 7 ? `Last time (${weekdayOf(r.prev.day)})` : 'Last time';
+  // The hero card already says "Today's lesson is done": no Today part then.
+  const heroSaysDone = p.session?.stage === 'done' && r.done;
+  if (heroSaysDone && !r.prev) return null;
   return <p className="recap-line">
-    {r.prev && !r.done && <><b>{when}:</b> {title(r.prev.lessonId)}{score(r.prev)}. </>}
-    {r.done
+    {r.prev && (!r.done || heroSaysDone) && <><b>{when}:</b> {title(r.prev.lessonId)}{score(r.prev)}. </>}
+    {heroSaysDone ? null : r.done
       ? <><b>Today:</b> {title(r.done.lessonId)}, done{score(r.done)}.{r.next ? <> <b>Next:</b> {title(r.next)}.</> : null}</>
       : r.next ? <><b>Today:</b> {title(r.next)}, about {LESSON_MINUTES} minutes.</> : null}
   </p>;
@@ -501,7 +505,17 @@ function Completion({ p, onFinish, onMore, onContinue, onNextCourse }) {
       <h2>{mastered ? 'You can now' : 'You’ve practised how to'} {LESSON_INFO[lesson.id].outcome.replace(/^./, (c) => c.toLowerCase())}</h2>
       {r.played && <p>On your guitar: {r.played.hit} of {r.played.total} notes.</p>}
       <p>You answered {r.total} question{r.total === 1 ? '' : 's'}, {r.right} right first time.
-        {!mastered && `${score.total !== r.total ? ` In the practice on this lesson, ${score.right} of ${score.total} were right first time.` : ''} A few more questions help it stick.`}</p>
+        {r.first ? ` In the practice on this lesson: ${r.first.right} of ${r.first.total}, then ${score.right} of ${score.total} in the extra round.`
+          : !mastered && score.total !== r.total ? ` In the practice on this lesson, ${score.right} of ${score.total} were right first time.` : ''}
+        {!mastered && ' A few more questions help it stick.'}</p>
+      {/* The next action sits right under the result, above the fold on a phone.
+          A lesson not yet mastered leads with another short round. */}
+      <div className="learn-actions">
+        {!mastered && <button className="btn primary learn-main" onClick={onMore}><RotateCcw aria-hidden="true" /> Try {MORE_PRACTICE} more</button>}
+        <button className={`btn${mastered ? ' primary learn-main' : ''}`} onClick={onFinish}>Finish for today</button>
+        {next && <button className="btn" onClick={() => onContinue(nextId)}>Continue learning <ArrowRight aria-hidden="true" /></button>}
+        {nextCourse !== null && <button className="btn" onClick={() => onNextCourse(nextCourse)}>Start {COURSES[nextCourse].title} <ArrowRight aria-hidden="true" /></button>}
+      </div>
       {r.fixed.length > 0 && <><h3 className="learn-sub">Mistakes you corrected</h3>
         <ul className="learn-list">{r.fixed.map((x) => <li key={x}>{x}</li>)}</ul></>}
       {r.open.length > 0 && <><h3 className="learn-sub">Still to practise</h3>
@@ -509,12 +523,6 @@ function Completion({ p, onFinish, onMore, onContinue, onNextCourse }) {
       <h3 className="learn-sub">What comes next</h3>
       <p>{next ? <>Next lesson: <b>{next.title}</b>. </> : courseFinished ? <>You finished <b>{COURSES[lesson.course].title}</b>. </> : null}
         {reviewSoon.length ? `Your next warm-up reviews ${reviewSoon.slice(0, 2).join(' and ')}.` : 'Your next warm-up reviews lessons you’ve finished.'}</p>
-      <div className="learn-actions">
-        <button className="btn primary learn-main" onClick={onFinish}>Finish for today</button>
-        {!mastered && <button className="btn" onClick={onMore}><RotateCcw aria-hidden="true" /> Try {MORE_PRACTICE} more</button>}
-        {next && <button className="btn" onClick={() => onContinue(nextId)}>Continue learning <ArrowRight aria-hidden="true" /></button>}
-        {nextCourse !== null && <button className="btn" onClick={() => onNextCourse(nextCourse)}>Start {COURSES[nextCourse].title} <ArrowRight aria-hidden="true" /></button>}
-      </div>
     </section>
   </div>;
 }

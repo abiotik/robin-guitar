@@ -321,7 +321,7 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
   assert.ok(L.willWarmUp(L.endSession(p), 'half-steps')); assert.ok(!L.willWarmUp(structuredClone(L.EMPTY), 'letters'));
   // History for Learn's "Yesterday / Today" line: one entry per lesson and day, "Try 3 more" updates it.
   eq(p.history, [{ day: '2026-12-01', lessonId: 'letters', right: L.PRACTICE_NEW - 1, total: L.PRACTICE_NEW }]);
-  eq(more.history, [{ day: '2026-12-01', lessonId: 'letters', right: 3, total: 3 }], 'a second round replaces, never duplicates');
+  eq(more.history, [{ day: '2026-12-01', lessonId: 'letters', right: 3, total: 3, first: more.session.results.first }], 'a second round replaces, never duplicates, and keeps the first round');
   assert.equal(L.recap(structuredClone(L.EMPTY), '2026-12-01'), null, 'no line on the first day');
   let rc = L.recap(L.endSession(p), '2026-12-02');
   assert.equal(rc.ago, 1); assert.equal(rc.prev.lessonId, 'letters'); assert.equal(rc.done, null); assert.equal(rc.next, 'half-steps');
@@ -355,13 +355,26 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
     assert.deepEqual(more.session.results.played, after.session.results.played, 'the play result is kept');
     assert.ok(L.validProfile(more));
   }
+  // P1: the extra round passes on 2 of 3, and both rounds are kept for the summary and the Today line.
+  {
+    const answer = (pp, pattern) => { let i = 0; while (pp.session.stage === 'practice') { const q = L.currentQuestion(pp.session); const ok = q.retry || pattern[i++]; pp = L.continueSession(L.pickAnswer(pp, ok ? q.answer : (q.answer + 1) % q.choices.length), { now: i }); } return pp; };
+    let w = answer(L.startPractice(L.startSession(L.chooseCourse(structuredClone(L.EMPTY), 0), 'letters', { today: '2026-12-01', seed: 'w1' })), [true, false, true, false]);
+    assert.equal(w.session.stage, 'done'); assert.ok(!L.lessonMastered(w.session), '2 of 4 is not mastered');
+    let m = answer(L.morePractice(w, { now: 1 }), [true, true, false]);
+    eq(m.session.results.first, { right: 2, total: 4 });
+    assert.ok(L.lessonMastered(m.session), '2 of 3 in the extra round is enough');
+    assert.ok(!L.lessonMastered(answer(L.morePractice(w, { now: 2 }), [true, false, false]).session), '1 of 3 is not');
+    const h = m.history.at(-1); eq([h.right, h.total, h.first], [2, 3, { right: 2, total: 4 }], 'history keeps both rounds');
+    assert.ok(L.validProfile(m)); assert.ok(!L.validProfile({ ...m, history: [{ ...h, first: { right: 5, total: 4 } }] }));
+    m = answer(L.morePractice(m, { now: 3 }), [true, true, true]); eq(m.session.results.first, { right: 2, total: 4 }, 'a second extra round keeps the first score');
+  }
   // P0: a placed learner is not a beginner. Lessons of the courses before the placed course count as known.
   {
     const lv = await load('src/level.js');
     const placedP = L.chooseCourse(L.selfPlacement(structuredClone(L.EMPTY), [0, 1, 2, 3]), 4);
-    eq(L.lessonsKnown(placedP), { finished: 0, placed: 16, total: 16 });
-    eq(L.lessonsKnown(L.chooseCourse(structuredClone(L.EMPTY), 0)), { finished: 0, placed: 0, total: 0 });
-    eq(L.lessonsKnown({ ...placedP, course: 1, finished: ['letters', 'half-steps'] }), { finished: 2, placed: 2, total: 4 }, 'finished lessons are not counted twice');
+    const kp = L.lessonsKnown(placedP); eq([kp.finished, kp.placed, kp.total], [0, 16, 16]); assert.ok(kp.ids.includes('ii-v-i') && !kp.ids.includes('resolve'));
+    assert.equal(L.lessonsKnown(L.chooseCourse(structuredClone(L.EMPTY), 0)).total, 0);
+    const k1 = L.lessonsKnown({ ...placedP, course: 1, finished: ['letters', 'half-steps'] }); eq([k1.finished, k1.placed, k1.total], [2, 2, 4], 'finished lessons are not counted twice');
     storage.writeData(T.THEORY_KEY, placedP);
     const k = lv.learnerLevel();
     assert.equal(k.total, 16);
@@ -585,9 +598,12 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
       assert.ok(ok.length >= 3, `${sym || 'maj'}: ${ok.length} simple roots`);
     }
   }
-  assert.deepEqual([...lv.intervalSet(0)], ['m2', 'M2'], 'the first course hears half and whole steps');
+  assert.deepEqual([...lv.intervalSet(0)], ['m2', 'M2', 'M3'], 'the first course hears half and whole steps, with the major 3rd as a third choice');
+  for (const done of [0, 3, 4, 7]) assert.equal(lv.choiceCount(done), 3, 'never a 50% guess in the first two courses');
+  assert.ok(!lv.drillReady({ ids: ['letters'] }, 'degree') && lv.drillReady({ ids: ['letters', 'scale-degree'] }, 'degree'), 'scale degrees after Find a scale degree');
+  assert.ok(!lv.drillReady({ ids: ['scale-degree'] }, 'spell') && lv.drillReady({ ids: ['major-triad'] }, 'spell'), 'spelling after Build a major triad');
   for (const r of lv.SIMPLE_ROOTS) for (const d of ['2', '3', '4', '5', '6', '7']) assert.ok(!lv.doubleAccidental(theory.noteForDegree(r, d)), `${r} degree ${d}`);
   assert.ok(lv.doubleAccidental('Bbb') && lv.doubleAccidental('F##') && !lv.doubleAccidental('Bb') && !lv.doubleAccidental('B'));
   assert.equal(lv.loadScope(), 'level'); lv.saveScope('all'); assert.equal(lv.loadScope(), 'all'); lv.saveScope('level');
-  console.log('PASS: drill difficulty: 2–4 choices from finished lessons, simple keys without double sharps or flats, "All" remembered.');
+  console.log('PASS: drill difficulty: 3–4 choices from known lessons (finished or placed out), C, G and F before the Chord drill lessons, simple keys without double sharps or flats, "All" remembered.');
 }

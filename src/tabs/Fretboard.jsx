@@ -137,12 +137,12 @@ export default function FretboardTab({ onNavigate }) {
       </div>
 
       {mode === 'name' ? (
-        <QuizCard quiz={quiz} layout="notes">
+        <div className="fretboard-name"><QuizCard quiz={quiz} layout="notes">
           <ScrollNeck focusFret={quiz.q.fret} maxFret={Math.max(12, hi)}>
             <FretDiagram dots={[{ string: quiz.q.s, fret: quiz.q.fret, highlight: true, label: '?' }]} from={0} to={Math.max(12, hi)} fretWidth={48}
               label={`String ${stringName(quiz.q.s, solfege)}, fret ${quiz.q.fret}`} />
           </ScrollNeck>
-        </QuizCard>
+        </QuizCard></div>
       ) : (
         <FindTheNote key={`${strings.join()}-${range}`} strings={strings} frets={frets} lo={lo} hi={hi} solfege={solfege} optLabel={optLabel} />
       )}
