@@ -5,6 +5,20 @@ const KEY = 'gl-stats-v1';
 
 export const loadStats = () => readData(KEY, {});
 
+// Which drill stats are worth showing: no "streak 0 · best 0 · 0%".
+// A streak counts from 2 in a row, the best only once it beats the current
+// streak, and accuracy only once there are enough answers to mean something.
+export const STREAK_FROM = 2;
+export const ACCURACY_FROM = 5;
+export function statChips({ correct = 0, total = 0, streak = 0, best = 0 } = {}) {
+  return {
+    streak: streak >= STREAK_FROM ? streak : null,
+    best: best >= STREAK_FROM && best > streak ? best : null,
+    accuracy: total >= ACCURACY_FROM ? Math.round((100 * correct) / total) : null,
+    total,
+  };
+}
+
 export function recordResult(drillId, correct) {
   const s = loadStats();
   const d = s[drillId] || { correct: 0, total: 0, streak: 0, best: 0 };

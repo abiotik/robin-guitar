@@ -62,7 +62,7 @@ export function NextButton({ onClick, children = 'Next', autoFocus = true }) {
     el.scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
   }, [autoFocus]);
   return (
-    <button ref={ref} className="btn primary" onClick={onClick}>
+    <button ref={ref} className="btn primary next-btn" onClick={onClick}>
       {children} <span className="kbd-hint" aria-hidden="true">↵</span>
     </button>
   );

@@ -3,7 +3,7 @@ import { Play, Square, Route, Check, Flame } from 'lucide-react';
 import { SolfegeContext } from '../App.jsx';
 import { LEVELS, CHORD_PATH, loadJourney, levelState, nextPathStep, makeQuestion, recordAnswer } from '../journey.js';
 import { localDay, readData, writeData } from '../storage.js';
-import { dchord, dn, majorScale, noteForDegree } from '../theory.js';
+import { cadenceFor, dchord, dn, majorScale } from '../theory.js';
 import { playProgression, stopAll } from '../audio.js';
 import { getStreak } from '../practice.js';
 import PlayOnGuitar from '../components/PlayOnGuitar.jsx';
@@ -41,6 +41,11 @@ function newSession(solfege) {
   const reviewId = reviews[0]?.id || lesson.id;
   return { day: localDay(), stage: 'review', index: 0, correct: 0, lessonId: lesson.id, reviewId, question: makeDailyQuestion(LEVELS.find((l) => l.id === reviewId), solfege), picked: null, played: false, mistakes: [] };
 }
+
+// The session's one target chord: chosen with the first question on the new
+// chord type and kept to the end, so the Play step is the chord the session
+// was about. Sessions saved before 4.2.7 fall back to the last question.
+export const targetOf = (session) => session?.target || (session?.question && { root: session.question.root, sym: session.question.sym });
 
 // Learn: the one learning home (theory course, placement and daily lesson).
 export default function Today({ onNavigate }) {
@@ -80,22 +85,24 @@ function JazzPractice({ onNavigate }) {
     if (session.stage === 'retry') {
       const mistakes = session.mistakes || [];
       const remaining = session.question.options[session.picked].correct ? mistakes.slice(1) : [...mistakes.slice(1), mistakes[0]];
-      setSession({ ...session, mistakes: remaining, stage: remaining.length ? 'retry' : 'play', index: 0, picked: null, question: remaining[0] || session.question });
+      setSession({ ...session, mistakes: remaining, stage: remaining.length ? 'retry' : 'play', index: 0, picked: null, question: remaining[0] || session.question, target: targetOf(session) });
       return;
     }
     const last = session.index === (session.stage === 'review' ? REVIEW_N - 1 : LEARN_N - 1);
     const stage = last ? (session.stage === 'review' ? 'learn' : (session.mistakes || []).length ? 'retry' : 'play') : session.stage;
     const index = last ? 0 : session.index + 1;
     const level = LEVELS.find((l) => l.id === (stage === 'review' ? session.reviewId : session.lessonId));
-    setSession({ ...session, stage, index, picked: null, question: stage === 'retry' ? session.mistakes[0] : stage === 'play' ? q : makeDailyQuestion(level, solfege) });
+    const question = stage === 'retry' ? session.mistakes[0] : stage === 'play' ? q : makeDailyQuestion(level, solfege);
+    // The first question on the new chord type sets the chord played at the end.
+    const target = session.target || (stage === 'learn' ? { root: question.root, sym: question.sym } : undefined);
+    setSession({ ...session, stage, index, picked: null, question, ...(target ? { target } : {}) });
   };
   const stop = () => { stopAll(); setBacking(null); };
+  const target = targetOf(session);
+  const cadence = target ? cadenceFor(target) : null;
   const playBacking = async (kind) => {
     stopAll(); setError('');
-    const key = q.sym === 'm7' || q.sym === 'm' ? noteForDegree(q.root, 'b7') : q.sym === '7' ? noteForDegree(q.root, '4') : q.root;
-    const bars = kind === 'cadence'
-      ? [[{ root: noteForDegree(key, '2'), sym: 'm7' }], [{ root: noteForDegree(key, '5'), sym: '7' }], [{ root: key, sym: 'maj7' }], [{ root: key, sym: 'maj7' }]]
-      : Array.from({ length: 4 }, () => [{ root: q.root, sym: q.sym }]);
+    const bars = kind === 'cadence' && cadence ? cadence : Array.from({ length: 4 }, () => [{ root: target.root, sym: target.sym }]);
     try {
       const ok = await playProgression(bars, 80, { loop: true, drums: true, bass: true, countIn: 1 });
       if (ok && alive.current) setBacking(kind);
@@ -166,13 +173,13 @@ function JazzPractice({ onNavigate }) {
         )}
 
         {session.stage === 'play' && <>
-          <PlayOnGuitar key={q.root + q.sym} root={q.root} sym={q.sym} onPlayed={() => setSession((s) => ({ ...s, played: true }))} />
+          <PlayOnGuitar key={target.root + target.sym} root={target.root} sym={target.sym} onPlayed={() => setSession((s) => ({ ...s, played: true }))} />
           <section className="card">
             <h2 className="h-inline">Play along at 80 bpm</h2>
-            <p>Start with {dchord(q.root, q.sym, solfege)}: play it once per bar, then four steady strums per bar. Then try it inside a ii–V–I.</p>
+            <p>Start with {dchord(target.root, target.sym, solfege)}: play it once per bar, then four steady strums per bar.{cadence ? ` Then try it inside a ii–V–I: ${cadence.slice(0, 3).map(([c]) => dchord(c.root, c.sym, solfege)).join(' – ')}.` : ''}</p>
             <div className="row">
               <button className={`btn ${backing === 'loop' ? 'primary' : ''}`} onClick={() => playBacking('loop')}><Play /> Loop this chord</button>
-              <button className={`btn ${backing === 'cadence' ? 'primary' : ''}`} onClick={() => playBacking('cadence')}><Play /> Loop a ii–V–I</button>
+              {cadence && <button className={`btn ${backing === 'cadence' ? 'primary' : ''}`} onClick={() => playBacking('cadence')}><Play /> Loop a ii–V–I</button>}
               {playing && <button className="btn" onClick={stop}><Square /> Stop</button>}
             </div>
             {playing && backing && <p className="muted small-text" role="status">Backing track playing after a one-bar count-in.</p>}
@@ -187,7 +194,7 @@ function JazzPractice({ onNavigate }) {
         {session.stage === 'done' && (
           <section className="card daily-hero">
             <h2><Check aria-hidden="true" className="inline-icon" /> Session complete</h2>
-            <p>{session.correct} of {REVIEW_N + LEARN_N} answers correct, and you put {dchord(q.root, q.sym, solfege)} on the guitar.</p>
+            <p>{session.correct} of {REVIEW_N + LEARN_N} answers correct, and you put {dchord(target.root, target.sym, solfege)} on the guitar.</p>
             <div className="row">
               <button className="btn primary" onClick={() => onNavigate('today')}><Route /> Back to Learn</button>
               <button className="btn" onClick={start}>Another session</button>

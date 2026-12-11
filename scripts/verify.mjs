@@ -680,6 +680,41 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
   assert.ok(!lv.drillReady({ ids: ['scale-degree'] }, 'spell') && lv.drillReady({ ids: ['major-triad'] }, 'spell'), 'spelling after Build a major triad');
   for (const r of lv.SIMPLE_ROOTS) for (const d of ['2', '3', '4', '5', '6', '7']) assert.ok(!lv.doubleAccidental(theory.noteForDegree(r, d)), `${r} degree ${d}`);
   assert.ok(lv.doubleAccidental('Bbb') && lv.doubleAccidental('F##') && !lv.doubleAccidental('Bb') && !lv.doubleAccidental('B'));
-  assert.equal(lv.loadScope(), 'level'); lv.saveScope('all'); assert.equal(lv.loadScope(), 'all'); lv.saveScope('level');
+  assert.equal(lv.loadScope('ear'), 'level'); lv.saveScope('ear', 'all'); assert.equal(lv.loadScope('ear'), 'all');
+  assert.equal(lv.loadScope('chord-drill'), 'level', 'each drill keeps its own scope');
+  localStorage.setItem('gl-drill-scope', 'all'); assert.equal(lv.loadScope('chord-drill'), 'all', 'the old shared choice carries over');
+  lv.saveScope('chord-drill', 'level'); assert.equal(lv.loadScope('chord-drill'), 'level'); assert.equal(lv.loadScope('ear'), 'all');
+  localStorage.removeItem('gl-drill-scope'); lv.saveScope('ear', 'level');
   console.log('PASS: drill difficulty: 3–4 choices from known lessons (finished or placed out), C, G and F before the Chord drill lessons, simple keys without double sharps or flats, "All" remembered.');
+}
+
+// ─── Drill stats only when they mean something; the chord session's one target ───
+{
+  const stats = await load('src/stats.js');
+  const none = stats.statChips({ correct: 0, total: 1, streak: 0, best: 0 });
+  assert.deepEqual([none.streak, none.best, none.accuracy, none.total], [null, null, null, 1], 'no streak 0, best 0 or 0% after one answer');
+  const one = stats.statChips({ correct: 1, total: 1, streak: 1, best: 1 });
+  assert.equal(one.streak, null, 'a streak shows from 2'); assert.equal(one.best, null);
+  const two = stats.statChips({ correct: 2, total: 2, streak: 2, best: 2 });
+  assert.equal(two.streak, 2); assert.equal(two.best, null, 'best hides while it equals the streak'); assert.equal(two.accuracy, null, 'no accuracy before 5 answers');
+  const later = stats.statChips({ correct: 4, total: 5, streak: 0, best: 3 });
+  assert.equal(later.streak, null); assert.equal(later.best, 3); assert.equal(later.accuracy, 80);
+  assert.equal(stats.statChips(undefined).total, 0);
+
+  const name = (bars) => bars.slice(0, 3).map(([c]) => c.root + c.sym).join(' ');
+  assert.equal(name(theory.cadenceFor({ root: 'D', sym: 'm7' })), 'Dm7 G7 Cmaj7', 'a minor 7th is the ii');
+  assert.equal(name(theory.cadenceFor({ root: 'G', sym: '7' })), 'Dm7 G7 Cmaj7', 'a dominant 7th is the V');
+  assert.equal(name(theory.cadenceFor({ root: 'C', sym: '' })), 'Dm7 G7 C', 'a major triad is the I, kept as itself');
+  assert.equal(name(theory.cadenceFor({ root: 'A', sym: 'm' })), 'Am D7 Gmaj7', 'a minor triad is the ii, kept as itself');
+  for (const sym of ['dim', 'aug', 'm7b5', 'dim7', 'sus4']) assert.equal(theory.cadenceFor({ root: 'C', sym }), null, `no ii–V–I offered for ${sym}`);
+  for (const sym of Object.keys(theory.CHORD_BY_SYM)) {
+    const bars = theory.cadenceFor({ root: 'E', sym });
+    if (bars) assert.ok(bars.some(([c]) => c.root === 'E' && c.sym === sym), `the ii–V–I holds E${sym}`);
+  }
+  // The saved daily session may carry its target; a bad one is refused on import.
+  const day = { day: '2026-12-11', stage: 'play', index: 0, correct: 5, lessonId: 'c-maj', reviewId: 'c-maj', picked: null, played: false, mistakes: [] };
+  const backup = (d) => JSON.stringify({ app: 'Guitar Learner', version: 1, data: { ...Object.fromEntries(storage.DATA_KEYS.map((k) => [k, {}])), 'gl-daily-v1': d } });
+  assert.throws(() => storage.importBackup(backup({ ...day, target: { root: 'H', sym: 'm7' } })), /daily/i, 'a bad target is refused');
+  assert.throws(() => storage.importBackup(backup({ ...day, target: 'Cmaj7' })), /daily/i);
+  console.log('PASS: drill stats: streak from 2, best when it beats the streak, accuracy from 5 answers. Chord session: one target, ii–V–I only when it holds that chord.');
 }

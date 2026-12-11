@@ -1015,3 +1015,37 @@ html { scrollbar-color: var(--border-strong) transparent; }
 .fret-buttons .fret-btn { min-width: 48px; min-height: 48px; width: auto; padding: 0 8px; justify-content: center; font-variant-numeric: tabular-nums; }
 .neck-scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 [data-single-keys="off"] .opt-key { display: none; }
+.play-next { margin: 0; font-size: 18px; }
+.neck-help { margin: 0; padding: 8px 12px; border-left: 3px solid var(--border-strong); }
+
+/* Play-along: a split bar's chords are full-size tap targets (each half of the
+   cell); Enter on the bar still steps through them from a keyboard. */
+.bar-cell.split .chords { gap: 6px; flex-wrap: nowrap; }
+.bar-cell.split .chords span { flex: 1 1 0; min-width: 0; min-height: 48px; display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-xs); border: 1px dashed var(--border); cursor: pointer; text-align: center; overflow-wrap: anywhere; }
+.guide-line { margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.guide-anchor { scroll-margin-top: 16px; }
+/* Short screens (under 500px tall, e.g. a phone on its side): a compact chart. */
+@media (max-height: 500px) {
+  .chart-grid { gap: 6px; margin: 8px 0; }
+  .bar-cell { min-height: 48px; padding: 6px 8px 4px; }
+  .bar-cell .chords { margin-top: 2px; }
+  .chart-title { margin-top: 0; }
+  .now-bar { padding: 6px 12px; bottom: 8px; }
+  .now-cell .now-chord { font-size: 22px; }
+}
+
+/* Phones: Continue / Next sits in one fixed place above the bottom bar, so it
+   never moves with the length of the explanation. */
+@media (max-width: 700px) {
+  .btn.next-btn, .learn-nav {
+    position: fixed; left: 16px; right: 16px; z-index: 64;
+    bottom: calc(64px + 12px + env(safe-area-inset-bottom));
+  }
+  .btn.next-btn { justify-content: center; box-shadow: 0 4px 16px rgba(0, 0, 0, .25); }
+  .learn-nav { flex-direction: row; align-items: stretch; margin: 0; gap: 8px; }
+  .learn-nav .btn { width: auto; box-shadow: 0 4px 16px rgba(0, 0, 0, .25); }
+  .learn-nav .btn:not(.learn-main) { flex: 0 0 auto; }
+  .main:has(.next-btn, .learn-nav) { padding-bottom: 104px; }
+  .main:has(.next-btn, .learn-nav) :is(.btn, .option) { scroll-margin-bottom: calc(64px + 88px + env(safe-area-inset-bottom)); }
+}

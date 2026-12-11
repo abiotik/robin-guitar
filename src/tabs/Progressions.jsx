@@ -3,6 +3,7 @@ import { Play, Square, Repeat, Guitar, Piano, Drum, AudioWaveform, Plus, Minus, 
 import { SolfegeContext } from '../App.jsx';
 import { ROOTS, jazzBlues, birdBlues, minorBlues, STANDARDS, dchord, dn, rnLabel, transposeBars } from '../theory.js';
 import { playProgression, stopAll, setBpm } from '../audio.js';
+import { guideAt } from '../guide.js';
 import { focusedByPointer, useDataVersion, useHotkeys, usePhone, useTransportRunning } from '../hooks.js';
 import { loadCharts, parseChart, saveChart, deleteChart, newChartId, chartText } from '../charts.js';
 import ChartEditor from '../components/ChartEditor.jsx';
@@ -174,7 +175,7 @@ export default function ProgressionsTab() {
         const isNow = now?.bar === i;
         const isSel = !now && sel.bar === i;
         return (
-          <div className={`bar-cell ${isNow ? 'now' : ''} ${isSel ? 'sel' : ''}`} key={i}
+          <div className={`bar-cell ${isNow ? 'now' : ''} ${isSel ? 'sel' : ''} ${bar.length > 1 ? 'split' : ''}`} key={i}
             role="button" tabIndex={0}
             // The spoken name starts with what the cell shows: its number and chords.
             aria-label={`${i + 1} ${bar.map((c) => dchord(c.root, c.sym, solfege)).join(' ')}, bar ${i + 1}${isSel && bar.length > 1 ? `, showing ${dchord(bar[sel.chord]?.root, bar[sel.chord]?.sym, solfege)}` : ''}`}
@@ -199,6 +200,17 @@ export default function ProgressionsTab() {
         );
       })}
     </div>
+  );
+  // The tapped bar's guide, right under the chart (and in the phone's pinned
+  // bar), so the learner does not scroll to the Scale guide card to read it.
+  const selGuide = !playing && guideOn && bars.length > 0 ? guideAt(bars, safePos.bar, safePos.chord) : null;
+  const guideRef = useRef(null);
+  const guideLine = selGuide && (
+    <p className="guide-line" aria-live="polite">
+      <span><b>Bar {safePos.bar + 1} · {dchord(selGuide.chord.root, selGuide.chord.sym, solfege)}:</b> {dn(selGuide.chord.root, solfege)} {selGuide.scale}
+        <span className="muted"> · next {dchord(selGuide.next.root, selGuide.next.sym, solfege)}</span></span>
+      <button className="btn ghost small" onClick={() => guideRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Show on the neck</button>
+    </p>
   );
   const band = <>
     <div className="row band">
@@ -226,7 +238,7 @@ export default function ProgressionsTab() {
         // Phones: the chart first, Play and tempo pinned above the bottom bar,
         // and tune, key, chart editing and band options in a sheet.
         <>
-          <div className="card">{chartHead}{grid}</div>
+          <div className="card">{chartHead}{grid}{guideLine}</div>
           <Sheet open={optionsOpen} title="Tune, key and band" onClose={() => setOptionsOpen(false)}>
             {toolbar}
             <label className="sheet-tempo"><span>Tempo <b>{tempo}</b> bpm</span>{tempoSlider}</label>
@@ -241,12 +253,13 @@ export default function ProgressionsTab() {
           {transport}
           {chartHead}
           {grid}
+          {guideLine}
           {band}
         </div>
       )}
 
       {!editing && guideOn && bars.length > 0 && (
-        <ScaleGuide bars={bars} bar={safePos.bar} chord={safePos.chord} solfege={solfege} />
+        <div ref={guideRef} className="guide-anchor"><ScaleGuide bars={bars} bar={safePos.bar} chord={safePos.chord} solfege={solfege} /></div>
       )}
 
       {/* While the band plays, the current and next chord and Stop stay on screen. */}

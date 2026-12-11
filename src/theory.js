@@ -557,3 +557,16 @@ export function gripFor(shape, anchorString, root) {
     .filter((m) => m !== null);
   return { frets, degs: shape.degs, midis, rootFret };
 }
+
+// A ii–V–I to play the target chord in, only when the cadence holds it: as
+// the ii (minor), the V (dominant) or the I (major). Returns bars or null.
+const CADENCE_ROLE = { m7: 'ii', m: 'ii', 7: 'V', '': 'I', maj7: 'I', 6: 'I' };
+export function cadenceFor({ root, sym }) {
+  const role = CADENCE_ROLE[sym];
+  if (!role) return null;
+  const key = role === 'ii' ? noteForDegree(root, 'b7') : role === 'V' ? noteForDegree(root, '4') : root;
+  const ii = role === 'ii' ? { root, sym } : { root: noteForDegree(key, '2'), sym: 'm7' };
+  const V = role === 'V' ? { root, sym } : { root: noteForDegree(key, '5'), sym: '7' };
+  const I = role === 'I' ? { root, sym } : { root: key, sym: 'maj7' };
+  return [[ii], [V], [I], [I]];
+}

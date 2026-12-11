@@ -81,7 +81,7 @@ function makeChordQuestion(keys, focus) {
 
 export default function EarTab() {
   const [mode, setMode] = useState('interval');
-  const [scope, setScope] = useState(loadScope);
+  const [scope, setScope] = useState(() => loadScope('ear'));
   const known = useState(learnerLevel)[0];
   const done = known.total;
   const level = scope === 'level';
@@ -92,7 +92,7 @@ export default function EarTab() {
   // A new mode or leaving the page stops the sound.
   useEffect(() => { stopAll(); }, [mode]);
   useEffect(() => () => stopAll(), []);
-  const changeScope = (v) => { setScope(v); saveScope(v); };
+  const changeScope = (v) => { setScope(v); saveScope('ear', v); };
   const names = (keys, list) => list.filter((x) => keys.includes(x.key)).map((x) => x.label.toLowerCase()).join(', ');
   const summary = level
     ? `${levelSource(known)}: ${mode === 'interval' ? names(iKeys, INTERVALS) : names(qKeys, QUALITIES)}. Choose All for every ${mode === 'interval' ? 'interval' : 'chord quality'}.`

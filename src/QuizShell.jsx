@@ -4,6 +4,7 @@ import { loadStats, recordResult } from './stats.js';
 import Options, { NextButton } from './components/Options.jsx';
 import { useFocusOnChange, useHotkeys } from './hooks.js';
 import { stopAll } from './audio.js';
+import StatLine from './components/StatLine.jsx';
 
 // gen() must return: { prompt: node, options: [{key, label}], correct: key,
 //                      explain: node, play?: () => Promise<bool>, autoPlay?: bool,
@@ -64,7 +65,6 @@ export function useQuiz(drillId, gen, deps = [], { resetAnswered = false } = {})
 
 export function QuizCard({ quiz, layout = 'auto', children }) {
   const { q, picked, answered, heard, failed, pick, next, play, hear, stats } = quiz;
-  const acc = stats.total ? Math.round((100 * stats.correct) / stats.total) : null;
   const pickedIdx = answered ? q.options.findIndex((o) => o.key === picked) : null;
   useHotkeys({ r: () => play() }, !!q.play);
   const labelOf = (key) => q.options.find((o) => o.key === key)?.label;
@@ -111,11 +111,7 @@ export function QuizCard({ quiz, layout = 'auto', children }) {
       )}
       <div className="quiz-foot">
         {answered && <NextButton onClick={next}>Next <ChevronRight /></NextButton>}
-        {stats.total > 0 && <div className="statline">
-          <span className="chip accent">streak {stats.streak}</span>
-          <span className="chip amber">best {stats.best}</span>
-          {acc !== null && <span className="chip">{acc}% · {stats.total} answered</span>}
-        </div>}
+        <StatLine stats={stats} />
       </div>
     </div>
   );

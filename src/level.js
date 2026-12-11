@@ -70,9 +70,14 @@ export const DRILL_NEEDS = { degree: 'scale-degree', spell: 'major-triad' };
 export const drillReady = (known, mode) => known.ids.includes(DRILL_NEEDS[mode]);
 export const doubleAccidental = (note) => /bb|##/.test(note.slice(1));
 
-export function loadScope() {
-  try { return localStorage.getItem(SCOPE_KEY) === 'all' ? 'all' : 'level'; } catch { return 'level'; }
+// Each drill page remembers its own scope. Until a page has its own,
+// it starts from the old shared choice, so nobody's setting is lost.
+export function loadScope(drill) {
+  try {
+    const own = drill ? localStorage.getItem(`${SCOPE_KEY}-${drill}`) : null;
+    return (own ?? localStorage.getItem(SCOPE_KEY)) === 'all' ? 'all' : 'level';
+  } catch { return 'level'; }
 }
-export function saveScope(scope) {
-  try { localStorage.setItem(SCOPE_KEY, scope); } catch { /* storage full */ }
+export function saveScope(drill, scope) {
+  try { localStorage.setItem(`${SCOPE_KEY}-${drill}`, scope); } catch { /* storage full */ }
 }

@@ -83,6 +83,10 @@ export default function App() {
   const { settings, update } = useSettingsState();
   const [tab, navigateRaw] = useHashRoute(TABS.map((t) => t.id), 'today');
   const hub = byId(tab)?.parent || tab; // highlighted in the navigation
+  // A first visit through a direct link to a tool (#/tuner) opens that tool;
+  // the starting choices wait until the learner opens Learn.
+  const [directLink] = useState(() => tab !== 'today'); // opened on a page other than Learn
+  const showWelcome = !settings.welcomed && !(directLink && tab !== 'today');
   const [moreOpen, setMoreOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [storageError, setStorageError] = useState(false);
@@ -186,9 +190,9 @@ export default function App() {
   }, [reminderOn]);
 
   useEffect(() => {
-    document.title = !settings.welcomed ? 'Welcome · Robin Guitar'
+    document.title = showWelcome ? 'Welcome · Robin Guitar'
       : active.id === 'today' ? 'Robin Guitar — Free Guitar Theory App' : `${active.label} · Robin Guitar`;
-  }, [active, settings.welcomed]);
+  }, [active, showWelcome]);
 
   const navGroup = (g, highlight) => (
     <div className="nav-group" key={g.label || 'main'}>
@@ -212,7 +216,7 @@ export default function App() {
   );
 
   // First launch: one full screen with the starting choices, no navigation.
-  if (!settings.welcomed) {
+  if (showWelcome) {
     return (
       <SettingsContext.Provider value={{ settings, update }}>
         <Welcome onChoose={(choice) => {

@@ -9,6 +9,7 @@ import FretDiagram from '../components/FretDiagram.jsx';
 import PitchCoach from '../components/PitchCoach.jsx';
 import { NextButton } from '../components/Options.jsx';
 import { useFocusOnChange, useHotkeys } from '../hooks.js';
+import StatLine from '../components/StatLine.jsx';
 
 const TUNING = [40, 45, 50, 55, 59, 64]; // low E → high E
 const OPEN = ['E', 'A', 'D', 'G', 'B', 'E'];
@@ -291,11 +292,7 @@ function FindTheNote({ strings, frets: allowed, lo, hi, solfege, optLabel }) {
       )}
       <div className="quiz-foot">
         {picked && <NextButton onClick={next}>Next</NextButton>}
-        {stats.total > 0 && <div className="statline">
-          <span className="chip accent">streak {stats.streak}</span>
-          <span className="chip amber">best {stats.best}</span>
-          <span className="chip">{Math.round((100 * stats.correct) / stats.total)}% · {stats.total} answered</span>
-        </div>}
+        <StatLine stats={stats} />
       </div>
     </div>
   );

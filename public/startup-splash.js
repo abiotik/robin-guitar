@@ -2,9 +2,13 @@
 (() => {
 const layer = document.getElementById('startup-splash');
 const root = document.getElementById('root');
+// The full intro plays on the first launch only; later launches open the app
+// straight away. A visible "Skip intro" button ends it early.
 try {
-  if (sessionStorage.getItem('robin-started')) { layer.remove(); return; }
+  // Returning users (saved settings from before this flag) count as having seen it.
+  if (sessionStorage.getItem('robin-started') || localStorage.getItem('robin-intro-seen') || localStorage.getItem('gl-settings-v1')) { layer.remove(); return; }
   sessionStorage.setItem('robin-started', '1');
+  localStorage.setItem('robin-intro-seen', '1');
 } catch { /* Storage is optional. */ }
 const NS = 'http://www.w3.org/2000/svg';
 const KEYS = ['C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'D♭', 'A♭', 'E♭', 'B♭', 'F'];
@@ -242,10 +246,13 @@ function tick(now) {
 phoneViewport.addEventListener('change', resize);
 reduced.addEventListener('change', motionChange);
 observer.observe(root, {childList:true});
-layer.onclick = skip;
+layer.onclick = skip; // a tap anywhere also skips
+const skipButton = layer.querySelector('.splash-skip');
 render(finished ? DUR : 0);
 layer.hidden = false;
 root.inert = true;
 if (!finished) frame = requestAnimationFrame(tick);
+else if (skipButton) skipButton.hidden = true; // reduced motion: nothing to skip
+skipButton?.focus({ preventScroll: true });
 handoff();
 })();

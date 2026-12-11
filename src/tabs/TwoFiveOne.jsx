@@ -21,6 +21,26 @@ function playCadence(key, type) {
   return playProgression([[ii], [V], [I], [I]], 120, { drums: true, bass: true });
 }
 
+// Practising one key: name one chord of its cadence. The wrong answers are
+// the cadence's other chords and the right root with the wrong quality.
+const WRONG_QUALITY = { m7: '7', m7b5: 'm7', 7: 'maj7', maj7: '7' };
+export function makeKeyQuestion(key, type, solfege, random = Math.random) {
+  const parts = CADENCES[type].parts;
+  const chords = cadenceChords(key, type);
+  const i = Math.floor(random() * parts.length);
+  const label = (c) => dchord(c.root, c.sym, solfege);
+  const correct = label(chords[i]);
+  const wrongs = new Set([...chords.filter((_, j) => j !== i).map(label), label({ root: chords[i].root, sym: WRONG_QUALITY[chords[i].sym] })]);
+  wrongs.delete(correct);
+  return {
+    prompt: <>Which chord is the <span className="amber">{parts[i].rn}</span> in {dn(key, solfege)} {type}?</>,
+    options: shuffle([correct, ...wrongs]).map((k) => ({ key: k, label: k })),
+    correct,
+    explain: <>In {dn(key, solfege)} {type} the cadence is {cadenceLabel(key, type, solfege)}, so the {parts[i].rn} is <b>{correct}</b>.</>,
+    play: () => playCadence(key, type),
+  };
+}
+
 function makeQuestion(solfege) {
   const type = Math.random() < 0.7 ? 'major' : 'minor';
   const key = rnd(ROOTS);
@@ -55,7 +75,9 @@ export default function TwoFiveOneTab() {
   const [key, setKey] = useState('C');
   const [type, setType] = useState('major');
   const playing = useTransportRunning();
-  const quiz = useQuiz('251', () => makeQuestion(solfege), [solfege]);
+  // The quiz can stay in the key and mode picked above, or cover all twelve.
+  const [quizScope, setQuizScope] = useState('all');
+  const quiz = useQuiz('251', () => (quizScope === 'key' ? makeKeyQuestion(key, type, solfege) : makeQuestion(solfege)), [solfege, quizScope, quizScope === 'key' ? key + type : ''], { resetAnswered: true });
   const cad = CADENCES[type];
 
   return (
@@ -93,7 +115,11 @@ export default function TwoFiveOneTab() {
         </div>
       </div>
 
-      <h2>Quiz · all keys</h2>
+      <h2>Quiz</h2>
+      <div className="seg quiz-mode" aria-label="Quiz keys">
+        <button className={quizScope === 'key' ? 'active' : ''} aria-pressed={quizScope === 'key'} onClick={() => setQuizScope('key')}>{dn(key, solfege)} {type} only</button>
+        <button className={quizScope === 'all' ? 'active' : ''} aria-pressed={quizScope === 'all'} onClick={() => setQuizScope('all')}>All keys</button>
+      </div>
       <QuizCard quiz={quiz} layout="wide" />
     </div>
   );

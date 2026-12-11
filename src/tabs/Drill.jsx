@@ -107,14 +107,14 @@ export default function DrillTab() {
   const solfege = useContext(SolfegeContext);
   const [mode, setMode] = useState('degree');
 
-  const [scope, setScope] = useState(loadScope);
+  const [scope, setScope] = useState(() => loadScope('chord-drill'));
   const known = useState(learnerLevel)[0];
   const done = known.total;
   const ready = { degree: drillReady(known, 'degree'), spell: drillReady(known, 'spell') };
   const lv = scope === 'level' ? { choices: choiceCount(done), chords: spellSet(done), roots: { degree: ready.degree ? SIMPLE_ROOTS : FIRST_ROOTS, spell: ready.spell ? SIMPLE_ROOTS : FIRST_ROOTS } } : null;
   const degreeQuiz = useQuiz('degree', () => makeDegreeQuestion(solfege, lv), [solfege, scope], { resetAnswered: true });
   const spellQuiz = useQuiz('spell', () => makeSpellQuestion(solfege, lv), [solfege, scope], { resetAnswered: true });
-  const changeScope = (v) => { setScope(v); saveScope(v); };
+  const changeScope = (v) => { setScope(v); saveScope('chord-drill', v); };
   const kinds = { '': 'major', m: 'minor', dim: 'diminished', aug: 'augmented', maj7: 'seventh chords' };
   const chordWords = lv && [...new Set(lv.chords.map((c) => kinds[c] || 'seventh chords'))].join(', ');
   const summary = lv

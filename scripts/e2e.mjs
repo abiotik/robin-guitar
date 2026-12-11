@@ -745,6 +745,31 @@ await step('Start-up: the sound engine waits for the first tap; offline cache ig
   await ctx.close();
 });
 
+await step('Intro: full on the first launch with a visible Skip intro, not on later launches', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const p = await ctx.newPage();
+  await p.goto(BASE);
+  await p.getByRole('button', { name: 'Skip intro' }).click();
+  await p.locator('#startup-splash').waitFor({ state: 'detached' });
+  await p.getByRole('heading', { name: 'Where should we start?' }).waitFor();
+  const p2 = await ctx.newPage(); // a later launch: a new tab, same storage
+  await p2.goto(BASE);
+  await p2.getByRole('heading', { level: 1 }).waitFor();
+  assert.equal(await p2.locator('#startup-splash').count(), 0, 'no intro on a later launch');
+  await ctx.close();
+});
+
+await step('A first visit through a direct link opens that tool, not the welcome screen', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await ctx.addInitScript(() => sessionStorage.setItem('robin-started', '1')); // no intro
+  const p = await ctx.newPage();
+  await p.goto(`${BASE}#/tuner`);
+  await p.getByRole('heading', { name: 'Tuner', level: 1 }).waitFor();
+  await p.locator('.sidebar').getByRole('button', { name: 'Learn' }).click();
+  await p.getByRole('heading', { name: 'Where should we start?' }).waitFor();
+  await ctx.close();
+});
+
 await step('Settings on the web: no daily reminder (Android only); the play check switch is there', async () => {
   await page.goto(`${BASE}#/today`);
   await page.locator('.sidebar').getByRole('button', { name: 'Settings' }).click();
