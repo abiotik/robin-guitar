@@ -66,12 +66,16 @@ export function nextLessonId(p, course = p.course) {
   return lessonsOf(course).find((id) => !p.finished.includes(id)) || null;
 }
 export const courseDone = (p, course) => lessonsOf(course).every((id) => p.finished.includes(id));
-// Lessons the learner placed out of: every lesson of the courses before the
-// current one that they have not finished. A placed learner already knows them,
-// so drill levels and the Progress totals count them as known.
+// Lessons the learner placed out of: the lessons of every topic the placement
+// showed as known (the check, or the topics they ticked), not yet finished.
+// Choosing a course is separate: it never credits the lessons before it.
+export function creditedCourses(p) {
+  if (!p.placement?.done) return [];
+  return topicResults(p.placement).filter((t) => t.status === 'known').map((t) => t.course);
+}
 export function placedOut(p) {
-  if (p.course === null || p.course === undefined) return [];
-  return COURSES.slice(0, p.course).flatMap((c) => c.lessons.map((l) => l.id)).filter((id) => !p.finished.includes(id));
+  const known = creditedCourses(p);
+  return known.flatMap((c) => COURSES[c].lessons.map((l) => l.id)).filter((id) => !p.finished.includes(id));
 }
 export function lessonsKnown(p) {
   const out = placedOut(p);
@@ -123,9 +127,12 @@ export function restartPlacement(p, { intro = false } = {}) {
 export function selfPlacement(p, known) {
   return { ...p, placement: { ...EMPTY.placement, done: true, source: 'self', known: [...known].sort(), intro: true } };
 }
+// Choosing a course opens its Practice level. A lesson in progress (paused,
+// perhaps from another course) is kept, so "Continue lesson" still works.
 export function chooseCourse(p, course) {
   placeInJourney(placementJourney(course));
-  return { ...p, course, session: null, nudge: '' };
+  const keep = p.session && p.session.stage !== 'done' ? p.session : null;
+  return { ...p, course, session: keep, nudge: '' };
 }
 export const dismissSuggestion = (p, key) => ({ ...p, nudge: key });
 
@@ -207,6 +214,11 @@ export function morePractice(p, { now = Date.now() } = {}) {
   const first = s.results.first || (done.total ? done : undefined);
   return { ...p, session: { ...s, stage: 'practice', picked: null, practice, play: [], results: { ...s.results, first, newRight: 0, newTotal: 0 } } };
 }
+// A concept missed this many times in one session (the first miss and
+// RETRY_MAX similar questions) gets a worked example instead of another retry.
+// It stays open, so a later warm-up brings it back.
+export const RETRY_MAX = 2;
+export const needsWorkedExample = (q, picked) => picked !== null && picked !== q.answer && (q.tries || 0) >= RETRY_MAX;
 export const currentQuestion = (s) => (s?.stage === 'warmup' ? s.warmup[0] : s?.stage === 'practice' ? s.practice[0] : null);
 
 export function pickAnswer(p, choice) {
@@ -222,10 +234,15 @@ export function pickAnswer(p, choice) {
     if (q.part === 'practice' && Number.isInteger(results.newTotal)) { results.newTotal += 1; if (correct) results.newRight += 1; }
   }
   if (!correct) {
-    mistakes[q.lesson] = (mistakes[q.lesson] || 0) + 1;
-    if (!results.open.includes(q.fixes || q.prompt)) results.open.push(q.fixes || q.prompt);
+    // Each concept counts once while it is open: missing its retry again
+    // adds no more review debt than the first miss.
+    const concept = q.fixes || q.prompt;
+    if (!results.open.includes(concept)) {
+      mistakes[q.lesson] = (mistakes[q.lesson] || 0) + 1;
+      results.open.push(concept);
+    }
   } else if (q.retry || q.part === 'warmup') {
-    // A later right answer resolves one earlier miss of this concept.
+    // A later right answer resolves the concept: one unit of review debt.
     if (mistakes[q.lesson]) mistakes[q.lesson] -= 1;
     if (!mistakes[q.lesson]) delete mistakes[q.lesson];
     if (q.retry) {
@@ -243,8 +260,8 @@ export function continueSession(p, { now = Date.now() } = {}) {
   if (!q || s.picked === null) return p;
   const part = s.stage === 'warmup' ? 'warmup' : 'practice';
   const list = [...s[part]].slice(1);
-  if (s.picked !== q.answer) {
-    const again = { ...generate(q.lesson, makeRng(`${q.prompt}|${now}`)), part, retry: true, fixes: q.fixes || q.prompt };
+  if (s.picked !== q.answer && !needsWorkedExample(q, s.picked)) {
+    const again = { ...generate(q.lesson, makeRng(`${q.prompt}|${now}`)), part, retry: true, fixes: q.fixes || q.prompt, tries: (q.tries || 0) + 1 };
     list.splice(Math.min(1, list.length), 0, again);
   }
   let session = { ...s, [part]: list, picked: null };

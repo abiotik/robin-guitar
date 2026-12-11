@@ -14,7 +14,7 @@ export function scaleForChord(chord, next) {
   if (['m', 'm7', 'm9', 'm11'].includes(s)) return { scale: 'Dorian', alt: 'Natural minor (Aeolian)', why: 'Minor 7th chord: Dorian, the minor scale with a natural 6.' };
   if (s === 'm6') return { scale: 'Melodic minor', alt: 'Dorian', why: 'Minor 6th chord: melodic minor (natural 6 and 7). Dorian also fits.' };
   if (s === 'mMaj7') return { scale: 'Melodic minor', alt: 'Harmonic minor', why: 'Minor chord with a major 7th: melodic minor, or harmonic minor for a darker ♭6.' };
-  if (s === 'm7b5') return { scale: 'Locrian', alt: 'Natural minor (Aeolian)', why: 'Half-diminished: Locrian, with ♭2 and ♭5.' };
+  if (s === 'm7b5') return { scale: 'Locrian', alt: 'Locrian ♮2', why: 'Half-diminished: Locrian, with ♭2 and ♭5. Locrian ♮2 keeps the ♭5 with a softer natural 2nd.' };
   if (s === 'dim' || s === 'dim7') return { scale: 'Diminished (whole-half)', alt: null, why: 'Diminished: whole step, half step, repeated. Every chord tone is in it.' };
   if (s === 'aug') return { scale: 'Whole tone', alt: null, why: 'Augmented: the whole-tone scale holds the ♯5.' };
   if (s === 'sus2' || s === 'sus4') return { scale: 'Mixolydian', alt: s === 'sus2' ? 'Major pentatonic' : null, why: 'Suspended chord: Mixolydian of its root. Avoid leaning on the 3rd.' };

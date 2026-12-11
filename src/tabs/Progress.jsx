@@ -12,7 +12,7 @@ const RESET_SCOPES = {
 import { loadStats, DRILL_NAMES } from '../stats.js';
 import { getStreak } from '../practice.js';
 import { exportBackup, importBackup, resetProgress, readData, localDay } from '../storage.js';
-import { loadProfile, lessonsKnown, lessonsOf, MASTERY, nextLessonId } from '../learner.js';
+import { endSession, loadProfile, lessonsKnown, lessonsOf, MASTERY, nextLessonId, saveProfile, startSession } from '../learner.js';
 import { ALL_LESSONS, COURSES, lessonById } from '../theoryCourses.js';
 import { ACHIEVEMENTS, loadJourney, LEVELS, SCALE_LEVELS, EAR_PATH, levelState, checkAchievements } from '../journey.js';
 
@@ -49,14 +49,20 @@ function CourseCard({ p, onNavigate }) {
   const shaky = p.finished.filter((id) => !missed.some((m) => m.id === id) && p.stats[id]?.total && p.stats[id].right / p.stats[id].total < MASTERY)
     .map((id) => ({ id, why: `${p.stats[id].right} of ${p.stats[id].total} right first time` }));
   const review = [...missed, ...shaky];
+  // A lesson in progress keeps its place: review waits until it is done.
+  const busy = p.session && p.session.stage !== 'done';
+  const reviewNow = (id) => { saveProfile(startSession(endSession(p), id, { warmup: false })); open(); };
   return <section className="card learn-hero" aria-labelledby="course-title">
     <p className="learn-step">Course {p.course + 1} of {COURSES.length} · {c.title}</p>
     <h2 id="course-title">{nextId ? `Up next: lesson ${lessonById(nextId).lesson + 1} of ${c.lessons.length}, ${lessonById(nextId).title}` : `You finished ${c.title}`}</h2>
     <p>{done} of {c.lessons.length} lessons done in this course · {known.total} of {ALL_LESSONS.length} in all{known.placed ? `, ${known.placed} placed out` : ''}.</p>
     <h3 className="learn-sub">To review</h3>
     {review.length
-      ? <><ul className="learn-list">{review.map((r) => <li key={r.id}><b>{lessonById(r.id).title}</b>: {r.why}</li>)}</ul>
-        <p className="muted">Warm-ups bring missed questions back first. You can review any finished lesson from its row in Learn.</p></>
+      ? <><ul className="learn-list review-list">{review.map((r) => <li key={r.id}>
+          <span><b>{lessonById(r.id).title}</b>: {r.why}</span>
+          {!busy && <button className="btn small" onClick={() => reviewNow(r.id)}>Review {lessonById(r.id).title}</button>}
+        </li>)}</ul>
+        <p className="muted">{busy ? `Finish or continue ${lessonById(p.session.lessonId).title} in Learn first; then you can review from here.` : 'Warm-ups bring missed questions back first. Review opens a short lesson and practice on that topic.'}</p></>
       : <p className="muted">{p.finished.length ? 'Nothing to review: your finished lessons went well.' : 'Nothing yet. Lessons you find hard will show here.'}</p>}
     <div className="learn-actions"><button className="btn primary" onClick={open}>Go to Learn <ArrowRight aria-hidden="true" /></button></div>
   </section>;

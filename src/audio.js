@@ -293,14 +293,22 @@ export async function startMetronome(bpm, subdivision = '4n', {
   const ticksPerBeat = { '4n': 1, '8n': 2, '8t': 3, '16n': 4 }[subdivision] || 1;
   const ticksPerBar = beatsPerBar * ticksPerBeat;
   let i = 0;
+  let sinceStep = 0; // bars since the last tempo step
   Tone.Transport.bpm.value = bpm;
+  // trainer: { every, step, max }, or a function returning it (or null). A
+  // function is read at each downbeat, so edits reach a running click at the
+  // next bar.
+  const trainerNow = () => (typeof trainer === 'function' ? trainer() : trainer);
   metroLoop = new Tone.Loop((time) => {
     const pos = i % ticksPerBar;
     const bar = Math.floor(i / ticksPerBar);
     const isDownbeat = pos === 0;
     const isBeat = pos % ticksPerBeat === 0;
-    if (isDownbeat && bar > 0 && trainer && bar % trainer.every === 0) {
-      const next = Math.min(trainer.max, Tone.Transport.bpm.value + trainer.step);
+    const t = isDownbeat && bar > 0 ? trainerNow() : null;
+    if (t) sinceStep++;
+    if (t && sinceStep >= t.every) {
+      sinceStep = 0;
+      const next = Math.min(t.max, Tone.Transport.bpm.value + t.step);
       if (next > Tone.Transport.bpm.value) {
         Tone.Transport.bpm.setValueAtTime(next, time);
         Tone.Draw.schedule(() => onTempo(Math.round(next)), time);

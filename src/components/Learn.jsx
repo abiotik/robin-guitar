@@ -4,7 +4,7 @@ import { COURSES, PLACEMENT, lessonById } from '../theoryCourses.js';
 import { CHAPTERS, COURSE_INFO, LESSON_INFO, TOPICS, lessonSteps, noteLabels } from '../curriculum.js';
 import {
   answerPlacement, chooseCourse, continueSession, courseAccuracy, currentQuestion, dismissSuggestion,
-  endSession, finishPlacement, finishPlay, learnStep, lessonsKnown, lessonMastered, lessonScore, lessonsOf, loadProfile, morePractice, MORE_PRACTICE, nextLessonId,
+  endSession, finishPlacement, finishPlay, learnStep, lessonsKnown, lessonMastered, lessonScore, lessonsOf, loadProfile, morePractice, MORE_PRACTICE, needsWorkedExample, nextLessonId,
   nextPlacementIndex, pickAnswer, practiceFor, recap, recommendedCourse, restartPlacement, saveProfile, sessionStages, startPractice, startSession,
   playTargets, suggestion, topicResults, undoPlacement, willWarmUp,
 } from '../learner.js';
@@ -231,7 +231,7 @@ const isBeginner = (p) => p.placement.source === 'self' && p.placement.known.len
 function startingPointLine(p) {
   if (isBeginner(p)) return 'You started at the beginning, as someone new to music theory.';
   const { placed } = lessonsKnown(p);
-  const counted = placed ? ` The ${placed} lesson${placed === 1 ? '' : 's'} before this course count${placed === 1 ? 's' : ''} as known.` : '';
+  const counted = placed ? ` ${placed} lesson${placed === 1 ? '' : 's'} on topics you already know count${placed === 1 ? 's' : ''} as known.` : '';
   if (p.placement.source === 'self') return `You chose the topics you know.${counted}`;
   return (p.placement.done ? 'Based on your placement check.' : 'You chose this course yourself.') + counted;
 }
@@ -464,6 +464,7 @@ function QuestionCard({ p, save }) {
   const q = currentQuestion(s);
   const answered = s.picked !== null;
   const right = answered && s.picked === q.answer;
+  const worked = answered && needsWorkedExample(q, s.picked);
   const list = s.stage === 'warmup' ? s.warmup : s.practice;
   const more = list.length - 1; // questions after this one
   const label = q.retry ? 'A similar question to one you missed'
@@ -474,14 +475,22 @@ function QuestionCard({ p, save }) {
     <h2 className="learn-question" id="q-prompt">{q.prompt}</h2>
     <Options key={q.prompt + (q.retry ? 'r' : '')} options={q.choices.map((c, i) => ({ label: c, correct: i === q.answer }))}
       picked={answered ? s.picked : null} onPick={(i) => { if (answered) return; save(pickAnswer(p, i)); recordLessonAnswer(); }} onNext={() => save(continueSession(p))} layout="wide" />
-    {answered && <div className={`explain ${right ? 'good' : 'bad'}`} role="status">
+    {answered && (worked ? <div className="explain bad worked" role="status">
+      <p className="feedback-title">Let’s work this one through.</p>
+      <p>You chose <b>{q.choices[s.picked]}</b>. The answer is <b>{q.choices[q.answer]}</b>.</p>
+      <h3 className="learn-sub">Worked example</h3>
+      <p>{q.prompt}</p>
+      <p>{q.explanation}</p>
+      <p className="muted">No more tries on this one today. It comes back in a later warm-up, and Progress lists it under To review.</p>
+      <NextButton onClick={() => save(continueSession(p))}>Continue</NextButton>
+    </div> : <div className={`explain ${right ? 'good' : 'bad'}`} role="status">
       <p className="feedback-title">{right ? <><Check aria-hidden="true" /> Correct.</> : 'Not quite.'}</p>
       {!right && <p>You chose <b>{q.choices[s.picked]}</b>. The correct answer is <b>{q.choices[q.answer]}</b>.</p>}
       <p>{q.explanation}</p>
       {!right && <p className="muted">{more > 0 ? 'We’ll come back to a similar question after one more.' : 'Next, a similar question with different notes.'}</p>}
       {right && q.retry && <p className="muted">That clears up the earlier mistake.</p>}
       <NextButton onClick={() => save(continueSession(p))}>Continue</NextButton>
-    </div>}
+    </div>)}
   </section>;
 }
 

@@ -3,7 +3,8 @@ import { SettingsContext } from '../settings.js';
 import { dn } from '../theory.js';
 
 // Horizontal fretboard diagram (high E on top, as a player looks down).
-// dots: [{ string 0(lowE)..5(highE), fret, label, isRoot, dim, highlight, spec }]
+// dots: [{ string 0(lowE)..5(highE), fret, label, isRoot, dim, highlight, spec, active }]
+// active: the note sounding now, drawn with a ring.
 // spec: the note's degree ('1', 'b3', '5', 'b7', '9'…). Root, 3rds, 5ths and 7ths
 // get their fixed chord-tone colour; other degrees stay neutral.
 // from/to: fret window to display. mutedStrings: indices drawn with a cross.
@@ -99,7 +100,8 @@ export default function FretDiagram({
       {visible.map((d, i) => {
         const tone = toneFill(d);
         return (
-          <g key={i} opacity={d.dim ? 0.22 : 1}>
+          <g key={i} opacity={d.dim && !d.active ? 0.22 : 1}>
+            {d.active && <circle cx={X(dotX(d.fret))} cy={stringY(d.string)} r={r + 4.5} fill="none" stroke="var(--text)" strokeWidth="3" />}
             <circle cx={X(dotX(d.fret))} cy={stringY(d.string)} r={d.isRoot ? r + 0.8 : r}
               fill={tone || 'var(--dot)'} stroke={tone || 'var(--dot-stroke)'} strokeWidth="1.4" />
             {d.label === '✕' ? <Cross x={X(dotX(d.fret))} y={stringY(d.string)} size={5} color={tone ? 'var(--tone-ink)' : 'var(--text)'} />

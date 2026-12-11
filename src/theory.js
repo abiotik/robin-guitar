@@ -60,6 +60,8 @@ export const SCALES = [
   { name: 'Lydian dominant', d: ['1', '2', '3', '#4', '5', '6', 'b7'] },
   { name: 'Altered', d: ['1', 'b2', '#2', '3', '#4', '#5', 'b7'] },
   { name: 'Diminished (whole-half)', d: ['1', '2', 'b3', '4', 'b5', 'b6', 'bb7', '7'] },
+  // added in 4.2.7: the half-diminished alternative (6th mode of melodic minor)
+  { name: 'Locrian ♮2', d: ['1', '2', 'b3', '4', 'b5', 'b6', 'b7'] },
 ];
 
 // ─── Chords ─────────────────────────────────────────────────────────────
@@ -395,6 +397,28 @@ export function scalePositions(root, degrees, maxFret = 15) {
     }
   });
   return out;
+}
+
+// "Play scale": one clean ascending run from the lowest root in the window,
+// up to two octaves. Each pitch sounds once, at one position: the one closest
+// to the previous note's fret (lower string on a tie), so the run stays in
+// the hand's area. Returns [{ midi, string, fret }].
+export function scaleRun(positions, win = null) {
+  const inWin = positions.filter((p) => !win || (p.fret >= win.from && p.fret <= win.to))
+    .map((p) => ({ ...p, midi: TUNING[p.string] + p.fret }));
+  const roots = inWin.filter((p) => p.isRoot).map((p) => p.midi);
+  if (!inWin.length) return [];
+  const start = roots.length ? Math.min(...roots) : Math.min(...inWin.map((p) => p.midi));
+  const midis = [...new Set(inWin.map((p) => p.midi))].filter((m) => m >= start && m <= start + 24).sort((a, b) => a - b);
+  const run = [];
+  let prevFret = inWin.find((p) => p.midi === start && p.isRoot)?.fret ?? null;
+  for (const m of midis) {
+    const at = inWin.filter((p) => p.midi === m)
+      .sort((a, b) => (prevFret == null ? 0 : Math.abs(a.fret - prevFret) - Math.abs(b.fret - prevFret)) || a.string - b.string)[0];
+    run.push({ midi: m, string: at.string, fret: at.fret });
+    prevFret = at.fret;
+  }
+  return run;
 }
 
 // Box windows: positions anchored where each scale tone falls on the low E

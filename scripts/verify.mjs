@@ -40,7 +40,16 @@ const audio=await readFile('src/audio.js','utf8');
 for(const [,name,map] of audio.matchAll(/const (\w+)_URLS = \{([\s\S]*?)\n\};/g)) {
  const folder=name.toLowerCase();for(const [,file] of map.matchAll(/: '([^']+\.mp3)'/g))assert.ok((await readdir(`public/samples/${folder}`)).includes(file),`${folder}/${file} missing`);
 }
-console.log('PASS: question generation, concept credit, review scheduling, backup round-trip, invalid backups, rollback, scoped resets, pitch detection, silence/noise rejection, instrument assets.');
+{
+ const tuning=await load('src/tuning.js');const std=[40,45,50,55,59,64];
+ // E♭2 on the low E string is 100 cents flat, not "in tune" on E♭.
+ let r=tuning.tunerReading(39,{strings:std});assert.equal(r.target,40);assert.equal(r.cents,-100);assert.equal(r.string,0);
+ r=tuning.tunerReading(39,{mode:'chromatic',strings:std});assert.equal(r.target,39);assert.equal(r.cents,0);assert.equal(r.string,null);
+ r=tuning.tunerReading(39.8,{strings:std});assert.equal(r.cents,-20);
+ r=tuning.tunerReading(43,{strings:std,locked:0});assert.equal(r.target,40);assert.equal(r.cents,300,'a tapped string is the target');
+ r=tuning.tunerReading(43,{strings:std});assert.equal(r.target,45,'auto picks the nearest string');
+}
+console.log('PASS: question generation, concept credit, review scheduling, backup round-trip, invalid backups, rollback, scoped resets, pitch detection, silence/noise rejection, instrument assets, tuner targets.');
 
 // ─── v4 regression checks ───────────────────────────────────────────────
 // theory: transposition keeps correct letter names
@@ -51,6 +60,16 @@ for(const key of theory.ROOTS) for(const st of theory.STANDARDS) for(const c of 
 for(const fam of theory.SHAPE_FAMILIES) for(const [sym,shape] of Object.entries(fam.shapes)) for(const root of theory.DRILL_ROOTS){
  const g=theory.gripFor(shape,fam.anchor,root);const degs=shape.degs.filter(Boolean);
  g.midis.forEach((m,i)=>assert.equal(m%12,theory.pc(theory.noteForDegree(root,degs[i])),`${fam.family} ${root}${sym} string ${i}`));
+}
+// Boxes "Play scale": one ascending run, each pitch once, from the lowest root, inside the box
+for (const sc of theory.SCALES) for (const root of ['A','C','F#']) {
+ const pos=theory.scalePositions(root,sc.d);
+ for (const win of [null,...theory.scaleBoxes(root,sc.d)]) {
+  const run=theory.scaleRun(pos,win);if(!run.length)continue;
+  for(let i=1;i<run.length;i++)assert.ok(run[i].midi>run[i-1].midi,`${root} ${sc.name}: run repeats or falls`);
+  for(const n of run){assert.equal(theory.TUNING[n.string]+n.fret,n.midi);if(win)assert.ok(n.fret>=win.from&&n.fret<=win.to);}
+  assert.ok(run.length<=sc.d.length*2+1);
+ }
 }
 // journey: scale diagnosis handles scales with two forms of one degree
 const blues=journey.diagnoseScale('A','Minor pentatonic','Blues',false);
@@ -129,8 +148,11 @@ const eq=(a,b,m)=>assert.equal(JSON.stringify(a),JSON.stringify(b),m);
   const g=guide.scaleForChord({root,sym:c.sym},next);
   const set=scaleSet(root,g.scale);
   for (const t of guide.chordTones({root,sym:c.sym})) assert.ok(set.has(t.pc),`${root}${c.sym}: ${g.scale} lacks ${t.spec}`);
-  if (g.alt) { const a=scaleSet(root,g.alt); for (const t of guide.chordTones({root,sym:c.sym})) if(!['5','#5','b5'].includes(t.spec)) assert.ok(a.has(t.pc),`${root}${c.sym}: alt ${g.alt} lacks ${t.spec}`); }
+  // The alternative must hold every chord tone too. The one deliberate exception:
+  // the altered scale on a dominant chord replaces the natural 5th with ♭5/♯5.
+  if (g.alt) { const a=scaleSet(root,g.alt); for (const t of guide.chordTones({root,sym:c.sym})) if(!(g.alt==='Altered'&&['7','9','11','13'].includes(c.sym)&&t.spec==='5')) assert.ok(a.has(t.pc),`${root}${c.sym}: alt ${g.alt} lacks ${t.spec}`); }
  }
+ assert.equal(guide.scaleForChord({root:'B',sym:'m7b5'},null).alt,'Locrian ♮2','half-diminished alternative keeps the ♭5');
  const ab=theory.STANDARDS.find(s=>s.name==='Autumn Leaves').bars;
  assert.equal(guide.guideAt(ab,5,0).scale,'Phrygian dominant','D7 → Gm7 is a minor resolution');
  assert.equal(guide.guideAt(ab,1,0).scale,'Mixolydian','F7 → Bbmaj7 resolves to major');
@@ -305,6 +327,28 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
   eq(p.session.results.fixed, [first.prompt]); eq(p.session.results.open, []);
   eq(p.mistakes, {}, 'answering the similar question resolves the mistake');
   assert.equal(p.session.results.total, L.PRACTICE_NEW, 'retries are not counted twice');
+  // Missing the retries too adds no more debt; after RETRY_MAX retries a worked example ends the loop.
+  {
+    let r = L.startPractice(L.startSession(L.chooseCourse(structuredClone(L.EMPTY), 0), 'letters', { today: '2026-12-01', seed: 'r1' }));
+    const wrong = (q) => (q.answer + 1) % q.choices.length;
+    let misses = 0; let worked = 0;
+    while (r.session.stage === 'practice') {
+      const q = L.currentQuestion(r.session);
+      const miss = misses < L.RETRY_MAX + 1 && (misses > 0 ? q.retry : true);
+      r = L.pickAnswer(r, miss ? wrong(q) : q.answer);
+      if (miss) { misses++; assert.equal(r.mistakes.letters, 1, 'one open concept is one unit of review debt'); }
+      if (L.needsWorkedExample(q, r.session.picked)) worked++;
+      r = L.continueSession(r, { now: misses * 10 + r.session.practice.length });
+      assert.ok(L.validProfile(r));
+    }
+    assert.equal(misses, L.RETRY_MAX + 1); assert.equal(worked, 1, 'the last miss shows a worked example');
+    assert.equal(r.mistakes.letters, 1, 'the concept stays open for a later warm-up'); assert.equal(r.session.results.open.length, 1);
+    // Two misses, then right on the second retry: the concept is cleared completely.
+    let c = L.startPractice(L.startSession(L.chooseCourse(structuredClone(L.EMPTY), 0), 'letters', { today: '2026-12-01', seed: 'r2' }));
+    let n = 0;
+    while (c.session.stage === 'practice') { const q = L.currentQuestion(c.session); const miss = n < 2 && (n > 0 ? q.retry : true); c = L.pickAnswer(c, miss ? wrong(q) : q.answer); if (miss) n++; c = L.continueSession(c, { now: n * 7 + c.session.practice.length }); }
+    eq(c.mistakes, {}, 'one right answer clears a concept missed twice');
+  }
   assert.equal(L.nextLessonId(p), 'half-steps');
   // Steps are known from the start; the score that decides "You can now" counts only new practice questions.
   eq(L.sessionStages(p.session), ['learn', 'practice'], 'no warm-up step appears after answers');
@@ -374,7 +418,16 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
     const placedP = L.chooseCourse(L.selfPlacement(structuredClone(L.EMPTY), [0, 1, 2, 3]), 4);
     const kp = L.lessonsKnown(placedP); eq([kp.finished, kp.placed, kp.total], [0, 16, 16]); assert.ok(kp.ids.includes('ii-v-i') && !kp.ids.includes('resolve'));
     assert.equal(L.lessonsKnown(L.chooseCourse(structuredClone(L.EMPTY), 0)).total, 0);
-    const k1 = L.lessonsKnown({ ...placedP, course: 1, finished: ['letters', 'half-steps'] }); eq([k1.finished, k1.placed, k1.total], [2, 2, 4], 'finished lessons are not counted twice');
+    const k1 = L.lessonsKnown({ ...L.chooseCourse(L.selfPlacement(structuredClone(L.EMPTY), [0]), 1), finished: ['letters', 'half-steps'] }); eq([k1.finished, k1.placed, k1.total], [2, 2, 4], 'finished lessons are not counted twice');
+    // Course choice is not placement credit: choosing a later course yourself credits nothing.
+    const chosen = L.chooseCourse(structuredClone(L.EMPTY), 3);
+    assert.equal(L.lessonsKnown(chosen).placed, 0, 'choosing a course does not mark earlier lessons known');
+    assert.equal(L.lessonsKnown(L.chooseCourse(L.selfPlacement(structuredClone(L.EMPTY), [0, 1]), 4)).placed, 8, 'only the topics the placement showed as known');
+    // A paused lesson survives choosing another course.
+    const paused = L.startSession(L.chooseCourse(structuredClone(L.EMPTY), 0), 'letters', { today: '2026-12-01', seed: 'k' });
+    const moved = L.chooseCourse(paused, 2);
+    assert.equal(moved.course, 2); assert.equal(moved.session.lessonId, 'letters', 'the paused lesson is kept');
+    assert.equal(L.chooseCourse({ ...paused, session: { ...paused.session, stage: 'done' } }, 2).session, null);
     storage.writeData(T.THEORY_KEY, placedP);
     const k = lv.learnerLevel();
     assert.equal(k.total, 16);

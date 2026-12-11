@@ -27,6 +27,9 @@ export default function MetronomeTab() {
   const running = useTransportRunning();
   const mounted = useRef(true);
   const taps = useRef([]);
+  // The running click reads the trainer at each downbeat: edits apply at the next bar.
+  const trainerRef = useRef(null);
+  trainerRef.current = trainerOn ? trainer : null;
 
   useEffect(() => () => { mounted.current = false; stopAll(); }, []);
   useEffect(() => { try { localStorage.setItem('gl-metro-bpm', String(bpm)); } catch { /* ignore */ } }, [bpm]);
@@ -37,7 +40,7 @@ export default function MetronomeTab() {
     startMetronome(bpm, opts.sub, {
       accent: opts.accent,
       beatsPerBar: opts.meter,
-      trainer: opts.trainerOn ? trainer : null,
+      trainer: () => trainerRef.current,
       onTick: (b, _down, barN) => { if (mounted.current) { setBeat(b); setBar(barN); } },
       onTempo: (v) => { if (mounted.current) setBpmState(v); },
     }).catch(() => { if (mounted.current) setBeat(-1); });

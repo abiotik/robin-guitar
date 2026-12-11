@@ -26,7 +26,7 @@ const isDay = (d) => typeof d === 'string' && (d === '' || /^\d{4}-\d{2}-\d{2}$/
 const plainObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 function validSessionQuestion(q) {
   return validQuestion({ ...q, review: undefined }) && ['warmup', 'practice'].includes(q.part)
-    && (q.retry === undefined || typeof q.retry === 'boolean') && (q.fixes === undefined || (typeof q.fixes === 'string' && q.fixes.length <= 400));
+    && (q.retry === undefined || typeof q.retry === 'boolean') && (q.tries === undefined || isInt(q.tries, 0, 9)) && (q.fixes === undefined || (typeof q.fixes === 'string' && q.fixes.length <= 400));
 }
 function validSession(s) {
   if (s === null) return true;

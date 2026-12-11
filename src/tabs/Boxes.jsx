@@ -2,10 +2,10 @@ import React, { useState, useContext, useMemo, useEffect, useRef } from 'react';
 import { Play } from 'lucide-react';
 import { SolfegeContext } from '../App.jsx';
 import {
-  SCALES, DRILL_ROOTS, TUNING, scalePositions, scaleBoxes,
+  SCALES, DRILL_ROOTS, scalePositions, scaleBoxes, scaleRun,
   SHAPE_FAMILIES, gripFor, dn, ddeg, dchord, csym, chordNotes, noteForDegree,
 } from '../theory.js';
-import { playMelodic, playChord } from '../audio.js';
+import { playMelodic, playChord, stopAll } from '../audio.js';
 import FretDiagram from '../components/FretDiagram.jsx';
 import KeyPicker from '../components/KeyPicker.jsx';
 import ToneCheck from '../components/ToneCheck.jsx';
@@ -51,24 +51,30 @@ function ScaleBoxes({ solfege }) {
   const boxes = useMemo(() => scaleBoxes(root, scale.d), [root, scale]);
   const win = box >= 0 ? boxes[box] : null;
 
+  const [sounding, setSounding] = useState(null); // { string, fret } of the note playing now
+  const timers = useRef([]);
+  const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
+  useEffect(() => () => { clearTimers(); stopAll(); }, []);
+  // Changing key, scale or position stops the run.
+  useEffect(() => { clearTimers(); setSounding(null); }, [root, scaleIdx, box]);
+
   const dots = positions.map((p) => ({
     string: p.string,
     fret: p.fret,
     isRoot: p.isRoot,
     spec: p.spec,
     dim: win ? p.fret < win.from || p.fret > win.to : false,
+    active: sounding?.string === p.string && sounding?.fret === p.fret,
     label: labels === 'deg' ? ddeg(p.spec) : dn(p.note, solfege),
   }));
 
-  const playBox = () => {
-    const inWin = positions
-      .filter((p) => !win || (p.fret >= win.from && p.fret <= win.to))
-      .map((p) => TUNING[p.string] + p.fret)
-      .sort((a, b) => a - b);
-    // start from the lowest root in the window and run one pass up
-    const firstRoot = inWin.find((m) => positions.some((p) => p.isRoot && TUNING[p.string] + p.fret === m));
-    const run = inWin.filter((m) => m >= (firstRoot ?? inWin[0]));
-    playMelodic(run.slice(0, 17), 0.26, 0.24);
+  const STEP = 0.26;
+  const playBox = async () => {
+    clearTimers(); stopAll(); setSounding(null);
+    const run = scaleRun(positions, win);
+    if (!(await playMelodic(run.map((n) => n.midi), STEP, 0.24))) return;
+    run.forEach((n, i) => timers.current.push(setTimeout(() => setSounding(n), i * STEP * 1000)));
+    timers.current.push(setTimeout(() => setSounding(null), run.length * STEP * 1000 + 200));
   };
 
   const neckRef = useRef(null);
@@ -183,7 +189,7 @@ function ChordGrips({ solfege }) {
         })}
       </div>
       <p className="muted small-text" style={{ marginTop: 12 }}>
-        Every shape is movable: the filled green dot is the root. Slide it to any fret and the grip becomes that chord.
+        Every shape is movable: the dot marked 1 is the root. Slide it to any fret and the grip becomes that chord.
       </p>
       <div className="card">
         {!checking
