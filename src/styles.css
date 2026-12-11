@@ -946,3 +946,6 @@ html { scrollbar-color: var(--border-strong) transparent; }
 .level-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 16px; }
 .level-scope p { margin: 0; flex: 1 1 240px; }
 @media (max-width: 700px) { .level-scope { margin-bottom: 12px; } }
+/* Learn: "Yesterday / Today" line under the title. */
+.recap-line { margin: 0 0 16px; font-size: 16px; line-height: 1.5; color: var(--muted); max-width: 70ch; }
+.recap-line b { color: var(--text); font-weight: 600; }

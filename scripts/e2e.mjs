@@ -120,12 +120,14 @@ await step('Lesson by keyboard: steps, a wrong answer with named answers, retry 
   await page.getByRole('heading', { name: 'Today’s lesson is done' }).waitFor();
   await page.locator('.lesson-rows li.done').getByText('Done').waitFor();
   await page.locator('.lesson-rows li.current').getByText('Up next').waitFor();
+  assert.match(await page.locator('.recap-line').innerText(), /^Today: The seven note letters, done, \d of 4 right\. Next: Half steps and whole steps\.$/);
 });
 
 await step('Returning the next day: warm-up on yesterday’s lesson, then the next lesson', async () => {
-  await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('gl-theory-course-v1')); p.session.day = '2020-01-01'; p.lastDone = '2020-01-01'; p.mistakes = { letters: 1 }; localStorage.setItem('gl-theory-course-v1', JSON.stringify(p)); });
+  await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('gl-theory-course-v1')); p.session.day = '2020-01-01'; p.lastDone = '2020-01-01'; p.history = p.history.map((h) => ({ ...h, day: '2020-01-01' })); p.mistakes = { letters: 1 }; localStorage.setItem('gl-theory-course-v1', JSON.stringify(p)); });
   await page.reload();
   await page.getByRole('heading', { name: 'Up next: Half steps and whole steps' }).waitFor();
+  assert.match(await page.locator('.recap-line').innerText(), /^Last time: The seven note letters, \d of 4 right\. Today: Half steps and whole steps, about 5 minutes\.$/);
   await page.getByRole('button', { name: /Start today’s lesson/ }).click();
   await page.getByText('Warm-up · review of The seven note letters').waitFor();
   await page.getByRole('heading', { name: 'Half steps and whole steps', level: 1 }).waitFor();

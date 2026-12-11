@@ -41,6 +41,11 @@ function validSession(s) {
     && Array.isArray(s.results.fixed) && s.results.fixed.length <= MAX_QUESTIONS && s.results.fixed.every((x) => typeof x === 'string' && x.length <= 400)
     && Array.isArray(s.results.open) && s.results.open.length <= MAX_QUESTIONS && s.results.open.every((x) => typeof x === 'string' && x.length <= 400);
 }
+// history (4.2.7): the last finished lessons, oldest first, for Learn's
+// "Yesterday / Today" line. Optional: older profiles have none.
+export const HISTORY_MAX = 30;
+const validEntry = (h) => plainObject(h) && isDay(h.day) && h.day !== '' && !!lessonById(h.lessonId)
+  && isInt(h.total, 0, 99) && isInt(h.right, 0, h.total);
 export function validProfile(p) {
   if (!plainObject(p) || p.version !== PROFILE_VERSION) return false;
   const pl = p.placement;
@@ -52,7 +57,8 @@ export function validProfile(p) {
     && Array.isArray(p.finished) && p.finished.length <= ALL_LESSONS.length && p.finished.every((id) => !!lessonById(id))
     && plainObject(p.stats) && Object.entries(p.stats).every(([id, s]) => !!lessonById(id) && plainObject(s) && isInt(s.total, 0, 1e6) && isInt(s.right, 0, s.total))
     && plainObject(p.mistakes) && Object.entries(p.mistakes).every(([id, n]) => !!lessonById(id) && isInt(n, 0, 1e6))
-    && validSession(p.session) && isDay(p.lastDone) && typeof p.nudge === 'string' && p.nudge.length <= 40;
+    && validSession(p.session) && isDay(p.lastDone) && typeof p.nudge === 'string' && p.nudge.length <= 40
+    && (p.history === undefined || (Array.isArray(p.history) && p.history.length <= HISTORY_MAX && p.history.every(validEntry)));
 }
 
 // 4.2 and earlier: { version 2, answers (first eight questions), course,

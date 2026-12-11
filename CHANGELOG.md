@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Learn: Yesterday / Today
+- A line under the Learn title picks up where you left off: "Yesterday: The seven note letters, 3 of 4 right. Today: Half steps and whole steps, about 5 minutes." It names the weekday for a lesson earlier in the week, and once today's lesson is finished it says "Today: …, done. Next: …". There is no line on the first day, and it never counts missed days.
+- The learner profile keeps a short history (up to 30 finished lessons, one per lesson and day). Older profiles without it fall back to the last finished lesson, and backups validate it.
+
 ### Difficulty and polish
 - **Ear training and the Chord drill start at your level.** With **Your level** (the default) the choices follow your finished lessons: 2 in the first course, 3 in the second and 4 after that. Intervals go from half and whole steps to thirds, fourths and fifths. Chord qualities go from major and minor to all four triads, then the four seventh chords. The Chord drill uses common keys and never offers double sharps or flats. **All** brings back every interval, quality, key and chord type, and the choice is remembered.
 - **Brand line:** "jazz guitar · practice" is now "guitar theory · practice".

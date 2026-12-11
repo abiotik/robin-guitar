@@ -5,7 +5,7 @@ import { CHAPTERS, COURSE_INFO, LESSON_INFO, TOPICS, lessonSteps, noteLabels } f
 import {
   answerPlacement, chooseCourse, continueSession, courseAccuracy, currentQuestion, dismissSuggestion,
   endSession, finishPlacement, learnStep, lessonMastered, lessonScore, lessonsOf, loadProfile, morePractice, MORE_PRACTICE, nextLessonId,
-  nextPlacementIndex, pickAnswer, practiceFor, recommendedCourse, restartPlacement, saveProfile, sessionStages, startPractice, startSession,
+  nextPlacementIndex, pickAnswer, practiceFor, recap, recommendedCourse, restartPlacement, saveProfile, sessionStages, startPractice, startSession,
   suggestion, topicResults, undoPlacement, willWarmUp,
 } from '../learner.js';
 import { recordLessonAnswer } from '../stats.js';
@@ -246,6 +246,7 @@ function CourseHome({ p, save, go, onCourses, onEvidence, onSummary, onResume })
 
   return <div className="theory-path learn">
     <h1 ref={heading} tabIndex={-1}>Learn</h1>
+    <RecapLine p={p} />
     <section className="card learn-hero">
       <p className="learn-step">Course {p.course + 1} of {COURSES.length} · {c.title}</p>
       {inProgress ? <>
@@ -328,6 +329,25 @@ function CourseHome({ p, save, go, onCourses, onEvidence, onSummary, onResume })
       </div>
     </section>
   </div>;
+}
+
+// "Yesterday: … Today: …" under the title: picking up where you left off.
+// Warm, never counting missed days. No line on the first day.
+function weekdayOf(day) {
+  return new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long' });
+}
+function RecapLine({ p }) {
+  const r = recap(p);
+  if (!r) return null;
+  const title = (id) => lessonById(id).title;
+  const score = (h) => (h.total ? `, ${h.right} of ${h.total} right` : '');
+  const when = !r.prev ? '' : r.ago === 1 ? 'Yesterday' : r.ago < 7 ? `Last time (${weekdayOf(r.prev.day)})` : 'Last time';
+  return <p className="recap-line">
+    {r.prev && !r.done && <><b>{when}:</b> {title(r.prev.lessonId)}{score(r.prev)}. </>}
+    {r.done
+      ? <><b>Today:</b> {title(r.done.lessonId)}, done{score(r.done)}.{r.next ? <> <b>Next:</b> {title(r.next)}.</> : null}</>
+      : r.next ? <><b>Today:</b> {title(r.next)}, about {LESSON_MINUTES} minutes.</> : null}
+  </p>;
 }
 
 // ─── session: warm-up, lesson steps, practice ──────────────────────────

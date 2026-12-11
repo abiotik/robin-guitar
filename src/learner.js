@@ -4,7 +4,7 @@
 // version 3. Learn, Practice and Library read the same profile, so the next
 // step agrees everywhere. Versions 1 and 2 (4.2 and earlier) are migrated.
 import { COURSES, PLACEMENT, THEORY_KEY, generate, lessonById, makeRng, placementJourney } from './theoryCourses.js';
-import { EMPTY, migrateProfile } from './profile.js';
+import { EMPTY, HISTORY_MAX, migrateProfile } from './profile.js';
 import { placeInJourney } from './journey.js';
 import { localDay, readData, writeData } from './storage.js';
 
@@ -238,10 +238,29 @@ function completeLesson(p) {
   const id = p.session.lessonId;
   const finished = p.finished.includes(id) ? p.finished : [...p.finished, id];
   const course = lessonById(id).course;
-  const next = { ...p, finished, lastDone: p.session.day };
+  const score = lessonScore(p.session);
+  const entry = { day: p.session.day, lessonId: id, right: score.right, total: score.total };
+  // One entry per lesson and day: "Try 3 more" updates it instead of adding another.
+  const history = [...(p.history || []).filter((h) => !(h.day === entry.day && h.lessonId === id)), entry].slice(-HISTORY_MAX);
+  const next = { ...p, finished, lastDone: p.session.day, history };
   // Finishing a course opens its practice level and the next course's levels.
   if (courseDone(next, course)) placeInJourney(placementJourney(Math.min(course + 1, COURSES.length - 1)));
   return next;
 }
 // "Finish for today" keeps the finished session so Learn shows today's summary.
 export const endSession = (p) => ({ ...p, session: null });
+
+// ─── "Yesterday / Today" on Learn ───────────────────────────────────────
+// What the learner did last time and what comes next, from the lesson
+// history. Older profiles without history fall back to the last finished
+// lesson and its day. Returns null on the first day (nothing to recap).
+const dayDiff = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
+export function recap(p, today = localDay()) {
+  let history = p.history || [];
+  if (!history.length && p.lastDone && p.finished.length) history = [{ day: p.lastDone, lessonId: p.finished[p.finished.length - 1], right: 0, total: 0 }];
+  const done = history.filter((h) => h.day === today).at(-1) || null;
+  const prev = history.filter((h) => h.day < today).at(-1) || null;
+  if (!done && !prev) return null;
+  const ago = prev ? dayDiff(prev.day, today) : null;
+  return { prev, ago, done, next: nextLessonId(p) };
+}
