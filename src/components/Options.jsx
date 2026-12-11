@@ -5,10 +5,11 @@ import { useHotkeys } from '../hooks.js';
 // Shared multiple-choice answers for every quiz in the app.
 // options: [{ label, correct }] · picked: index | null · onPick(index)
 // Keys 1–9 choose an answer; Enter / Space / → go to the next question.
-export default function Options({ options, picked, onPick, onNext, layout = 'auto', showResult = true, hotkeys = true }) {
+// locked: answers wait (e.g. until the sound has played).
+export default function Options({ options, picked, onPick, onNext, layout = 'auto', showResult = true, hotkeys = true, locked = false }) {
   const answered = picked !== null && picked !== undefined;
   const map = {};
-  options.slice(0, 9).forEach((_, i) => { map[String(i + 1)] = () => { if (!answered) onPick(i); }; });
+  options.slice(0, 9).forEach((_, i) => { map[String(i + 1)] = () => { if (!answered && !locked) onPick(i); }; });
   if (onNext) {
     const go = () => { if (answered) onNext(); };
     map.Enter = go; map[' '] = go; map.ArrowRight = go;
@@ -32,7 +33,7 @@ export default function Options({ options, picked, onPick, onNext, layout = 'aut
           <button
             key={i}
             className={`option ${state}`}
-            disabled={answered}
+            disabled={answered || locked}
             aria-keyshortcuts={i < 9 ? String(i + 1) : undefined}
             onClick={() => onPick(i)}
           >

@@ -374,7 +374,7 @@ await step('Daily reminder (Android): off by default, asks once when turned on, 
   await ctx.close();
 });
 
-await step('no uncaught errors', async () => { assert.deepEqual(errors, []); });
+await step('no uncaught errors', async () => { if (errors.length) console.log(errors.join('\n')); assert.deepEqual(errors, []); });
 console.log(failed ? 'MOBILE FAILED' : 'MOBILE PASSED');
 await browser.close();
 server.close();

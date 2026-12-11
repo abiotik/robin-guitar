@@ -10,7 +10,7 @@ import {
 import { getStreak } from '../practice.js';
 import { chordMidis, scaleMidis, SCALES } from '../theory.js';
 import PlayOnGuitar from '../components/PlayOnGuitar.jsx';
-import { playChord, playMelodic } from '../audio.js';
+import { playChord, playMelodic, stopAll } from '../audio.js';
 import Options, { NextButton } from '../components/Options.jsx';
 import { COURSES } from '../theoryCourses.js';
 import { loadProfile, practiceFor } from '../learner.js';
@@ -18,7 +18,7 @@ import { useHotkeys } from '../hooks.js';
 import AchievementIcon from '../components/AchievementIcon.jsx';
 
 const SPEED_SECONDS = 60;
-const playInterval = (midis) => playMelodic(midis, 0.62, 0.58, 'nylon');
+const playInterval = (midis) => { stopAll(); return playMelodic(midis, 0.62, 0.58, 'nylon'); }; // a replay stops the last sound
 const SC_D = Object.fromEntries(SCALES.map((sc) => [sc.name, sc.d]));
 const playScale = (q) => playMelodic(scaleMidis(q.root, SC_D[q.name]), 0.24, 0.22);
 
@@ -345,12 +345,10 @@ function MasterySession({ cfg, solfege, lvl, onExit, onToast }) {
           <Explain q={q} picked={picked} onNext={next}
             extra={
               <>
-                <button className="btn small" onClick={hear}><Volume2 /> {cfg.hearLabel}</button>
-                {cfg.autoplay && !picked.correct && picked.st !== undefined && picked.st !== q.st && (
-                  <button className="btn small" onClick={() => playInterval([q.root, q.root + picked.st])}>
-                    <Volume2 /> Hear your answer
-                  </button>
-                )}
+                {cfg.autoplay && !picked.correct && picked.st !== undefined && picked.st !== q.st ? <>
+                  <button className="btn small" onClick={() => playInterval([q.root, q.root + picked.st])}><Volume2 aria-hidden="true" /> Hear yours</button>
+                  <button className="btn small" onClick={hear}><Volume2 aria-hidden="true" /> Hear correct</button>
+                </> : <button className="btn small" onClick={hear}><Volume2 /> {cfg.hearLabel}</button>}
               </>
             }
           />

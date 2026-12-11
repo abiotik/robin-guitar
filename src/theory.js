@@ -399,6 +399,17 @@ export function scalePositions(root, degrees, maxFret = 15) {
   return out;
 }
 
+// Ear training answers: always 4 close intervals, a run of 4 neighbouring
+// sizes in semitones (1–12) that holds the one played. The run's position is
+// random, so the place of the right answer in the sorted list says nothing.
+export const EAR_CHOICES = 4;
+export function closeIntervals(st, random = Math.random) {
+  const lo = Math.max(1, st - EAR_CHOICES + 1);
+  const hi = Math.min(12 - EAR_CHOICES + 1, st);
+  const start = lo + Math.floor(random() * (hi - lo + 1));
+  return Array.from({ length: EAR_CHOICES }, (_, i) => start + i);
+}
+
 // "Play scale": one clean ascending run from the lowest root in the window,
 // up to two octaves. Each pitch sounds once, at one position: the one closest
 // to the previous note's fret (lower string on a tie), so the run stays in

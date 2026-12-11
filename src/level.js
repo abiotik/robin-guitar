@@ -18,21 +18,42 @@ export function levelSource({ finished, placed, total }) {
 // says nothing about what the learner knows.
 export const choiceCount = (done) => (done < 8 ? 3 : 4);
 
-// Interval sets: half and whole steps first, with the major 3rd (two whole
-// steps) as a clearly different third choice; then the intervals the second
-// course teaches, then the thirds, fourths and fifths heard in chords.
+// Interval sets: the intervals a drill plays. Half and whole steps first,
+// with the major 3rd (two whole steps); then the intervals the second course
+// teaches; then the thirds, fourths and fifths heard in chords. Earlier
+// intervals stay in the mix: intervalFocus holds the newest ones, asked most.
+// The answers are always 4 close intervals (closeIntervals in theory.js).
 export function intervalSet(done) {
+  if (done < 4) return ['m2', 'M2', 'M3'];
+  if (done < 8) return ['m2', 'M2', 'M3', 'P5'];
+  return ['m2', 'M2', 'm3', 'M3', 'P4', 'P5'];
+}
+export function intervalFocus(done) {
   if (done < 4) return ['m2', 'M2', 'M3'];
   if (done < 8) return ['M2', 'M3', 'P5'];
   return ['m3', 'M3', 'P4', 'P5'];
 }
-// Chord qualities: major and minor, then all four triads (from the
-// diminished and augmented lesson), then the four seventh chords.
+// Chord qualities a drill plays: major and minor, then all four triads (from
+// the diminished and augmented lesson), then the four seventh chords with the
+// triads mixed in. The answers are always the 4 of the same family: major,
+// minor, diminished, augmented, or the four seventh chords. Answers not yet
+// taught get a "hear it" preview.
+export const TRIADS = ['maj', 'min', 'dim', 'aug'];
+export const SEVENTHS = ['maj7', 'dom7', 'm7', 'm7b5'];
 export function qualitySet(done) {
   if (done < 10) return ['maj', 'min'];
-  if (done < 12) return ['maj', 'min', 'dim', 'aug'];
-  return ['maj7', 'dom7', 'm7', 'm7b5'];
+  if (done < 12) return [...TRIADS];
+  return [...TRIADS, ...SEVENTHS];
 }
+export function qualityFocus(done) {
+  return done < 12 ? qualitySet(done) : [...SEVENTHS];
+}
+export const qualityChoices = (key) => (TRIADS.includes(key) ? TRIADS : SEVENTHS);
+// Mostly the newest, sometimes an earlier one.
+export const pickFocused = (focus, all, random = Math.random) => {
+  const pool = random() < 0.75 || all.length === focus.length ? focus : all.filter((k) => !focus.includes(k));
+  return pool[Math.floor(random() * pool.length)];
+};
 // Chord drill: chord types to spell, and roots whose spellings stay simple.
 export function spellSet(done) {
   if (done < 10) return ['', 'm'];

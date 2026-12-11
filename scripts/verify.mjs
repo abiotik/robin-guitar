@@ -432,7 +432,7 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
     const k = lv.learnerLevel();
     assert.equal(k.total, 16);
     assert.equal(lv.choiceCount(k.total), 4, 'a placed learner gets 4 choices');
-    assert.ok(!lv.intervalSet(k.total).includes('m2'), 'and the intervals of their level');
+    assert.ok(!lv.intervalFocus(k.total).includes('m2') && lv.intervalSet(k.total).includes('m2'), 'the intervals of their level, with the earlier ones mixed in');
     assert.equal(lv.levelSource(k), 'From the 16 lessons you know (16 placed out)');
     assert.equal(lv.levelSource({ finished: 0, placed: 0, total: 0 }), 'For a new learner');
     assert.equal(lv.levelSource({ finished: 1, placed: 0, total: 1 }), 'From your 1 finished lesson');
@@ -653,8 +653,11 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
   for (const done of [0, 3, 4, 7, 8, 10, 11, 12, 20]) {
     const n = lv.choiceCount(done);
     assert.ok(n >= 2 && n <= 4, '2 to 4 choices');
-    assert.ok(lv.intervalSet(done).length >= 2 && lv.intervalSet(done).length <= 4);
-    assert.ok(lv.qualitySet(done).length >= 2 && lv.qualitySet(done).length <= 4);
+    assert.ok(lv.intervalSet(done).length >= 3);
+    assert.ok(lv.intervalFocus(done).every((k) => lv.intervalSet(done).includes(k)), 'the focus is part of what is played');
+    assert.ok(lv.qualityFocus(done).every((k) => lv.qualitySet(done).includes(k)));
+    for (const k of lv.qualitySet(done)) assert.equal(lv.qualityChoices(k).length, 4, 'chord quality: always 4 answers');
+    if (done >= 12) assert.ok(lv.qualitySet(done).includes('maj'), 'triads stay in the mix after the seventh chords');
     // Every chord the level asks for has a simple root with no double sharps or flats.
     for (const sym of lv.spellSet(done)) {
       const ok = lv.SIMPLE_ROOTS.filter((r) => !theory.chordNotes(r, sym).some(lv.doubleAccidental));
@@ -663,6 +666,16 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
   }
   assert.deepEqual([...lv.intervalSet(0)], ['m2', 'M2', 'M3'], 'the first course hears half and whole steps, with the major 3rd as a third choice');
   for (const done of [0, 3, 4, 7]) assert.equal(lv.choiceCount(done), 3, 'never a 50% guess in the first two courses');
+  // Ear answers: always 4 close intervals that hold the one played, in every position.
+  for (let st = 1; st <= 12; st++) for (const r of [0, 0.5, 0.999]) {
+    const c = theory.closeIntervals(st, () => r);
+    assert.equal(c.length, 4); assert.ok(c.includes(st)); assert.ok(c.every((x, i) => x >= 1 && x <= 12 && (i === 0 || x === c[i - 1] + 1)));
+  }
+  assert.ok(new Set([0, 0.3, 0.6, 0.99].map((r) => theory.closeIntervals(4, () => r).indexOf(4))).size > 1, 'the right answer does not always sit in the same place');
+  for (const item of journey.EAR_PATH) for (let i = 0; i < 40; i++) {
+    const q = journey.makeEarQuestion(item.kind === 'checkpoint' ? { pool: item.pool, intervals: [] } : item);
+    assert.equal(q.options.length, 4, `${item.name}: 4 answers`); assert.equal(q.options.filter((o) => o.correct).length, 1);
+  }
   assert.ok(!lv.drillReady({ ids: ['letters'] }, 'degree') && lv.drillReady({ ids: ['letters', 'scale-degree'] }, 'degree'), 'scale degrees after Find a scale degree');
   assert.ok(!lv.drillReady({ ids: ['scale-degree'] }, 'spell') && lv.drillReady({ ids: ['major-triad'] }, 'spell'), 'spelling after Build a major triad');
   for (const r of lv.SIMPLE_ROOTS) for (const d of ['2', '3', '4', '5', '6', '7']) assert.ok(!lv.doubleAccidental(theory.noteForDegree(r, d)), `${r} degree ${d}`);

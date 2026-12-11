@@ -2,7 +2,7 @@ import { writeData, localDay } from './storage.js';
 // ─── Learning journey: gated curriculum, mastery, diagnosis, achievements ─
 import {
   DRILL_ROOTS, CHORD_BY_SYM, chordNotes, majorScale, noteForDegree,
-  dn, dchord, ddeg, rnd, shuffle,
+  dn, dchord, ddeg, rnd, shuffle, closeIntervals,
 } from './theory.js';
 import { getStreak, markPracticeDay } from './practice.js';
 
@@ -393,8 +393,8 @@ export const INTERVALS = {
 export const iname = (st) => INTERVALS[st].name;
 
 export const EAR_PATH = [
-  { kind: 'level', id: 'ear-m2', name: 'Minor 2nd', mode: 'binary', intervals: [1], pool: [1], blurb: 'One half step (one fret). Hear whether it is there or not.' },
-  { kind: 'level', id: 'ear-M2', name: 'Major 2nd', intervals: [2], pool: [1, 2], blurb: 'Two half steps. Tell a whole step from a half step.' },
+  { kind: 'level', id: 'ear-m2', name: 'Minor 2nd', intervals: [1], pool: [1, 2, 3, 4], blurb: 'One half step (one fret). Tell it from the wider steps next to it.' },
+  { kind: 'level', id: 'ear-M2', name: 'Major 2nd', intervals: [2], pool: [1, 2, 3, 4], blurb: 'Two half steps. Tell a whole step from a half step and the 3rds.' },
   { kind: 'level', id: 'ear-3rds', name: '3rds', intervals: [3, 4], pool: [1, 2, 3, 4], blurb: 'Minor 3rd (3 half steps) and major 3rd (4 half steps).' },
   { kind: 'level', id: 'ear-4th', name: 'Perfect 4th', intervals: [5], pool: [1, 2, 3, 4, 5], blurb: 'Perfect 4th: 5 half steps.' },
   { kind: 'checkpoint', id: 'ear-cp1', name: 'Checkpoint · 2nds to 4th', pool: [1, 2, 3, 4, 5], blurb: 'Eight mixed intervals, from the minor 2nd to the perfect 4th.' },
@@ -407,41 +407,23 @@ export const EAR_PATH = [
 // Ear questions: play the interval (nylon voice), identify it.
 const EAR_LO = 52; // E3
 const EAR_HI = 67; // G4
+// Answers: always 4 close intervals around the one played (closeIntervals).
+// Half the questions play the level's new interval, the rest one from its
+// pool, which keeps the earlier intervals in the mix.
 export function makeEarQuestion(item) {
   const root = EAR_LO + Math.floor(Math.random() * (EAR_HI - EAR_LO + 1));
-  if (item.mode === 'binary') {
-    const target = item.intervals[0];
-    const isTarget = Math.random() < 0.5;
-    const st = isTarget ? target : rnd([4, 7, 9, 12].filter((x) => x !== target));
-    return {
-      type: 'ear', levelId: item.id, st, root, midis: [root, root + st],
-      prompt: `Is this a ${iname(target)}?`,
-      options: shuffle([
-        { label: 'Yes', correct: isTarget, st: target },
-        { label: 'No', correct: !isTarget, st },
-      ]),
-      explain: () => [
-        `That was a ${iname(st)} — ${st} semitone${st > 1 ? 's' : ''}.`,
-        INTERVALS[st].hook,
-      ],
-    };
-  }
   const fresh = item.intervals || [];
   const st = fresh.length && Math.random() < 0.5 ? rnd(fresh) : rnd(item.pool);
-  const others = shuffle(item.pool.filter((x) => x !== st)).slice(0, 3);
   return {
     type: 'ear', levelId: item.id, st, root, midis: [root, root + st],
     prompt: 'Which interval do you hear?',
-    options: shuffle([
-      { label: iname(st), st, correct: true },
-      ...others.map((o) => ({ label: iname(o), st: o, correct: false })),
-    ]),
+    options: closeIntervals(st).map((o) => ({ label: iname(o), st: o, correct: o === st })),
     explain: (chosen) => [
       chosen && !chosen.correct
-        ? `You picked ${iname(chosen.st)} (${chosen.st} semitones) — this was a ${iname(st)}: ${st} semitone${st > 1 ? 's' : ''}.`
+        ? `You picked ${iname(chosen.st)} (${chosen.st} semitone${chosen.st > 1 ? 's' : ''}). This was a ${iname(st)}: ${st} semitone${st > 1 ? 's' : ''}.`
         : `${iname(st)} = ${st} semitone${st > 1 ? 's' : ''}.`,
       INTERVALS[st].hook,
-      ...(chosen && !chosen.correct ? ['Play them back-to-back below — the difference sticks faster than any rule.'] : []),
+      ...(chosen && !chosen.correct ? ['Play them back-to-back below: the difference sticks faster than any rule.'] : []),
     ],
   };
 }
