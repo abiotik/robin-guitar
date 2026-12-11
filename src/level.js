@@ -1,11 +1,18 @@
-// ─── Drill difficulty from the learner's finished lessons ───────────────
+// ─── Drill difficulty from the lessons the learner knows ────────────────
 // Ear training and the Chord drill start at the learner's level: fewer
 // answer choices and no double sharps or flats early on. "All" restores
 // every choice. Pure functions, apart from reading and saving the scope.
-import { loadProfile } from './learner.js';
+import { lessonsKnown, loadProfile } from './learner.js';
 
 const SCOPE_KEY = 'gl-drill-scope';
-export const lessonsDone = () => loadProfile().finished.length;
+// Finished lessons plus the lessons of the courses the learner placed out of.
+export const learnerLevel = () => lessonsKnown(loadProfile());
+// The start of the "Your level" line in Ear training and the Chord drill.
+export function levelSource({ finished, placed, total }) {
+  if (!total) return 'For a new learner';
+  if (!placed) return `From your ${finished} finished lesson${finished === 1 ? '' : 's'}`;
+  return `From the ${total} lessons you know (${placed} placed out)`;
+}
 
 // 2 choices in the first course, 3 in the second, 4 after that.
 export const choiceCount = (done) => (done < 4 ? 2 : done < 8 ? 3 : 4);

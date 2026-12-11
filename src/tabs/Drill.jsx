@@ -7,7 +7,7 @@ import {
 } from '../theory.js';
 import { playChord, playMelodic } from '../audio.js';
 import LevelScope from '../components/LevelScope.jsx';
-import { SIMPLE_ROOTS, choiceCount, doubleAccidental, lessonsDone, loadScope, saveScope, spellSet } from '../level.js';
+import { SIMPLE_ROOTS, choiceCount, doubleAccidental, learnerLevel, levelSource, loadScope, saveScope, spellSet } from '../level.js';
 
 // lv: null for every key and chord with four choices, or { choices, chords }
 // for the learner's level: simple keys, no double sharps or flats.
@@ -106,7 +106,8 @@ export default function DrillTab() {
   const [mode, setMode] = useState('degree');
 
   const [scope, setScope] = useState(loadScope);
-  const done = useState(lessonsDone)[0];
+  const known = useState(learnerLevel)[0];
+  const done = known.total;
   const lv = scope === 'level' ? { choices: choiceCount(done), chords: spellSet(done) } : null;
   const degreeQuiz = useQuiz('degree', () => makeDegreeQuestion(solfege, lv), [solfege, scope], { resetAnswered: true });
   const spellQuiz = useQuiz('spell', () => makeSpellQuestion(solfege, lv), [solfege, scope], { resetAnswered: true });
@@ -114,7 +115,7 @@ export default function DrillTab() {
   const kinds = { '': 'major', m: 'minor', dim: 'diminished', aug: 'augmented', maj7: 'seventh chords' };
   const chordWords = lv && [...new Set(lv.chords.map((c) => kinds[c] || 'seventh chords'))].join(', ');
   const summary = lv
-    ? `${done ? `From your ${done} finished lesson${done === 1 ? '' : 's'}` : 'For a new learner'}: ${lv.choices} choices, common keys${mode === 'spell' ? `, ${chordWords}` : ''}, no double sharps or flats. Choose All for every key${mode === 'spell' ? ' and chord' : ''}.`
+    ? `${levelSource(known)}: ${lv.choices} choices, common keys${mode === 'spell' ? `, ${chordWords}` : ''}, no double sharps or flats. Choose All for every key${mode === 'spell' ? ' and chord' : ''}.`
     : `Every key${mode === 'spell' ? ' and chord type' : ''}, four choices.`;
 
   return (

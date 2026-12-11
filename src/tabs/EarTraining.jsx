@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuiz, QuizCard } from '../QuizShell.jsx';
 import LevelScope from '../components/LevelScope.jsx';
-import { intervalSet, lessonsDone, loadScope, qualitySet, saveScope } from '../level.js';
+import { intervalSet, learnerLevel, levelSource, loadScope, qualitySet, saveScope } from '../level.js';
 import { rnd, chordMidis } from '../theory.js';
 import { playMelodic, playChord } from '../audio.js';
 
@@ -70,7 +70,8 @@ function makeChordQuestion(keys) {
 export default function EarTab() {
   const [mode, setMode] = useState('interval');
   const [scope, setScope] = useState(loadScope);
-  const done = useState(lessonsDone)[0];
+  const known = useState(learnerLevel)[0];
+  const done = known.total;
   const level = scope === 'level';
   const iKeys = level ? intervalSet(done) : null;
   const qKeys = level ? qualitySet(done) : null;
@@ -79,7 +80,7 @@ export default function EarTab() {
   const changeScope = (v) => { setScope(v); saveScope(v); };
   const names = (keys, list) => list.filter((x) => keys.includes(x.key)).map((x) => x.label.toLowerCase()).join(', ');
   const summary = level
-    ? `${done ? `From your ${done} finished lesson${done === 1 ? '' : 's'}` : 'For a new learner'}: ${mode === 'interval' ? names(iKeys, INTERVALS) : names(qKeys, QUALITIES)}. Choose All for every ${mode === 'interval' ? 'interval' : 'chord quality'}.`
+    ? `${levelSource(known)}: ${mode === 'interval' ? names(iKeys, INTERVALS) : names(qKeys, QUALITIES)}. Choose All for every ${mode === 'interval' ? 'interval' : 'chord quality'}.`
     : `Every ${mode === 'interval' ? 'interval up to the octave' : 'chord quality'}.`;
 
   return (

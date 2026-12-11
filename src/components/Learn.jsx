@@ -4,7 +4,7 @@ import { COURSES, PLACEMENT, lessonById } from '../theoryCourses.js';
 import { CHAPTERS, COURSE_INFO, LESSON_INFO, TOPICS, lessonSteps, noteLabels } from '../curriculum.js';
 import {
   answerPlacement, chooseCourse, continueSession, courseAccuracy, currentQuestion, dismissSuggestion,
-  endSession, finishPlacement, finishPlay, learnStep, lessonMastered, lessonScore, lessonsOf, loadProfile, morePractice, MORE_PRACTICE, nextLessonId,
+  endSession, finishPlacement, finishPlay, learnStep, lessonsKnown, lessonMastered, lessonScore, lessonsOf, loadProfile, morePractice, MORE_PRACTICE, nextLessonId,
   nextPlacementIndex, pickAnswer, practiceFor, recap, recommendedCourse, restartPlacement, saveProfile, sessionStages, startPractice, startSession,
   playTargets, suggestion, topicResults, undoPlacement, willWarmUp,
 } from '../learner.js';
@@ -230,8 +230,10 @@ function CoursePicker({ p, onBack, onChoose }) {
 const isBeginner = (p) => p.placement.source === 'self' && p.placement.known.length === 0;
 function startingPointLine(p) {
   if (isBeginner(p)) return 'You started at the beginning, as someone new to music theory.';
-  if (p.placement.source === 'self') return 'You chose the topics you know.';
-  return p.placement.done ? 'Based on your placement check.' : 'You chose this course yourself.';
+  const { placed } = lessonsKnown(p);
+  const counted = placed ? ` The ${placed} lesson${placed === 1 ? '' : 's'} before this course count${placed === 1 ? 's' : ''} as known.` : '';
+  if (p.placement.source === 'self') return `You chose the topics you know.${counted}`;
+  return (p.placement.done ? 'Based on your placement check.' : 'You chose this course yourself.') + counted;
 }
 
 // ─── course home ────────────────────────────────────────────────────────

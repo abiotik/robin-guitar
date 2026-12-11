@@ -346,6 +346,32 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
   assert.equal(skippedP.session.stage, 'done'); assert.equal(skippedP.session.results.played, undefined);
   assert.ok(!L.sessionStages(L.startSession(pl, 'roman-numerals', { play: true }).session).includes('play'), 'no Play step without notes to play');
   assert.ok(!L.validProfile({ ...pl, session: { ...pl.session, play: [] } }), 'a play stage needs notes');
+  // P0: "Try 3 more" after the play step (done or skipped) ends at the summary, not the play step again.
+  for (const after of [playedP, skippedP]) {
+    let more = L.morePractice(after, { now: 5 });
+    assert.equal(more.session.stage, 'practice');
+    while (more.session.stage === 'practice') { const q = L.currentQuestion(more.session); more = L.continueSession(L.pickAnswer(more, q.answer), { now: 6 }); }
+    assert.equal(more.session.stage, 'done', '"Try 3 more" does not repeat the play step');
+    assert.deepEqual(more.session.results.played, after.session.results.played, 'the play result is kept');
+    assert.ok(L.validProfile(more));
+  }
+  // P0: a placed learner is not a beginner. Lessons of the courses before the placed course count as known.
+  {
+    const lv = await load('src/level.js');
+    const placedP = L.chooseCourse(L.selfPlacement(structuredClone(L.EMPTY), [0, 1, 2, 3]), 4);
+    eq(L.lessonsKnown(placedP), { finished: 0, placed: 16, total: 16 });
+    eq(L.lessonsKnown(L.chooseCourse(structuredClone(L.EMPTY), 0)), { finished: 0, placed: 0, total: 0 });
+    eq(L.lessonsKnown({ ...placedP, course: 1, finished: ['letters', 'half-steps'] }), { finished: 2, placed: 2, total: 4 }, 'finished lessons are not counted twice');
+    storage.writeData(T.THEORY_KEY, placedP);
+    const k = lv.learnerLevel();
+    assert.equal(k.total, 16);
+    assert.equal(lv.choiceCount(k.total), 4, 'a placed learner gets 4 choices');
+    assert.ok(!lv.intervalSet(k.total).includes('m2'), 'and the intervals of their level');
+    assert.equal(lv.levelSource(k), 'From the 16 lessons you know (16 placed out)');
+    assert.equal(lv.levelSource({ finished: 0, placed: 0, total: 0 }), 'For a new learner');
+    assert.equal(lv.levelSource({ finished: 1, placed: 0, total: 1 }), 'From your 1 finished lesson');
+    storage.resetProgress('all');
+  }
   // The next day: warm-up questions come first, starting with unresolved mistakes.
   p = L.startSession(L.endSession({ ...p, mistakes: { letters: 2 } }), 'half-steps', { today: '2026-12-02', seed: 's2' });
   assert.equal(p.session.stage, 'warmup'); assert.equal(p.session.warmup[0].lesson, 'letters');

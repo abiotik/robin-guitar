@@ -66,6 +66,17 @@ export function nextLessonId(p, course = p.course) {
   return lessonsOf(course).find((id) => !p.finished.includes(id)) || null;
 }
 export const courseDone = (p, course) => lessonsOf(course).every((id) => p.finished.includes(id));
+// Lessons the learner placed out of: every lesson of the courses before the
+// current one that they have not finished. A placed learner already knows them,
+// so drill levels and the Progress totals count them as known.
+export function placedOut(p) {
+  if (p.course === null || p.course === undefined) return [];
+  return COURSES.slice(0, p.course).flatMap((c) => c.lessons.map((l) => l.id)).filter((id) => !p.finished.includes(id));
+}
+export function lessonsKnown(p) {
+  const placed = placedOut(p).length;
+  return { finished: p.finished.length, placed, total: p.finished.length + placed };
+}
 
 // Accuracy of first attempts in one course's lessons.
 export function courseAccuracy(p, course) {
@@ -179,13 +190,14 @@ export function lessonMastered(s) {
   return total > 0 && right / total >= MASTERY;
 }
 // "Try 3 more": another short practice round on the same lesson. The round's
-// own score decides the summary line; overall answers keep adding up.
+// own score decides the summary line; overall answers keep adding up. The
+// play step is not repeated: it was already done or skipped.
 export const MORE_PRACTICE = 3;
 export function morePractice(p, { now = Date.now() } = {}) {
   const s = p.session;
   if (!s || s.stage !== 'done') return p;
   const practice = questionsFor(s.lessonId, makeRng(`${s.lessonId}|more|${now}`), MORE_PRACTICE, new Set(), 'practice');
-  return { ...p, session: { ...s, stage: 'practice', picked: null, practice, results: { ...s.results, newRight: 0, newTotal: 0 } } };
+  return { ...p, session: { ...s, stage: 'practice', picked: null, practice, play: [], results: { ...s.results, newRight: 0, newTotal: 0 } } };
 }
 export const currentQuestion = (s) => (s?.stage === 'warmup' ? s.warmup[0] : s?.stage === 'practice' ? s.practice[0] : null);
 

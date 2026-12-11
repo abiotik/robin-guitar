@@ -12,7 +12,7 @@ const RESET_SCOPES = {
 import { loadStats, DRILL_NAMES } from '../stats.js';
 import { getStreak } from '../practice.js';
 import { exportBackup, importBackup, resetProgress, readData, localDay } from '../storage.js';
-import { loadProfile, lessonsOf, MASTERY, nextLessonId } from '../learner.js';
+import { loadProfile, lessonsKnown, lessonsOf, MASTERY, nextLessonId } from '../learner.js';
 import { ALL_LESSONS, COURSES, lessonById } from '../theoryCourses.js';
 import { ACHIEVEMENTS, loadJourney, LEVELS, SCALE_LEVELS, EAR_PATH, levelState, checkAchievements } from '../journey.js';
 
@@ -41,6 +41,7 @@ function CourseCard({ p, onNavigate }) {
   const c = COURSES[p.course];
   const nextId = nextLessonId(p);
   const done = lessonsOf(p.course).filter((id) => p.finished.includes(id)).length;
+  const known = lessonsKnown(p);
   // Lessons with misses not yet put right, then finished lessons answered
   // below 3 in 4 right first time.
   const missed = Object.entries(p.mistakes).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
@@ -51,7 +52,7 @@ function CourseCard({ p, onNavigate }) {
   return <section className="card learn-hero" aria-labelledby="course-title">
     <p className="learn-step">Course {p.course + 1} of {COURSES.length} · {c.title}</p>
     <h2 id="course-title">{nextId ? `Up next: lesson ${lessonById(nextId).lesson + 1} of ${c.lessons.length}, ${lessonById(nextId).title}` : `You finished ${c.title}`}</h2>
-    <p>{done} of {c.lessons.length} lessons done in this course · {p.finished.length} of {ALL_LESSONS.length} in all.</p>
+    <p>{done} of {c.lessons.length} lessons done in this course · {known.total} of {ALL_LESSONS.length} in all{known.placed ? `, ${known.placed} placed out` : ''}.</p>
     <h3 className="learn-sub">To review</h3>
     {review.length
       ? <><ul className="learn-list">{review.map((r) => <li key={r.id}><b>{lessonById(r.id).title}</b>: {r.why}</li>)}</ul>
