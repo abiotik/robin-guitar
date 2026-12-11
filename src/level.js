@@ -18,20 +18,21 @@ export function levelSource({ finished, placed, total }) {
 // says nothing about what the learner knows.
 export const choiceCount = (done) => (done < 8 ? 3 : 4);
 
-// Interval sets: the intervals a drill plays. Half and whole steps first,
-// with the major 3rd (two whole steps); then the intervals the second course
-// teaches; then the thirds, fourths and fifths heard in chords. Earlier
-// intervals stay in the mix: intervalFocus holds the newest ones, asked most.
-// The answers are always 4 close intervals (closeIntervals in theory.js).
+// Interval sets: the intervals a drill plays. Each set is a run of
+// neighbouring sizes, so the 4 close answers (closeIntervals in theory.js,
+// kept inside the set) are all intervals the learner has met: a choice they
+// have never heard can't give the answer away. A new learner starts with the
+// 2nds and 3rds, then the 4th joins, then the tritone and 5th. intervalFocus
+// holds the newest ones, asked most; a new learner meets all four equally.
 export function intervalSet(done) {
-  if (done < 4) return ['m2', 'M2', 'M3'];
-  if (done < 8) return ['m2', 'M2', 'M3', 'P5'];
-  return ['m2', 'M2', 'm3', 'M3', 'P4', 'P5'];
+  if (done < 4) return ['m2', 'M2', 'm3', 'M3'];
+  if (done < 8) return ['m2', 'M2', 'm3', 'M3', 'P4'];
+  return ['m2', 'M2', 'm3', 'M3', 'P4', 'TT', 'P5'];
 }
 export function intervalFocus(done) {
-  if (done < 4) return ['m2', 'M2', 'M3'];
-  if (done < 8) return ['M2', 'M3', 'P5'];
-  return ['m3', 'M3', 'P4', 'P5'];
+  if (done < 4) return ['m2', 'M2', 'm3', 'M3'];
+  if (done < 8) return ['m3', 'M3', 'P4'];
+  return ['P4', 'TT', 'P5'];
 }
 // Chord qualities a drill plays: major and minor, then all four triads (from
 // the diminished and augmented lesson), then the four seventh chords with the

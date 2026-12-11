@@ -153,6 +153,19 @@ export function recordAnswer(levelId, correct) {
   return { ...s, justCompleted, run: j.run };
 }
 
+// Answers from the standalone tools count toward the drill tracks too: an
+// Ear training interval toward the Ear level that teaches it, a Chord drill
+// spelling toward the Chords level of that chord type. Only a level that is
+// open and not yet done is credited, so the tools never skip the path's
+// order or its checkpoints. Returns the level's new state, or null.
+export function creditPractice(track, matches, correct) {
+  const path = JOURNEY_PATHS[track]?.();
+  if (!path) return null;
+  const j = loadJourney();
+  const idx = path.findIndex((item, i) => item.kind === 'level' && matches(item) && pathUnlocked(j, path, i) && !levelState(j, item.id).done);
+  return idx < 0 ? null : recordAnswer(path[idx].id, correct);
+}
+
 export function recordSpeed(poolId, score) {
   const j = loadJourney();
   const best = Math.max(j.speed[poolId] || 0, score);

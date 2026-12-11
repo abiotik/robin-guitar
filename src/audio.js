@@ -281,8 +281,15 @@ export async function playProgression(bars, bpm, {
 
 // subdivision: '4n' | '8n' | '8t' | '16n'
 // opts: accent, beatsPerBar, onTick(beat, isDownbeat, bar), trainer {every: bars, step: bpm, max}
+// live: optional function returning { accent, beatsPerBar, subdivision }, read
+// as the click runs, so a change applies on the next beat (subdivision,
+// accent) or the next bar (beats per bar) without restarting from beat 1.
+// The loop runs on a grid of 12 steps per beat, which holds eighths,
+// triplets and sixteenths alike.
+const STEPS_PER_BEAT = 12;
+const STEP_EVERY = { '4n': 12, '8n': 6, '8t': 4, '16n': 3 };
 export async function startMetronome(bpm, subdivision = '4n', {
-  accent = true, beatsPerBar = 4, onTick = () => {}, trainer = null, onTempo = () => {},
+  accent = true, beatsPerBar = 4, onTick = () => {}, trainer = null, onTempo = () => {}, live = null,
 } = {}) {
   stopAll();
   const request = generation;
@@ -290,9 +297,11 @@ export async function startMetronome(bpm, subdivision = '4n', {
   await Tone.start();
   if (request !== generation) return false;
   const c = ensureClick();
-  const ticksPerBeat = { '4n': 1, '8n': 2, '8t': 3, '16n': 4 }[subdivision] || 1;
-  const ticksPerBar = beatsPerBar * ticksPerBeat;
-  let i = 0;
+  const now = () => ({ accent, beatsPerBar, subdivision, ...(live ? live() : {}) });
+  let step = 0; // step within the beat, 0..11
+  let beat = 0; // beat within the bar
+  let bar = 0;
+  let meter = now().beatsPerBar; // changes take effect at the next bar
   let sinceStep = 0; // bars since the last tempo step
   Tone.Transport.bpm.value = bpm;
   // trainer: { every, step, max }, or a function returning it (or null). A
@@ -300,10 +309,10 @@ export async function startMetronome(bpm, subdivision = '4n', {
   // next bar.
   const trainerNow = () => (typeof trainer === 'function' ? trainer() : trainer);
   metroLoop = new Tone.Loop((time) => {
-    const pos = i % ticksPerBar;
-    const bar = Math.floor(i / ticksPerBar);
-    const isDownbeat = pos === 0;
-    const isBeat = pos % ticksPerBeat === 0;
+    const o = now();
+    const isBeat = step === 0;
+    const isDownbeat = isBeat && beat === 0;
+    if (isDownbeat) meter = Math.max(1, o.beatsPerBar);
     const t = isDownbeat && bar > 0 ? trainerNow() : null;
     if (t) sinceStep++;
     if (t && sinceStep >= t.every) {
@@ -314,12 +323,17 @@ export async function startMetronome(bpm, subdivision = '4n', {
         Tone.Draw.schedule(() => onTempo(Math.round(next)), time);
       }
     }
-    const note = isDownbeat && accent ? 'G5' : isBeat ? 'C5' : 'G4';
-    c.triggerAttackRelease(note, 0.05, time, isBeat ? 1 : 0.55);
-    const beat = Math.floor(pos / ticksPerBeat);
-    if (isBeat) Tone.Draw.schedule(() => onTick(beat, isDownbeat, bar), time);
-    i++;
-  }, subdivision === '8t' ? '8t' : subdivision);
+    if (step % (STEP_EVERY[o.subdivision] || 12) === 0) {
+      const note = isDownbeat && o.accent ? 'G5' : isBeat ? 'C5' : 'G4';
+      c.triggerAttackRelease(note, 0.05, time, isBeat ? 1 : 0.55);
+    }
+    if (isBeat) { const b = beat, n = bar; Tone.Draw.schedule(() => onTick(b, b === 0, n), time); }
+    step++;
+    if (step === STEPS_PER_BEAT) {
+      step = 0; beat++;
+      if (beat >= meter) { beat = 0; bar++; }
+    }
+  }, '48n');
   metroLoop.start(0);
   Tone.Transport.start('+0.05');
   notifyState(true);

@@ -665,7 +665,18 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
       assert.ok(ok.length >= 3, `${sym || 'maj'}: ${ok.length} simple roots`);
     }
   }
-  assert.deepEqual([...lv.intervalSet(0)], ['m2', 'M2', 'M3'], 'the first course hears half and whole steps, with the major 3rd as a third choice');
+  assert.deepEqual([...lv.intervalSet(0)], ['m2', 'M2', 'm3', 'M3'], 'a new learner starts with the 2nds and 3rds');
+  assert.deepEqual([...lv.intervalFocus(0)], ['m2', 'M2', 'm3', 'M3'], 'and meets all four');
+  // At "Your level" all 4 answers are intervals of the level, never one the learner hasn't met.
+  const SEMIS = { m2: 1, M2: 2, m3: 3, M3: 4, P4: 5, TT: 6, P5: 7 };
+  for (const done of [0, 3, 4, 7, 8, 20]) {
+    const sizes = lv.intervalSet(done).map((k) => SEMIS[k]);
+    assert.ok(sizes.length >= 4 && sizes.every((x, i) => i === 0 || x === sizes[i - 1] + 1), 'a run of neighbouring sizes');
+    for (const st of sizes) for (const r of [0, 0.5, 0.999]) {
+      const c = theory.closeIntervals(st, () => r, Math.min(...sizes), Math.max(...sizes));
+      assert.equal(c.length, 4); assert.ok(c.includes(st)); assert.ok(c.every((x) => sizes.includes(x)), `level ${done}: ${c} within ${sizes}`);
+    }
+  }
   for (const done of [0, 3, 4, 7]) assert.equal(lv.choiceCount(done), 3, 'never a 50% guess in the first two courses');
   // Ear answers: always 4 close intervals that hold the one played, in every position.
   for (let st = 1; st <= 12; st++) for (const r of [0, 0.5, 0.999]) {
@@ -736,4 +747,40 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
   for (const [id, ch] of Object.entries(C.LESSON_CHAPTER)) { assert.ok(T.lessonById(id), `${id} is a lesson`); assert.ok(C.CHAPTERS[ch], `${id}: chapter ${ch}`); }
   for (const l of T.ALL_LESSONS) if (l.course > 0) assert.ok(l.id in C.LESSON_CHAPTER, `${l.id} has its own chapter`);
   console.log('PASS: enharmonic questions offer two choices of each kind; every lesson past the first course reads more in its own chapter.');
+}
+
+// ─── Prompt 6: ear choices, Do Ré Mi in lessons, play-step note order ───
+{
+  const sol = (t) => theory.solfegeText(t, true);
+  assert.equal(sol('C♯ and D♭ sit on the same fret.'), 'Do♯ and Ré♭ sit on the same fret.');
+  assert.equal(sol('A note has a name. A sharp raises a note.'), 'A note has a name. A sharp raises a note.', 'the article A stays');
+  assert.equal(sol('Before A comes G. In A major: Dm7 – G7 – Cmaj7.'), 'Before La comes Sol. In La major: Rém7 – Sol7 – Domaj7.');
+  assert.equal(sol('Each Dimmed Fret Bdim'), 'Each Dimmed Fret Sidim', 'words that start with A–G stay');
+  assert.equal(sol(sol('E–F and B–C')), 'Mi–Fa and Si–Do', 'converting twice changes nothing');
+  assert.equal(theory.solfegeText('C and D', false), 'C and D');
+  // The first play step: rising notes on one string in ascending frets.
+  const scale = [60, 62, 64, 65, 67, 69, 71];
+  const a = theory.placeNotes(scale);
+  assert.equal(a.numbered, false); assert.equal(new Set(a.places.map((p) => p.string)).size, 1, 'one string');
+  assert.ok(a.places.every((p, i) => i === 0 || p.fret > a.places[i - 1].fret), 'ascending frets');
+  const b = theory.placeNotes([64, 60, 67]);
+  assert.equal(b.numbered, true, 'notes that do not rise are numbered in playing order');
+  assert.equal(theory.placeNotes([55]).numbered, false);
+  console.log('PASS: Do Ré Mi shows in lesson text without touching saved lessons; the play step keeps rising notes on one string.');
+}
+
+// ─── Prompt 6: standalone answers count toward the drill tracks ───
+{
+  storage.resetProgress('all');
+  // An Ear training major 2nd: the Ear track's first open level that teaches it. Major 2nd is
+  // level 2, locked until the minor 2nd is done, so nothing is credited yet.
+  assert.equal(journey.creditPractice('ear', (item) => item.intervals.includes(2), true), null, 'a locked level is not credited');
+  const r = journey.creditPractice('ear', (item) => item.intervals.includes(1), true);
+  assert.equal(r.points, 1, 'the open minor 2nd level gains a point');
+  assert.equal(journey.levelState(journey.loadJourney(), 'ear-m2').correct, 1);
+  const c = journey.creditPractice('chords', (item) => item.syms.includes(''), false);
+  assert.equal(c.total, 1, 'a Chord drill spelling counts toward Major triads');
+  assert.equal(journey.creditPractice('chords', (item) => item.syms.includes('13'), true), null);
+  storage.resetProgress('all');
+  console.log('PASS: Ear training and Chord drill answers count toward the open, unfinished drill-track level they practise.');
 }

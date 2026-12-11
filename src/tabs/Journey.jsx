@@ -99,15 +99,6 @@ export default function JourneyTab({ onNavigate }) {
           <p className="sub">Short drills that turn what you learn into quick recall. The first one matches your theory course.</p>
           <Header />
           <ForYourCourse onNavigate={onNavigate} onStart={(t, item) => { pickTrack(t); setView({ mode: item.kind === 'checkpoint' ? 'checkpoint' : 'session', item }); }} />
-          <section className="practice-tools" aria-labelledby="tools-title">
-            <h2 id="tools-title" className="h-inline">Practice tools</h2>
-            <div className="tool-grid">{TOOLS.map((t) => {
-              const Icon = t.icon;
-              return <button key={t.id} className="tool-card" onClick={() => onNavigate(t.id)}>
-                <Icon aria-hidden="true" /><span><b>{t.title}</b><small>{t.text}</small><small className="tool-after">Best after {COURSES[t.after].title}</small></span>
-              </button>;
-            })}</div>
-          </section>
           <h2 className="h-inline drill-tracks-title">Drill tracks</h2>
           <div className="seg" style={{ marginBottom: 16 }}>
             {Object.entries(TRACKS).map(([id, t]) => (
@@ -120,6 +111,16 @@ export default function JourneyTab({ onNavigate }) {
             ))}
           </div>
           <Path cfg={cfg} track={track} focus={focus} onStart={(item, mode) => setView({ mode, item })} />
+          <section className="practice-tools" aria-labelledby="tools-title">
+            <h2 id="tools-title" className="h-inline">More practice tools</h2>
+            <p className="muted small-text">Ear training intervals and Chord drill spellings also count toward the Ear and Chords tracks above.</p>
+            <div className="tool-grid">{TOOLS.map((t) => {
+              const Icon = t.icon;
+              return <button key={t.id} className="tool-card" onClick={() => onNavigate(t.id)}>
+                <Icon aria-hidden="true" /><span><b>{t.title}</b><small>{t.text}</small><small className="tool-after">Best after {COURSES[t.after].title}</small></span>
+              </button>;
+            })}</div>
+          </section>
         </>
       )}
       {view.mode === 'session' && <MasterySession cfg={cfg} solfege={solfege} lvl={view.item} onExit={exit} onToast={toast} />}

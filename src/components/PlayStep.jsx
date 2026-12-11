@@ -3,17 +3,10 @@ import { Check, Mic, Volume2 } from 'lucide-react';
 import { useMicPitch } from '../mic.js';
 import { createToneTracker } from '../tonecheck.js';
 import { playMelodic, stopAll } from '../audio.js';
-import { TUNING } from '../theory.js';
+import { placeNotes, solfegeText } from '../theory.js';
+import { useSettings } from '../settings.js';
 import { PLAY_SECONDS } from '../learner.js';
 import FretDiagram from './FretDiagram.jsx';
-
-// One comfortable place on the neck for a note: the lowest string where it
-// sits within the first five frets, else the lowest fret anywhere.
-function placeOf(midi) {
-  for (let s = 0; s < 6; s++) { const f = midi - TUNING[s]; if (f >= 0 && f <= 4) return { string: s, fret: f }; }
-  for (let s = 5; s >= 0; s--) { const f = midi - TUNING[s]; if (f >= 0 && f <= 12) return { string: s, fret: f }; }
-  return null;
-}
 
 const STRING_NAMES = ['low E', 'A', 'D', 'G', 'B', 'high E'];
 const SHARP_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -26,6 +19,8 @@ const where = (at) => (at ? `string ${6 - at.string} (${STRING_NAMES[at.string]}
 // shown and announced; a wrong note says what was heard.
 // onDone({ hit, total }) after listening, onDone(null) when skipped.
 export default function PlayStep({ targets, labels, onDone }) {
+  const { settings } = useSettings();
+  const nt = (t) => solfegeText(t, settings.solfege); // Do Ré Mi setting
   const total = targets.length;
   const [hits, setHits] = useState(0);
   const [left, setLeft] = useState(PLAY_SECONDS);
@@ -53,10 +48,11 @@ export default function PlayStep({ targets, labels, onDone }) {
   useEffect(() => { if (!over && (left <= 0 || hits >= total)) { setOver(true); stopMic(); } }, [left, hits, total, over, stopMic]);
 
   const skip = () => { stopMic(); onDone(null); };
-  const dots = targets.map((m, i) => { const at = placeOf(m); return at && { ...at, label: labels[i], isRoot: i < hits, highlight: i === hits && !over }; }).filter(Boolean);
+  const { places, numbered } = placeNotes(targets);
+  const dots = targets.map((m, i) => { const at = places[i]; return at && { ...at, label: numbered ? String(i + 1) : labels[i], isRoot: i < hits, highlight: i === hits && !over }; }).filter(Boolean);
   const maxFret = Math.max(4, ...dots.map((d) => d.fret));
-  const nextAt = hits < total ? placeOf(targets[hits]) : null;
-  const nextLine = hits < total ? `Next: ${labels[hits]}, ${where(nextAt)}.` : '';
+  const nextAt = hits < total ? places[hits] : null;
+  const nextLine = hits < total ? nt(`Next: ${labels[hits]}, ${where(nextAt)}.`) : '';
   return <section className="card learn-card play-step" aria-labelledby="play-title">
     <h2 className="learn-question" id="play-title">Play it on your guitar</h2>
     <p>Optional, about {PLAY_SECONDS} seconds{untimed ? ', or as long as you like' : ''}. Play these notes in order, in any octave.</p>
@@ -67,16 +63,16 @@ export default function PlayStep({ targets, labels, onDone }) {
     </ol>
     {/* Where to play them, right under the notes: a lesson-1 learner needs it before starting. */}
     {!over && <p className="play-next"><b>{nextLine}</b></p>}
-    <p className="muted small-text play-where">One place to play each note{!over ? '; the next one is ringed' : ''}:</p>
+    <p className="muted small-text play-where">One place to play each note{numbered ? ', numbered in playing order' : ''}{!over ? '; the next one is ringed' : ''}:</p>
     <FretDiagram dots={dots.map((d, i) => ({ ...d, active: i === hits && !over }))} from={0} to={maxFret} compact
-      label={`Where to play the notes: ${targets.map((m, i) => `${labels[i]} on ${where(placeOf(m))}`).join('; ')}`} />
-    {neckHelp && <p className="small-text neck-help"><b>Reading the neck:</b> each line is a string, seen as you look down at the guitar: the top line is the thin high E, the bottom line the thick low E. The numbers under it are frets; a dot on the left edge (0) means the open string, with no finger down.</p>}
+      label={nt(`Where to play the notes: ${targets.map((m, i) => `${numbered ? `${i + 1}, ` : ''}${labels[i]} on ${where(places[i])}`).join('; ')}`)} />
+    {neckHelp && <p className="small-text neck-help"><b>Reading the neck:</b> each line is a string, seen as you look down at the guitar: the top line is the thin high {nt('E')}, the bottom line the thick low {nt('E')}. The numbers under it are frets; a dot on the left edge (0) means the open string, with no finger down.</p>}
     {mic.listening && !over && !untimed && <div className="play-timer">
       <div className="play-bar" aria-hidden="true"><span style={{ width: `${(100 * left) / PLAY_SECONDS}%` }} /></div>
       <span className="muted small-text">{left} s left</span>
     </div>}
     <p role="status" className="play-status">{over ? `You played ${hits} of ${total} notes.${hits < total ? ' The lesson counts either way.' : ''}`
-      : mic.listening ? `Listening: ${hits} of ${total} heard. ${heard ? `Heard ${heard}, not ${labels[hits]} yet. ` : ''}${nextLine}` : ''}</p>
+      : mic.listening ? `Listening: ${hits} of ${total} heard. ${heard ? `Heard ${nt(heard)}, not ${labels[hits]} yet. ` : ''}${nextLine}` : ''}</p>
     {mic.error && <p className="banner warn" role="alert">{mic.error}</p>}
     {!over && !mic.listening && <div className="play-start">
       <label className="check"><input type="checkbox" checked={untimed} onChange={(e) => setUntimed(e.target.checked)} /> Take your time (no timer)</label>

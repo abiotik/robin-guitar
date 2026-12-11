@@ -127,6 +127,25 @@ export function dn(note, solfege = false) {
   const head = solfege ? SOLFEGE[note[0]] : note[0];
   return head + pretty(note.slice(1));
 }
+// Note names inside lesson text, shown with the Do Ré Mi setting. Lesson text
+// is written and saved with letter names; this turns them into solfège when
+// the setting is on, at display time, so switching mid-lesson changes nothing
+// that is saved. A note name is a letter A–G, an optional ♯/♭, and an optional
+// chord suffix, with no other letter touching it ("Each", "Dimmed" stay).
+// A lone "A" before a lowercase word is the article ("A note", "A sharp"),
+// unless the word is one that follows a note ("A major", "A is", "A and").
+const AFTER_NOTE_A = new Set(['major', 'minor', 'and', 'is', 'comes', 'after', 'to', 'on', 'or', 'at', 'string', 'sits', 'sounds', 'becomes', 'are', 'was', 'as', 'with', 'then']);
+const NOTE_IN_TEXT = /(?<![A-Za-z\u00C0-\u024F])([A-G])([♯♭#]{0,2})(?=(?:maj|m|dim|aug|sus|add|ø|°|\+)?(?![A-Za-z\u00C0-\u024F]))/g;
+export function solfegeText(text, solfege) {
+  if (!solfege || typeof text !== 'string') return text;
+  return text.replace(NOTE_IN_TEXT, (m, letter, acc, at, all) => {
+    if (letter === 'A' && !acc) {
+      const word = /^ ([a-z]+)/.exec(all.slice(at + 1));
+      if (word && !AFTER_NOTE_A.has(word[1])) return m;
+    }
+    return SOLFEGE[letter] + acc;
+  });
+}
 // display a chord symbol suffix (m7b5 -> m7♭5)
 export const csym = (sym) => sym.replace('b5', '♭5');
 // display a full chord (root + suffix)
@@ -403,9 +422,10 @@ export function scalePositions(root, degrees, maxFret = 15) {
 // sizes in semitones (1–12) that holds the one played. The run's position is
 // random, so the place of the right answer in the sorted list says nothing.
 export const EAR_CHOICES = 4;
-export function closeIntervals(st, random = Math.random) {
-  const lo = Math.max(1, st - EAR_CHOICES + 1);
-  const hi = Math.min(12 - EAR_CHOICES + 1, st);
+// min/max: keep every answer inside a range of sizes (the learner's level).
+export function closeIntervals(st, random = Math.random, min = 1, max = 12) {
+  const lo = Math.max(min, st - EAR_CHOICES + 1);
+  const hi = Math.min(max - EAR_CHOICES + 1, st);
   const start = lo + Math.floor(random() * (hi - lo + 1));
   return Array.from({ length: EAR_CHOICES }, (_, i) => start + i);
 }
@@ -569,4 +589,29 @@ export function cadenceFor({ root, sym }) {
   const V = role === 'V' ? { root, sym } : { root: noteForDegree(key, '5'), sym: '7' };
   const I = role === 'I' ? { root, sym } : { root: key, sym: 'maj7' };
   return [[ii], [V], [I], [I]];
+}
+
+// ─── The first play step: where to play a lesson's notes ───────────────
+// One comfortable place on the neck for a note: the lowest string where it
+// sits within the first five frets, else the lowest fret anywhere.
+export function placeOf(midi) {
+  for (let s = 0; s < 6; s++) { const f = midi - TUNING[s]; if (f >= 0 && f <= 4) return { string: s, fret: f }; }
+  for (let s = 5; s >= 0; s--) { const f = midi - TUNING[s]; if (f >= 0 && f <= 12) return { string: s, fret: f }; }
+  return null;
+}
+// Places for the whole sequence. Notes that rise (or repeat) go on one string
+// in ascending frets when one string holds them all within fret 12: the one
+// with the lowest frets. Otherwise each note gets its own place and the dots
+// are numbered in playing order.
+export function placeNotes(midis) {
+  const rising = midis.every((m, i) => i === 0 || m >= midis[i - 1]);
+  if (rising && midis.length > 1) {
+    let best = null;
+    for (let s = 0; s < 6; s++) {
+      const frets = midis.map((m) => m - TUNING[s]);
+      if (frets.every((f) => f >= 0 && f <= 12) && (!best || frets[frets.length - 1] < best.frets[best.frets.length - 1])) best = { s, frets };
+    }
+    if (best) return { places: best.frets.map((fret) => ({ string: best.s, fret })), numbered: false };
+  }
+  return { places: midis.map(placeOf), numbered: midis.length > 1 };
 }

@@ -5,6 +5,7 @@ import { playMelodic } from '../audio.js';
 import { useSettings } from '../settings.js';
 import NumberField from '../components/NumberField.jsx';
 import { IN_TUNE, tunerReading } from '../tuning.js';
+import { solfegeText } from '../theory.js';
 
 const TUNINGS = [
   { name: 'Standard', strings: [40, 45, 50, 55, 59, 64] },
@@ -18,6 +19,7 @@ const letterOf = (m) => NOTE_NAMES_SHARP[((Math.round(m) % 12) + 12) % 12];
 
 export default function TunerTab() {
   const { settings, update } = useSettings();
+  const nn = (t) => solfegeText(t, settings.solfege); // Do Ré Mi setting
   const a4 = settings.a4 || 440;
   const [tuningIdx, setTuningIdx] = useState(0);
   const [heard, setHeard] = useState(null); // { midi (fractional), freq }
@@ -69,11 +71,11 @@ export default function TunerTab() {
         <div className="tuner-readout" role="status" aria-live="polite">
           {mic.listening ? (reading ? (
             <>
-              <strong className="tuner-note">{letterOf(reading.target)}<sub>{Math.floor(reading.target / 12) - 1}</sub></strong>
+              <strong className="tuner-note">{nn(letterOf(reading.target))}<sub>{Math.floor(reading.target / 12) - 1}</sub></strong>
               <span className="tuner-cents">{inTune ? <><Check aria-hidden="true" className="inline-icon" /> In tune</> : `${Math.abs(cents)} cents ${cents < 0 ? 'flat — tighten' : 'sharp — loosen'}`}</span>
               <span className="muted small-text">
                 {reading.string != null ? `String ${6 - reading.string}${locked == null ? ' (detected)' : ''} · ` : 'Chromatic · '}
-                heard {nameOf(reading.heardMidi)}, {reading.freq.toFixed(1)} Hz
+                heard {nn(nameOf(reading.heardMidi))}, {reading.freq.toFixed(1)} Hz
               </span>
             </>
           ) : <span className="muted">Listening… play a single string.</span>) : <span className="muted">Start the microphone to tune.</span>}
@@ -86,7 +88,7 @@ export default function TunerTab() {
         {mic.error && <p className="banner warn" role="alert">{mic.error}</p>}
       </section>
 
-      <section className="card">
+      <section className="card tuner-strings">
         <div className="row spread">
           <h2 className="h-inline">Strings</h2>
           <label className="row tight">Tuning
@@ -104,8 +106,8 @@ export default function TunerTab() {
         </div>
         <p className="muted small-text">
           {mode === 'guitar'
-            ? <>Tap a string to hear its reference pitch (A4 = {a4} Hz) and tune that string. {locked == null ? 'Otherwise the tuner picks the nearest string.' : `Tuning string ${6 - locked}.`}</>
-            : <>Chromatic: shows the nearest note, for other instruments and tunings. Tap a string to hear its reference (A4 = {a4} Hz).</>}
+            ? <>Tap a string to hear its reference pitch ({nn('A4')} = {a4} Hz) and tune that string. {locked == null ? 'Otherwise the tuner picks the nearest string.' : `Tuning string ${6 - locked}.`}</>
+            : <>Chromatic: shows the nearest note, for other instruments and tunings. Tap a string to hear its reference ({nn('A4')} = {a4} Hz).</>}
         </p>
         <div className="string-row">
           {tuning.strings.map((m, i) => (
@@ -113,7 +115,7 @@ export default function TunerTab() {
               aria-pressed={mode === 'guitar' ? locked === i : undefined}
               onClick={() => { playMelodic([m], 0.1, 2.2, 'guitar', { a4 }); if (mode === 'guitar') setLocked(i); }}>
               <Volume2 aria-hidden="true" />
-              <b>{letterOf(m)}</b><small>{6 - i} · {nameOf(m)}</small>
+              <b>{nn(letterOf(m))}</b><small>{6 - i} · {nn(nameOf(m))}</small>
               <span className="visually-hidden">, play the reference{mode === 'guitar' ? ' and tune this string' : ''}</span>
             </button>
           ))}

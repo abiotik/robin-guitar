@@ -9,6 +9,7 @@ import { playChord, playMelodic } from '../audio.js';
 import LevelScope from '../components/LevelScope.jsx';
 import { FIRST_ROOTS, SIMPLE_ROOTS, DRILL_NEEDS, choiceCount, doubleAccidental, drillReady, learnerLevel, levelSource, loadScope, saveScope, spellSet } from '../level.js';
 import { lessonById } from '../theoryCourses.js';
+import { creditPractice } from '../journey.js';
 
 // lv: null for every key and chord with four choices, or { choices, chords, roots }
 // for the learner's level: simple keys, no double sharps or flats; only C, G
@@ -89,6 +90,7 @@ function makeSpellQuestion(solfege, lv) {
   const options = shuffle([correctKey, ...wrongs]).map((k) => ({ key: k, label: label(k.split(' ')) }));
   const hlDegrees = chord.d.map((d) => ((parseInt(d.replace(/[#b]/g, ''), 10) - 1) % 7) + 1);
   return {
+    credit: (ok) => creditPractice('chords', (item) => item.syms.includes(chord.sym), ok),
     prompt: <>Spell <span className="amber">{dchord(root, chord.sym, solfege)}</span> <span className="muted" style={{ fontSize: 14 }}>({chord.name})</span></>,
     options,
     correct: correctKey,

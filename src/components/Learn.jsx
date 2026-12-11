@@ -9,6 +9,7 @@ import {
   playTargets, suggestion, topicResults, undoPlacement, willWarmUp,
 } from '../learner.js';
 import { useSettings } from '../settings.js';
+import { solfegeText } from '../theory.js';
 import PlayStep from './PlayStep.jsx';
 import { recordLessonAnswer } from '../stats.js';
 import { playChord, stopAll } from '../audio.js';
@@ -16,6 +17,12 @@ import { useDataVersion, useFocusOnChange, useHotkeys } from '../hooks.js';
 import Options, { NextButton } from './Options.jsx';
 
 const LESSON_MINUTES = 5;
+// Lesson text is written with letter names; with Do Ré Mi on, nt() shows it in
+// solfège. Only the display changes, so a saved lesson keeps working.
+function useNt() {
+  const { settings } = useSettings();
+  return (text) => solfegeText(text, settings.solfege);
+}
 
 // Learn: the one learning home. Everything here reads and writes the same
 // learner profile (learner.js), which Practice and Library also use.
@@ -70,6 +77,7 @@ export default function Learn({ onNavigate }) {
 
 // ─── placement ───────────────────────────────────────────────────────────
 function Placement({ p, save, onChooseMyself }) {
+  const nt = useNt();
   const heading = useRef(null);
   const idx = nextPlacementIndex(p.placement);
   const answered = p.placement.answers.length;
@@ -103,8 +111,8 @@ function Placement({ p, save, onChooseMyself }) {
     <p className="learn-step">Topic {q.course + 1} of {TOPICS.length} · {TOPICS[q.course]} · question {idx + 1} of up to {PLACEMENT.length}</p>
     <div className="learn-dots" aria-hidden="true">{TOPICS.map((t, i) => <span key={t} className={i < q.course ? 'done' : i === q.course ? 'now' : ''} />)}</div>
     <section className="card learn-card">
-      <h2 className="learn-question">{q.prompt}</h2>
-      <Options key={idx} options={q.choices.map((label) => ({ label }))} picked={null} showResult={false} layout="wide"
+      <h2 className="learn-question">{nt(q.prompt)}</h2>
+      <Options key={idx} options={q.choices.map((label) => ({ label: nt(label) }))} picked={null} showResult={false} layout="wide"
         onPick={(i) => save(answerPlacement(p, i))} />
       <div className="learn-actions">
         <button className="btn" onClick={() => save(answerPlacement(p, null))}>I’m not sure yet</button>
@@ -129,6 +137,7 @@ function TopicIcon({ status }) {
   return <Circle className="topic-icon" aria-hidden="true" />;
 }
 function EvidenceList({ p, details = false }) {
+  const nt = useNt();
   const all = topicResults(p.placement);
   // Topics the check never reached share one line instead of repeating it.
   const skipped = all.filter((t) => !t.self && t.status === 'unchecked');
@@ -139,9 +148,9 @@ function EvidenceList({ p, details = false }) {
         <b>{TOPICS[t.course]}</b> <span className={`topic-status ${t.status}`}>{STATUS_TEXT[t.status]}</span>
         <p>{topicLine(t)}</p>
         {details && t.questions.length > 0 && <details className="evidence-q"><summary>See the questions</summary>
-          {t.questions.map((q) => <p key={q.prompt}><b>{q.prompt}</b><br />
-            Your answer: {q.chosen === null ? 'I’m not sure yet' : q.choices[q.chosen]}{q.chosen === q.answer ? ' (right)' : ''}<br />
-            {q.chosen !== q.answer && <>Correct answer: {q.choices[q.answer]}. </>}{q.explanation}</p>)}
+          {t.questions.map((q) => <p key={q.prompt}><b>{nt(q.prompt)}</b><br />
+            Your answer: {q.chosen === null ? 'I’m not sure yet' : nt(q.choices[q.chosen])}{q.chosen === q.answer ? ' (right)' : ''}<br />
+            {q.chosen !== q.answer && <>Correct answer: {nt(q.choices[q.answer])}. </>}{nt(q.explanation)}</p>)}
         </details>}
       </div>
     </li>)}
@@ -238,6 +247,7 @@ function startingPointLine(p) {
 
 // ─── course home ────────────────────────────────────────────────────────
 function CourseHome({ p, play, save, go, onCourses, onEvidence, onSummary, onResume }) {
+  const nt = useNt();
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
   const c = COURSES[p.course];
@@ -271,7 +281,7 @@ function CourseHome({ p, play, save, go, onCourses, onEvidence, onSummary, onRes
         </div>
       </> : next ? <>
         <h2>Up next: {next.title}</h2>
-        <p>{LESSON_INFO[nextId].outcome}</p>
+        <p>{nt(LESSON_INFO[nextId].outcome)}</p>
         <p className="muted">About {LESSON_MINUTES} minutes: {willWarmUp(p, nextId) ? 'a warm-up review, a short lesson, then practice with new notes' : 'a short lesson, then practice with new notes'}{play && playTargets(nextId).length ? ', and a short check on your guitar.' : '.'}</p>
         <div className="learn-actions">
           <button className="btn primary learn-main" onClick={() => start(nextId)}><Play aria-hidden="true" /> Start today’s lesson</button>
@@ -301,9 +311,9 @@ function CourseHome({ p, play, save, go, onCourses, onEvidence, onSummary, onRes
       {/* The course text folds away, so the lessons come first on a small screen. */}
       <details className="course-about">
         <summary>About this course</summary>
-        <p>{c.intro}</p>
+        <p>{nt(c.intro)}</p>
         <h3 className="learn-sub">You’ll be able to</h3>
-        <ul className="learn-list">{info.outcomes.map((o) => <li key={o}>{o}</li>)}</ul>
+        <ul className="learn-list">{info.outcomes.map((o) => <li key={o}>{nt(o)}</li>)}</ul>
       </details>
       <h3 className="learn-sub">Lessons</h3>
       <ol className="lesson-rows">
@@ -315,7 +325,7 @@ function CourseHome({ p, play, save, go, onCourses, onEvidence, onSummary, onRes
             <div>
               <span className="row-state">{done ? 'Done' : current ? 'Up next' : 'Later'}</span>
               <b>{i + 1}. {l.title}</b>
-              <small>{LESSON_INFO[l.id].outcome}</small>
+              <small>{nt(LESSON_INFO[l.id].outcome)}</small>
             </div>
             {done && !inProgress && <button className="btn" onClick={() => start(l.id)} aria-label={`Review ${l.title}`}>Review</button>}
           </li>;
@@ -376,6 +386,7 @@ function playLabels(lesson, targets) {
   return targets.map((m, i) => (lesson.notes?.[i] === m ? own[i] : FLAT_NAMES[m % 12]));
 }
 function Session({ p, save, onLibrary, onPause }) {
+  const nt = useNt();
   const s = p.session;
   const lesson = lessonById(s.lessonId);
   const course = COURSES[lesson.course];
@@ -396,7 +407,7 @@ function Session({ p, save, onLibrary, onPause }) {
       })}
     </ol>
     {s.stage === 'learn' ? <LessonSteps p={p} save={save} onLibrary={onLibrary} />
-      : s.stage === 'play' ? <PlayStep key={s.lessonId} targets={s.play} labels={playLabels(lesson, s.play)} onDone={(r) => save(finishPlay(p, r))} />
+      : s.stage === 'play' ? <PlayStep key={s.lessonId} targets={s.play} labels={playLabels(lesson, s.play).map(nt)} onDone={(r) => save(finishPlay(p, r))} />
         : <QuestionCard p={p} save={save} />}
     {/* The play step has its own Skip; a second exit there would mean almost the same. */}
     {s.stage !== 'play' && <button className="btn ghost learn-pause" onClick={onPause}>Stop for now · your place is saved</button>}
@@ -404,6 +415,7 @@ function Session({ p, save, onLibrary, onPause }) {
 }
 
 function LessonSteps({ p, save, onLibrary }) {
+  const nt = useNt();
   const s = p.session;
   const lesson = lessonById(s.lessonId);
   const info = LESSON_INFO[lesson.id];
@@ -420,12 +432,12 @@ function LessonSteps({ p, save, onLibrary }) {
     <div className="learn-dots" aria-hidden="true">{Array.from({ length: total }, (_, i) => <span key={i} className={i < step ? 'done' : i === step ? 'now' : ''} />)}</div>
     {step === 0 && info.terms.length > 0 && <div className="terms">
       <p className="terms-title" id="terms-title">New words</p>
-      <dl aria-labelledby="terms-title">{info.terms.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
+      <dl aria-labelledby="terms-title">{info.terms.map(([t, d]) => <div key={t}><dt>{nt(t)}</dt><dd>{nt(d)}</dd></div>)}</dl>
     </div>}
     <div aria-live="polite">
-      {!last ? <p className="learn-text">{steps[step]}</p> : <>
-        <p className="learn-text">{lesson.example}</p>
-        {lesson.notes && <NoteStrip notes={lesson.notes} labels={noteLabels(lesson)} chord={!!lesson.chord} />}
+      {!last ? <p className="learn-text">{nt(steps[step])}</p> : <>
+        <p className="learn-text">{nt(lesson.example)}</p>
+        {lesson.notes && <NoteStrip notes={lesson.notes} labels={noteLabels(lesson).map(nt)} chord={!!lesson.chord} />}
         <p className="muted">Next you’ll practise with different notes and keys, so you can use the idea anywhere.</p>
       </>}
     </div>
@@ -464,6 +476,7 @@ function NoteStrip({ notes, labels, chord }) {
 }
 
 function QuestionCard({ p, save }) {
+  const nt = useNt();
   const s = p.session;
   const q = currentQuestion(s);
   const answered = s.picked !== null;
@@ -478,21 +491,21 @@ function QuestionCard({ p, save }) {
       : `Practice · ${list.filter((x) => !x.retry).length} new question${list.filter((x) => !x.retry).length === 1 ? '' : 's'} left`;
   return <section className="card learn-card quiz-card" aria-labelledby="q-prompt">
     <p className="learn-step">{label}</p>
-    <h2 className="learn-question" id="q-prompt" ref={promptRef}>{q.prompt}</h2>
-    <Options key={q.prompt + (q.retry ? 'r' : '')} options={q.choices.map((c, i) => ({ label: c, correct: i === q.answer }))}
+    <h2 className="learn-question" id="q-prompt" ref={promptRef}>{nt(q.prompt)}</h2>
+    <Options key={q.prompt + (q.retry ? 'r' : '')} options={q.choices.map((c, i) => ({ label: nt(c), correct: i === q.answer }))}
       picked={answered ? s.picked : null} onPick={(i) => { if (answered) return; save(pickAnswer(p, i)); recordLessonAnswer(); }} onNext={() => save(continueSession(p))} layout="wide" />
     {answered && (worked ? <div className="explain bad worked" role="status">
       <p className="feedback-title">Let’s work this one through.</p>
-      <p>You chose <b>{q.choices[s.picked]}</b>. The answer is <b>{q.choices[q.answer]}</b>.</p>
+      <p>You chose <b>{nt(q.choices[s.picked])}</b>. The answer is <b>{nt(q.choices[q.answer])}</b>.</p>
       <h3 className="learn-sub">Worked example</h3>
-      <p>{q.prompt}</p>
-      <p>{q.explanation}</p>
+      <p>{nt(q.prompt)}</p>
+      <p>{nt(q.explanation)}</p>
       <p className="muted">No more tries on this one today. It comes back in a later warm-up, and Progress lists it under To review.</p>
       <NextButton onClick={() => save(continueSession(p))}>Continue</NextButton>
     </div> : <div className={`explain ${right ? 'good' : 'bad'}`} role="status">
       <p className="feedback-title">{right ? <><Check aria-hidden="true" /> Correct.</> : 'Not quite.'}</p>
-      {!right && <p>You chose <b>{q.choices[s.picked]}</b>. The correct answer is <b>{q.choices[q.answer]}</b>.</p>}
-      <p>{q.explanation}</p>
+      {!right && <p>You chose <b>{nt(q.choices[s.picked])}</b>. The correct answer is <b>{nt(q.choices[q.answer])}</b>.</p>}
+      <p>{nt(q.explanation)}</p>
       {!right && <p className="muted">{more > 0 ? 'We’ll come back to a similar question after one more.' : 'Next, a similar question with different notes.'}</p>}
       {right && q.retry && <p className="muted">That clears up the earlier mistake.</p>}
       <NextButton onClick={() => save(continueSession(p))}>Continue</NextButton>
@@ -502,6 +515,7 @@ function QuestionCard({ p, save }) {
 
 // ─── completion ──────────────────────────────────────────────────────────
 function Completion({ p, onFinish, onMore, onContinue, onNextCourse }) {
+  const nt = useNt();
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); window.scrollTo?.(0, 0); }, []);
   const s = p.session;
@@ -518,7 +532,7 @@ function Completion({ p, onFinish, onMore, onContinue, onNextCourse }) {
     <h1 ref={heading} tabIndex={-1}>Lesson complete</h1>
     <section className="card learn-hero completion">
       <p className="learn-step"><Check aria-hidden="true" /> {lesson.title}</p>
-      <h2>{mastered ? 'You can now' : 'You’ve practised how to'} {LESSON_INFO[lesson.id].outcome.replace(/^./, (c) => c.toLowerCase())}</h2>
+      <h2>{mastered ? 'You can now' : 'You’ve practised how to'} {nt(LESSON_INFO[lesson.id].outcome.replace(/^./, (c) => c.toLowerCase()))}</h2>
       {r.played && <p>On your guitar: {r.played.hit} of {r.played.total} notes.</p>}
       <p>You answered {r.total} question{r.total === 1 ? '' : 's'}, {r.right} right first time.
         {r.first ? ` In the practice on this lesson: ${r.first.right} of ${r.first.total}, then ${score.right} of ${score.total} in the extra round.`

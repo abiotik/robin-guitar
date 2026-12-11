@@ -4,7 +4,7 @@ import { SolfegeContext } from '../App.jsx';
 import { ROOTS, jazzBlues, birdBlues, minorBlues, STANDARDS, dchord, dn, rnLabel, transposeBars } from '../theory.js';
 import { playProgression, stopAll, setBpm } from '../audio.js';
 import { guideAt } from '../guide.js';
-import { focusedByPointer, useDataVersion, useHotkeys, usePhone, useTransportRunning } from '../hooks.js';
+import { PHONE_QUERY, focusedByPointer, useDataVersion, useHotkeys, usePhone, useTransportRunning } from '../hooks.js';
 import { loadCharts, parseChart, saveChart, deleteChart, newChartId, chartText } from '../charts.js';
 import ChartEditor from '../components/ChartEditor.jsx';
 import ScaleGuide from '../components/ScaleGuide.jsx';
@@ -50,7 +50,8 @@ export default function ProgressionsTab() {
   const [chorus, setChorus] = useState(0);
   const [editing, setEditing] = useState(null); // chart being edited
   const [optionsOpen, setOptionsOpen] = useState(false); // phones: tune, key and band sheet
-  const phone = usePhone();
+  // The compact phone layout, also on a phone held sideways (short screens).
+  const phone = usePhone(`${PHONE_QUERY}, (max-height: 500px)`);
   const playing = useTransportRunning();
   const mounted = useRef(true);
   const lastBar = useRef(-1);
@@ -227,6 +228,7 @@ export default function ProgressionsTab() {
     <p className="muted small-text">Tempo changes apply immediately. Band changes restart the chart.</p>
   </>;
 
+  const guideBlock = <div ref={guideRef} className="guide-anchor"><ScaleGuide bars={bars} bar={safePos.bar} chord={safePos.chord} solfege={solfege} /></div>;
   return (
     <div>
       <h1>Play-along</h1>
@@ -248,19 +250,21 @@ export default function ProgressionsTab() {
           </Sheet>
         </>
       ) : (
-        <div className="card">
-          {toolbar}
-          {transport}
-          {chartHead}
-          {grid}
-          {guideLine}
-          {band}
+        // Desktop: the chart and the scale guide side by side on wide screens.
+        <div className={guideOn && bars.length > 0 ? 'prog-split' : undefined}>
+          <div className="card">
+            {toolbar}
+            {transport}
+            {chartHead}
+            {grid}
+            {guideLine}
+            {band}
+          </div>
+          {guideOn && bars.length > 0 && guideBlock}
         </div>
       )}
 
-      {!editing && guideOn && bars.length > 0 && (
-        <div ref={guideRef} className="guide-anchor"><ScaleGuide bars={bars} bar={safePos.bar} chord={safePos.chord} solfege={solfege} /></div>
-      )}
+      {!editing && phone && guideOn && bars.length > 0 && guideBlock}
 
       {/* While the band plays, the current and next chord and Stop stay on screen. */}
       {!editing && (playing || phone) && (() => {

@@ -131,15 +131,17 @@ export function useTransportRunning(initial = false) {
 // ─── Phone layout ───────────────────────────────────────────────────────
 // True at the phone breakpoint used in styles.css (max-width: 700px).
 export const PHONE_QUERY = '(max-width: 700px)';
-export function usePhone() {
-  const mq = () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(PHONE_QUERY) : null);
+// query: another media query for a page that wants the phone layout in more
+// cases (Play-along also uses it on a phone held sideways).
+export function usePhone(query = PHONE_QUERY) {
+  const mq = () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(query) : null);
   const [phone, setPhone] = useState(() => !!mq()?.matches);
   useEffect(() => {
     const m = mq(); if (!m) return undefined;
     const on = () => setPhone(m.matches);
     on(); m.addEventListener('change', on);
     return () => m.removeEventListener('change', on);
-  }, []);
+  }, [query]); // eslint-disable-line react-hooks/exhaustive-deps
   return phone;
 }
 

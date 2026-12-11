@@ -428,7 +428,9 @@ input[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: var(--
 .tuner-note sub { font-size: 20px; color: var(--muted); margin-left: 2px; }
 .tuner.in-tune .tuner-note { color: var(--green); }
 .tuner-cents { font-weight: 600; }
-.string-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
+/* Six strings: one row of six where there is room, two rows of three on phones. */
+.string-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+@media (max-width: 600px) { .string-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .string-btn {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px; cursor: pointer;
   border-radius: var(--radius-s); border: 1px solid var(--border-strong); background: var(--surface2); color: var(--text);
@@ -1057,3 +1059,26 @@ html { scrollbar-color: var(--border-strong) transparent; }
   .lesson-list { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); padding-right: 40px; }
 }
 .course-about { margin-bottom: 8px; }
+
+/* Tuner on a phone: a smaller dial, and the six strings straight under the
+   Strings heading, so the whole tuner fits a 390×844 screen without scrolling. */
+@media (max-width: 600px) {
+  .tuner-dial svg { width: min(100%, 210px); }
+  .tuner-readout { min-height: 72px; margin-bottom: 8px; }
+  .tuner-strings { display: flex; flex-direction: column; }
+  .tuner-strings .string-row { order: 1; margin: 12px 0 4px; }
+  .tuner-strings > :not(.row.spread):not(.string-row) { order: 2; }
+  .string-btn { padding: 8px 4px; }
+}
+
+/* Play-along on a wide screen: chart and scale guide side by side, the guide
+   staying in view while the chart scrolls. */
+@media (min-width: 1200px) {
+  .prog-split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+  .prog-split .tempo-control { min-width: 0; }
+  .prog-split .tempo-control input { min-width: 0; }
+  .prog-split > .card { margin-bottom: 0; }
+  .prog-split > .guide-anchor { position: sticky; top: 16px; }
+}
+/* Phones: a bar moved into view by keyboard stays clear of the pinned controls. */
+.main:has(.pinned-transport) .bar-cell, .main:has(.pinned-transport) .bar-cell button { scroll-margin-bottom: calc(72px + 150px + env(safe-area-inset-bottom)); }

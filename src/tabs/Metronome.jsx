@@ -35,11 +35,13 @@ export default function MetronomeTab() {
   useEffect(() => { try { localStorage.setItem('gl-metro-bpm', String(bpm)); } catch { /* ignore */ } }, [bpm]);
   useEffect(() => { if (!running) { setBeat(-1); setBar(0); } }, [running]);
 
-  const start = (o = {}) => {
-    const opts = { sub, meter, accent, trainerOn, ...o };
-    startMetronome(bpm, opts.sub, {
-      accent: opts.accent,
-      beatsPerBar: opts.meter,
+  // Accent, beats per bar and subdivision are read as the click runs, so a
+  // change applies without stopping it or going back to beat 1.
+  const liveRef = useRef(null);
+  liveRef.current = { accent, beatsPerBar: meter, subdivision: sub };
+  const start = () => {
+    startMetronome(bpm, sub, {
+      live: () => liveRef.current,
       trainer: () => trainerRef.current,
       onTick: (b, _down, barN) => { if (mounted.current) { setBeat(b); setBar(barN); } },
       onTempo: (v) => { if (mounted.current) setBpmState(v); },
@@ -48,7 +50,6 @@ export default function MetronomeTab() {
   const stop = () => stopAll();
   const toggle = () => (running ? stop() : start());
   const changeBpm = (v) => { const c = clamp(v); setBpmState(c); if (running) setBpm(c); };
-  const restartWith = (patch) => { if (running) start(patch); };
 
   const tap = () => {
     const now = performance.now();
@@ -94,19 +95,19 @@ export default function MetronomeTab() {
         <div className="metro-grid">
           <div className="field"><span>Beats per bar</span>
             <div className="seg">
-              {METERS.map((m) => <button key={m} className={m === meter ? 'active' : ''} aria-pressed={m === meter} onClick={() => { setMeter(m); restartWith({ meter: m }); }}>{m}</button>)}
+              {METERS.map((m) => <button key={m} className={m === meter ? 'active' : ''} aria-pressed={m === meter} onClick={() => setMeter(m)}>{m}</button>)}
             </div>
           </div>
           <div className="field"><span>Subdivision</span>
             <div className="seg">
-              {SUBS.map((s) => <button key={s.key} title={s.title} aria-label={s.spoken || s.title} className={s.key === sub ? 'active' : ''} aria-pressed={s.key === sub} onClick={() => { setSub(s.key); restartWith({ sub: s.key }); }}>{s.label}</button>)}
+              {SUBS.map((s) => <button key={s.key} title={s.title} aria-label={s.spoken || s.title} className={s.key === sub ? 'active' : ''} aria-pressed={s.key === sub} onClick={() => setSub(s.key)}>{s.label}</button>)}
             </div>
           </div>
-          <label className="check"><input type="checkbox" checked={accent} onChange={(e) => { setAccent(e.target.checked); restartWith({ accent: e.target.checked }); }} /> Accent beat 1</label>
+          <label className="check"><input type="checkbox" checked={accent} onChange={(e) => setAccent(e.target.checked)} /> Accent beat 1</label>
         </div>
 
         <div className="trainer">
-          <label className="check"><input type="checkbox" checked={trainerOn} onChange={(e) => { setTrainerOn(e.target.checked); restartWith({ trainerOn: e.target.checked }); }} /> <TrendingUp aria-hidden="true" /> Speed trainer</label>
+          <label className="check"><input type="checkbox" checked={trainerOn} onChange={(e) => setTrainerOn(e.target.checked)} /> <TrendingUp aria-hidden="true" /> Speed trainer</label>
           {trainerOn && (
             <div className="row tight">
               Add <NumberField min={1} max={20} value={trainer.step} onChange={(v) => setTrainer({ ...trainer, step: v })} aria-label="Tempo step in bpm" /> bpm every

@@ -50,6 +50,7 @@ export function useQuiz(drillId, gen, deps = [], { resetAnswered = false } = {})
     if (answered || (q.listen && !heard)) return;
     setPicked(key);
     setStats(recordResult(drillId, key === q.correct));
+    q.credit?.(key === q.correct); // the matching drill track's progress, if any
   };
   const next = () => {
     const nq = gen();

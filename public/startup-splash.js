@@ -39,9 +39,9 @@ el('path', { d:'M-15 0Q-26 5-39-5L-30 10Q-19 16-7 9Q0 5 1-2Q-6 2-15 0Z', fill:'#
 el('path', { d:'M-23 5Q-14 10-5 4', fill:'none',stroke:'#967758','stroke-width':1 }, robin);
 el('path', { d: 'M-10 30l-3 9M0 30l2 9', stroke: '#8a5a2c', 'stroke-width': 2, 'stroke-linecap': 'round' }, robin);
 el('path', { d: 'M30-32Q52 0 30 32', fill: 'none', stroke: '#173d32', 'stroke-width': 3.2, 'stroke-linecap': 'round' }, robin);
-const bowString = el('path', { stroke: '#1f1d1a', 'stroke-width': 1, fill: 'none' }, robin);
+const bowString = el('path', { stroke: '#1f1d1a', 'stroke-width': 1, fill: 'none', class: 'splash-ink' }, robin);
 const sideArrow = el('g', {}, s1);
-el('line', { x1: -30, y1: 0, x2: 0, y2: 0, stroke: '#3e2814', 'stroke-width': 1.8 }, sideArrow);
+el('line', { x1: -30, y1: 0, x2: 0, y2: 0, stroke: '#3e2814', 'stroke-width': 1.8, class: 'splash-ink' }, sideArrow);
 el('path', { d: 'M2 0l-7-3.6v7.2Z', fill: '#173d32' }, sideArrow);
 el('path', { d: 'M-29-3.4h6l5 3.4h-8Z', fill: '#d75a43' }, sideArrow);
 el('path', { d: 'M-29 3.4h6l5-3.4h-8Z', fill: '#93381a' }, sideArrow);

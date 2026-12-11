@@ -63,6 +63,12 @@
       #startup-splash .splash-skip:focus-visible { outline: 3px solid #93381a; outline-offset: 2px; }
       #startup-splash .splash-note { font: 600 6.6px system-ui, sans-serif; fill: #173d32; text-anchor: middle; dominant-baseline: central; }
       #startup-splash .splash-word { font: 22px Georgia, serif; letter-spacing: -1px; fill: #23252a; text-anchor: middle; }
+      /* Dark theme from the first frame: the head script above has already set data-theme. */
+      html[data-theme='dark'] #startup-splash { background: #161412; }
+      html[data-theme='dark'] #startup-splash .splash-word { fill: #f1ece3; }
+      html[data-theme='dark'] #startup-splash .splash-ink { stroke: #d8d1c6; }
+      html[data-theme='dark'] #startup-splash .splash-skip { background: #26221e; color: #f1ece3; border-color: #f1ece3; }
+      html[data-theme='dark'] #startup-splash .splash-skip:focus-visible { outline-color: #f0936b; }
       .app-loading { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; color: #f3efe8; font-family: system-ui, sans-serif; text-align: center; }
       html[data-theme='light'] .app-loading { color: #1f1d1a; }
       .app-loading img { display: block; width: 76px; height: 76px; margin: 0 auto 16px; }

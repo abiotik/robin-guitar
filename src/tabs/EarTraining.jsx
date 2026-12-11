@@ -3,6 +3,7 @@ import { useQuiz, QuizCard } from '../QuizShell.jsx';
 import LevelScope from '../components/LevelScope.jsx';
 import { intervalFocus, intervalSet, learnerLevel, levelSource, loadScope, pickFocused, qualityChoices, qualityFocus, qualitySet, saveScope } from '../level.js';
 import { rnd, chordMidis, closeIntervals } from '../theory.js';
+import { creditPractice } from '../journey.js';
 import { playMelodic, playChord, stopAll } from '../audio.js';
 
 const INTERVALS = [
@@ -42,14 +43,17 @@ function makeIntervalQuestion(keys, focus) {
   const all = INTERVALS.filter((i) => !keys || keys.includes(i.key)).map((i) => i.key);
   const key = keys ? pickFocused(focus, all) : rnd(all);
   const target = INTERVALS.find((i) => i.key === key);
+  const sizes = INTERVALS.filter((i) => all.includes(i.key)).map((i) => i.semis);
   const base = 52 + Math.floor(Math.random() * 13); // E3..E4
   const play = (semis) => playMelodic([base, base + semis], INTERVAL_GAP, 0.55, 'nylon');
   return {
     prompt: <>Which interval is this?<span className="prompt-note">Played low note first, then high.</span></>,
-    options: closeIntervals(target.semis).map((n) => ({ key: BY_SEMIS[n].key, label: BY_SEMIS[n].label })),
+    // At "Your level" every answer is an interval of that level.
+    options: closeIntervals(target.semis, Math.random, keys ? Math.min(...sizes) : 1, keys ? Math.max(...sizes) : 12).map((n) => ({ key: BY_SEMIS[n].key, label: BY_SEMIS[n].label })),
     correct: target.key,
     explain: <><b>{target.label}</b>: {target.semis} half step{target.semis > 1 ? 's' : ''}. Replay it and sing both notes before moving on.</>,
     play: () => play(target.semis),
+    credit: (ok) => creditPractice('ear', (item) => item.intervals.includes(target.semis), ok),
     hear: (key) => play(INTERVALS.find((i) => i.key === key).semis), // same low note
     duration: (INTERVAL_GAP + 0.55) * 1000,
     autoPlay: true,
@@ -95,7 +99,7 @@ export default function EarTab() {
   const changeScope = (v) => { setScope(v); saveScope('ear', v); };
   const names = (keys, list) => list.filter((x) => keys.includes(x.key)).map((x) => x.label.toLowerCase()).join(', ');
   const summary = level
-    ? `${levelSource(known)}: ${mode === 'interval' ? names(iKeys, INTERVALS) : names(qKeys, QUALITIES)}. Choose All for every ${mode === 'interval' ? 'interval' : 'chord quality'}.`
+    ? `${levelSource(known)}: ${mode === 'interval' ? `${names(iKeys, INTERVALS)}. Every answer is one of these` : names(qKeys, QUALITIES)}. Choose All for every ${mode === 'interval' ? 'interval' : 'chord quality'}.`
     : `Every ${mode === 'interval' ? 'interval up to the octave' : 'chord quality'}.`;
 
   return (
