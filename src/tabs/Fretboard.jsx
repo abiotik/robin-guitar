@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { SolfegeContext } from '../App.jsx';
+import { SettingsContext } from '../settings.js';
 import { useQuiz, QuizCard } from '../QuizShell.jsx';
 import { dn, rnd } from '../theory.js';
 import { playMelodic } from '../audio.js';
@@ -7,7 +8,7 @@ import { recordResult, loadStats } from '../stats.js';
 import FretDiagram from '../components/FretDiagram.jsx';
 import PitchCoach from '../components/PitchCoach.jsx';
 import { NextButton } from '../components/Options.jsx';
-import { useHotkeys } from '../hooks.js';
+import { useFocusOnChange, useHotkeys } from '../hooks.js';
 
 const TUNING = [40, 45, 50, 55, 59, 64]; // low E → high E
 const OPEN = ['E', 'A', 'D', 'G', 'B', 'E'];
@@ -71,8 +72,11 @@ function landmarkHint(s, fret, name) {
 // centred on the fret that matters (the marked note, or the middle of the range).
 // On a phone the neck is wider than the screen. The edges fade where more
 // frets are hidden, and a line under the neck says it scrolls.
-function ScrollNeck({ focusFret, maxFret, children }) {
+// Left-handed necks are mirrored, so fret 0 sits at the right edge. The neck
+// takes keyboard focus when it scrolls, so arrow keys can scroll it.
+export function ScrollNeck({ focusFret, maxFret, label = 'Fretboard', children }) {
   const ref = useRef(null);
+  const lefty = !!useContext(SettingsContext).settings?.leftHanded;
   const [edge, setEdge] = useState({ left: false, right: false });
   const measure = () => {
     const el = ref.current;
@@ -84,15 +88,18 @@ function ScrollNeck({ focusFret, maxFret, children }) {
     const el = ref.current;
     if (!el) return undefined;
     if (el.scrollWidth > el.clientWidth) {
-      const x = (focusFret / (maxFret + 1)) * el.scrollWidth - el.clientWidth / 2;
+      const at = (focusFret + 0.5) / (maxFret + 1);
+      const x = (lefty ? 1 - at : at) * el.scrollWidth - el.clientWidth / 2;
       el.scrollTo({ left: Math.max(0, x), behavior: 'smooth' });
     }
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [focusFret, maxFret]);
+  }, [focusFret, maxFret, lefty]);
+  const scrolls = edge.left || edge.right;
   return <>
-    <div className={`neck-scroll${edge.left ? ' more-left' : ''}${edge.right ? ' more-right' : ''}`} ref={ref} onScroll={measure}>{children}</div>
+    <div className={`neck-scroll${edge.left ? ' more-left' : ''}${edge.right ? ' more-right' : ''}`} ref={ref} onScroll={measure}
+      tabIndex={scrolls ? 0 : undefined} role={scrolls ? 'region' : undefined} aria-label={scrolls ? `${label}, scrolls sideways` : undefined}>{children}</div>
     {(edge.left || edge.right) && <p className="neck-hint">Swipe the neck sideways to see frets 0–{maxFret}.</p>}
   </>;
 }
@@ -228,6 +235,7 @@ function LearningPlan({ stepIdx, strings, optLabel, onStep, onNavigate, children
 
 // Reverse drill: a note name is given; tap where it lives on one string.
 function FindTheNote({ strings, frets: allowed, lo, hi, solfege, optLabel }) {
+  const lefty = !!useContext(SettingsContext).settings?.leftHanded;
   const make = () => {
     for (;;) {
       const s = rnd(strings);
@@ -240,6 +248,7 @@ function FindTheNote({ strings, frets: allowed, lo, hi, solfege, optLabel }) {
   const [picked, setPicked] = useState(null); // {fret, s}
   const [stats, setStats] = useState(() => loadStats()['fretboard-find'] || { correct: 0, total: 0, streak: 0, best: 0 });
   const correct = picked && picked.s === q.s && q.frets.includes(picked.fret);
+  const promptRef = useFocusOnChange(q);
   const next = () => { setPicked(null); setQ(make()); };
   useHotkeys({ Enter: () => picked && next(), ' ': () => picked && next() });
 
@@ -257,13 +266,23 @@ function FindTheNote({ strings, frets: allowed, lo, hi, solfege, optLabel }) {
     : [];
   return (
     <div className="card quiz-card">
-      <div className="quiz-prompt">Find <span className="amber">{optLabel(PC_OPTIONS[q.pc])}</span> on string <span className="amber">{stringName(q.s, solfege)}</span></div>
-      <p className="muted small-text">Tap the fret on the highlighted string, between frets {lo} and {hi}.</p>
+      <div className="quiz-prompt" ref={promptRef}>Find <span className="amber">{optLabel(PC_OPTIONS[q.pc])}</span> on string <span className="amber">{stringName(q.s, solfege)}</span></div>
+      <p className="muted small-text">Tap the fret on the highlighted string, between frets {lo} and {hi}, or choose its number below.</p>
       <div className="find-board" data-string={q.s}>
-        <ScrollNeck focusFret={picked ? picked.fret : (lo + hi) / 2} maxFret={Math.max(12, hi)}>
+        <ScrollNeck focusFret={picked ? picked.fret : (lo + hi) / 2} maxFret={Math.max(12, hi)} label={`Neck, string ${stringName(q.s, solfege)}`}>
           <FretDiagram dots={dots} from={0} to={Math.max(12, hi)} fretWidth={48} onFretClick={choose} hitString={q.s}
           />
         </ScrollNeck>
+      </div>
+      {/* The same answer without pointing at the drawing: one button per fret,
+          in the neck's order (mirrored for left-handed players). */}
+      <div className="fret-buttons" role="group" aria-label={`Frets on string ${stringName(q.s, solfege)}`}>
+        {(lefty ? span(lo, hi).reverse() : span(lo, hi)).map((f) => {
+          const state = !picked ? '' : q.frets.includes(f) ? 'correct' : picked.fret === f ? 'wrong' : 'dim';
+          return <button key={f} className={`option fret-btn ${state}`} disabled={!!picked} onClick={() => choose(q.s, f)}>
+            {f}<span className="visually-hidden">{f === 0 ? ', open string' : ''}{state === 'correct' ? ', correct' : state === 'wrong' ? ', your answer' : ''}</span>
+          </button>;
+        })}
       </div>
       {picked && (
         <div className={`explain ${correct ? 'good' : 'bad'}`} role="status">

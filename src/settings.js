@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS = {
   a4: 440, // tuner reference pitch
   welcomed: false, // first-run welcome shown
   playStep: true, // end lessons with "Play it on your guitar" (microphone)
+  singleKeys: true, // one-key shortcuts (1–9, R, T, + and -); WCAG 2.1.4 lets people turn them off
   reminder: { on: false, time: '19:00' }, // Android daily reminder (reminder.js)
 };
 
@@ -58,6 +59,8 @@ export function useSettingsState() {
     media?.addEventListener?.('change', apply);
     return () => media?.removeEventListener?.('change', apply);
   }, [settings.theme]);
+  // With single-key shortcuts off, the number hints on answers hide too.
+  useEffect(() => { document.documentElement.dataset.singleKeys = settings.singleKeys === false ? 'off' : 'on'; }, [settings.singleKeys]);
   const update = (patch) => setSettings((s) => ({ ...s, ...patch }));
   return { settings, update };
 }

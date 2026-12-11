@@ -373,7 +373,7 @@ await step('Phone layout: bottom navigation and More sheet', async () => {
   await p.evaluate(() => localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true })));
   await p.reload();
   await p.locator('.bottom-nav').getByRole('button', { name: 'More' }).tap();
-  await p.locator('.sheet').getByRole('button', { name: 'Progress' }).tap();
+  await p.locator('.more-sheet').getByRole('button', { name: 'Progress' }).tap();
   await p.getByRole('heading', { name: 'Progress', exact: true }).waitFor();
   // Every page stays reachable on a phone: the bottom bar, the More sheet,
   // the Practice tools and the Library links.
@@ -381,7 +381,7 @@ await step('Phone layout: bottom navigation and More sheet', async () => {
   const names = { 'Play-along': 'prog', Metronome: 'metronome', Progress: 'progress', 'Chord session': 'session', 'Chord drill': 'drill',
     'Ear training': 'ear', 'Fretboard notes': 'fretboard', 'ii–V–I': '251', 'Scales & chords': 'reference', 'Boxes & grips': 'boxes' };
   await p.locator('.bottom-nav').getByRole('button', { name: 'More' }).tap();
-  for (const t of await p.locator('.sheet .nav button').allInnerTexts()) reach.add(names[t.trim()]);
+  for (const t of await p.locator('.more-sheet .nav button').allInnerTexts()) reach.add(names[t.trim()]);
   await p.keyboard.press('Escape');
   for (const hub of ['journey', 'theory']) {
     await p.goto(`${BASE}#/${hub}`); await p.locator('.tool-card').first().waitFor();

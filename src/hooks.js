@@ -67,6 +67,12 @@ if (typeof window !== 'undefined') {
   }, true);
 }
 
+// Single-character shortcuts (1–9, R, T, + and -) can be turned off in
+// Settings, so speech input or a stray key never triggers them. Space, Enter,
+// arrows and Page Down stay: they are what foot pedals send.
+export const singleKeysOff = () => {
+  try { return JSON.parse(localStorage.getItem('gl-settings-v1'))?.singleKeys === false; } catch { return false; }
+};
 export function useHotkeys(map, enabled = true) {
   const ref = useRef(map);
   ref.current = map;
@@ -81,6 +87,7 @@ export function useHotkeys(map, enabled = true) {
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const fn = ref.current[key];
       if (!fn) return;
+      if (key.length === 1 && key !== ' ' && singleKeysOff()) return;
       // Sliders, radios and selects use the arrow keys (and selects type-ahead) themselves.
       const ownsArrows = tag === 'SELECT' || (tag === 'INPUT' && (t.type === 'range' || t.type === 'radio'));
       if (ownsArrows && key.startsWith('Arrow')) return;
@@ -134,4 +141,20 @@ export function usePhone() {
     return () => m.removeEventListener('change', on);
   }, []);
   return phone;
+}
+
+// After Next: focus moves to the new question (not on the first one), so a
+// keyboard or screen-reader user hears it and is not left on the body.
+export function useFocusOnChange(dep) {
+  const ref = useRef(null);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    const el = ref.current;
+    if (!el) return;
+    if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView?.({ block: 'nearest' });
+  }, [dep]);
+  return ref;
 }

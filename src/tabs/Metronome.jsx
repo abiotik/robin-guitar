@@ -7,7 +7,7 @@ import NumberField from '../components/NumberField.jsx';
 const SUBS = [
   { key: '4n', label: '♩', title: 'Quarter notes' },
   { key: '8n', label: '♫', title: 'Eighth notes' },
-  { key: '8t', label: '3', title: 'Triplets' },
+  { key: '8t', label: '3', title: 'Triplets', spoken: '3, triplets' }, // the name starts with the visible 3
   { key: '16n', label: '♬', title: 'Sixteenth notes' },
 ];
 const METERS = [2, 3, 4, 5, 6, 7];
@@ -99,7 +99,7 @@ export default function MetronomeTab() {
           </div>
           <div className="field"><span>Subdivision</span>
             <div className="seg">
-              {SUBS.map((s) => <button key={s.key} title={s.title} aria-label={s.title} className={s.key === sub ? 'active' : ''} aria-pressed={s.key === sub} onClick={() => { setSub(s.key); restartWith({ sub: s.key }); }}>{s.label}</button>)}
+              {SUBS.map((s) => <button key={s.key} title={s.title} aria-label={s.spoken || s.title} className={s.key === sub ? 'active' : ''} aria-pressed={s.key === sub} onClick={() => { setSub(s.key); restartWith({ sub: s.key }); }}>{s.label}</button>)}
             </div>
           </div>
           <label className="check"><input type="checkbox" checked={accent} onChange={(e) => { setAccent(e.target.checked); restartWith({ accent: e.target.checked }); }} /> Accent beat 1</label>
@@ -119,7 +119,7 @@ export default function MetronomeTab() {
       </section>
 
       <section className="plain-section">
-        <h3 className="h-inline">Practice tip: scales in time</h3>
+        <h2 className="h-inline">Practice tip: scales in time</h2>
         <p className="muted">A one-octave scale up and down returns to beat 1 only if the note count fits the bar. Repeat the top note so the round trip has 16 notes: in eighth notes that is exactly 2 bars, in quarter notes exactly 4. When that feels automatic, drop the repeated note and feel the pattern shift across the beat.</p>
       </section>
     </div>

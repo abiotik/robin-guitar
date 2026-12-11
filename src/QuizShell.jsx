@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Play, ChevronRight, Volume2 } from 'lucide-react';
 import { loadStats, recordResult } from './stats.js';
 import Options, { NextButton } from './components/Options.jsx';
-import { useHotkeys } from './hooks.js';
+import { useFocusOnChange, useHotkeys } from './hooks.js';
 import { stopAll } from './audio.js';
 
 // gen() must return: { prompt: node, options: [{key, label}], correct: key,
@@ -69,11 +69,12 @@ export function QuizCard({ quiz, layout = 'auto', children }) {
   useHotkeys({ r: () => play() }, !!q.play);
   const labelOf = (key) => q.options.find((o) => o.key === key)?.label;
   const wrong = answered && picked !== q.correct;
+  const promptRef = useFocusOnChange(q);
 
   return (
     <div className="card quiz-card">
       <div className="quiz-head">
-        <div className="quiz-prompt">{q.prompt}</div>
+        <div className="quiz-prompt" ref={promptRef}>{q.prompt}</div>
         {q.play && (
           q.listen && heard
             ? <button className="btn" onClick={play} title="Replay (R)"><Volume2 /> Replay <kbd className="kbd-hint">R</kbd></button>

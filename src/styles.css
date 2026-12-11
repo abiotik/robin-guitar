@@ -575,16 +575,11 @@ details > summary { cursor: pointer; padding: 12px 0; font-weight: 600; min-heig
 .plain-section { margin: 28px 0 16px; }
 .plain-section > h3:first-child { margin-top: 0; }
 
-/* ─── More sheet (phones) ─── */
-.sheet-backdrop { position: fixed; inset: 0; background: var(--scrim); z-index: 65; display: flex; align-items: flex-end; }
-.sheet {
-  width: 100%; max-height: 80dvh; overflow-y: auto; background: var(--surface); border-top: 1px solid var(--border);
-  border-radius: var(--radius) var(--radius) 0 0; padding: 16px 12px calc(80px + env(safe-area-inset-bottom)); animation: sheet-in .2s ease-out;
-}
-.sheet .nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; }
-.sheet .nav-group { grid-column: span 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 8px; }
-.sheet .nav-group-label { grid-column: span 2; }
-.sheet .nav button { min-height: 48px; }
+/* ─── More sheet (phones): the shared Sheet dialog with the section list ─── */
+.more-sheet .nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; }
+.more-sheet .nav-group { grid-column: span 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 8px; }
+.more-sheet .nav-group-label { grid-column: span 2; }
+.more-sheet .nav button { min-height: 48px; }
 @keyframes sheet-in { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* ─── Responsive ─── */
@@ -1014,3 +1009,9 @@ html { scrollbar-color: var(--border-strong) transparent; }
 
 .review-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .worked h3 { margin-top: 12px; }
+
+/* Find the note: fret number buttons, 48px with 8px gaps, in the neck's order. */
+.fret-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.fret-buttons .fret-btn { min-width: 48px; min-height: 48px; width: auto; padding: 0 8px; justify-content: center; font-variant-numeric: tabular-nums; }
+.neck-scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+[data-single-keys="off"] .opt-key { display: none; }

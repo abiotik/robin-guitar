@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Check, X } from 'lucide-react';
-import { useHotkeys } from '../hooks.js';
+import { singleKeysOff, useHotkeys } from '../hooks.js';
 
 // Shared multiple-choice answers for every quiz in the app.
 // options: [{ label, correct }] · picked: index | null · onPick(index)
@@ -34,7 +34,7 @@ export default function Options({ options, picked, onPick, onNext, layout = 'aut
             key={i}
             className={`option ${state}`}
             disabled={answered || locked}
-            aria-keyshortcuts={i < 9 ? String(i + 1) : undefined}
+            aria-keyshortcuts={i < 9 && !singleKeysOff() ? String(i + 1) : undefined}
             onClick={() => onPick(i)}
           >
             {i < 9 && <kbd className="opt-key" aria-hidden="true">{i + 1}</kbd>}

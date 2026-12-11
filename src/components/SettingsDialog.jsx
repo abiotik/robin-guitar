@@ -9,7 +9,7 @@ function Seg({ value, options, onChange, label }) {
   return (
     <div className="seg" role="radiogroup" aria-label={label}>
       {options.map(([v, text]) => (
-        <button key={String(v)} role="radio" aria-checked={value === v} className={value === v ? 'active' : ''} aria-pressed={value === v} onClick={() => onChange(v)}>{text}</button>
+        <button key={String(v)} role="radio" aria-checked={value === v} className={value === v ? 'active' : ''} onClick={() => onChange(v)}>{text}</button>
       ))}
     </div>
   );
@@ -79,6 +79,10 @@ export default function SettingsDialog({ open, onClose }) {
           <button className="btn" onClick={() => { update({ welcomed: false }); onClose(); }}>Choose where to start</button>
         </div>
 
+        <div className="setting">
+          <div><b>One-press shortcuts</b><small>Number keys answer, R replays, T taps the tempo. Turn them off if you use speech input or press keys by accident. Space, Enter and Page Down still work.</small></div>
+          <Seg label="One-press shortcuts" value={settings.singleKeys !== false} onChange={(v) => update({ singleKeys: v })} options={[[true, 'On'], [false, 'Off']]} />
+        </div>
         <details className="shortcuts">
           <summary>Keyboard shortcuts</summary>
           <dl>

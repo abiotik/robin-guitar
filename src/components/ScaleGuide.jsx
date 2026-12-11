@@ -68,7 +68,7 @@ export default function ScaleGuide({ bars, bar, chord, solfege }) {
         </select>
       </div>
       {/* Narrow screens: the whole neck keeps a readable size and scrolls sideways. */}
-      <div className={`neck-scroll guide-neck ${lo === 0 && hi === 15 ? 'whole' : ''}`}>
+      <div className={`neck-scroll guide-neck ${lo === 0 && hi === 15 ? 'whole' : ''}`} tabIndex={0} role="region" aria-label="Scale guide neck">
         <FretDiagram dots={dots} from={lo === 0 ? 0 : lo - 1} to={hi} fretWidth={lo === 0 && hi === 15 ? 50 : 70} compact={hi - lo > 6}
           label={`${dchord(g.chord.root, g.chord.sym)}: ${useMode === 'arp' ? 'arpeggio' : scaleName} between frets ${lo} and ${hi}`} />
       </div>

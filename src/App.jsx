@@ -22,6 +22,7 @@ const TunerTab = page(() => import('./tabs/Tuner.jsx'));
 const ProgressTab = page(() => import('./tabs/Progress.jsx'));
 import { stopAll, loadTone } from './audio.js';
 import SettingsDialog from './components/SettingsDialog.jsx';
+import Sheet from './components/Sheet.jsx';
 import Logo from './components/Logo.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Welcome from './components/Welcome.jsx';
@@ -89,7 +90,6 @@ export default function App() {
   const [loadingSounds, setLoadingSounds] = useState('');
   const mainRef = useRef(null);
   const moreBtnRef = useRef(null);
-  const sheetRef = useRef(null);
   // After the first screen: fetch the other pages while the phone is idle,
   // so later taps are instant.
   useEffect(() => {
@@ -104,8 +104,7 @@ export default function App() {
     return () => { cancel(id); window.removeEventListener('pointerdown', warm); window.removeEventListener('keydown', warm); };
   }, []);
 
-  // Back closes the More sheet or Settings before it changes the page.
-  useBackToClose(moreOpen, () => setMoreOpen(false));
+  // Back closes Settings before it changes the page (the More sheet's Sheet does the same).
   useBackToClose(settingsOpen, () => setSettingsOpen(false));
   // A page chosen in the More sheet replaces the sheet's history entry, so
   // Back from that page returns to the page under the sheet.
@@ -117,18 +116,6 @@ export default function App() {
   }, [navigateRaw]);
   // Metronome, play-along and backing tracks: hands are on the guitar.
   useKeepAwake(useTransportRunning());
-
-  // More sheet behaves like a dialog: focus moves in, Escape closes it and
-  // returns focus to the More button.
-  useEffect(() => {
-    if (!moreOpen) return undefined;
-    sheetRef.current?.querySelector('button')?.focus({ preventScroll: true });
-    const onKey = (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); setMoreOpen(false); moreBtnRef.current?.focus(); }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [moreOpen]);
 
   // Instrument samples: a status after 150 ms, so fast loads show nothing.
   useEffect(() => {
@@ -160,8 +147,18 @@ export default function App() {
     stopAll();
     mainRef.current?.scrollTo?.(0, 0);
     window.scrollTo(0, 0);
-    const h = mainRef.current?.querySelector('h1');
-    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+    // Pages load on demand: wait for the heading if it is not there yet.
+    const focusHeading = () => {
+      const h = mainRef.current?.querySelector('h1');
+      if (!h) return false;
+      h.tabIndex = -1; h.focus({ preventScroll: true });
+      return true;
+    };
+    if (focusHeading() || !mainRef.current) return undefined;
+    const obs = new MutationObserver(() => { if (focusHeading()) obs.disconnect(); });
+    obs.observe(mainRef.current, { childList: true, subtree: true });
+    const t = setTimeout(() => obs.disconnect(), 5000);
+    return () => { obs.disconnect(); clearTimeout(t); };
   }, [tab]);
 
   const navigate = (id) => {
@@ -236,7 +233,7 @@ export default function App() {
           <aside className="sidebar" aria-label="Sidebar">
             <div className="brand"><Logo /> <span>Robin Guitar<small>guitar theory · practice</small></span></div>
             {navList(SIDEBAR, true)}
-            <a className="nav-settings about-link" href="./about.html"><Info aria-hidden="true" /> <span className="label">About Robin Guitar</span></a>
+            <a className="nav-settings about-link" href="./about.html" aria-label="About Robin Guitar" title="About Robin Guitar"><Info aria-hidden="true" /> <span className="label">About Robin Guitar</span></a>
             <button className="nav-settings" onClick={() => setSettingsOpen(true)}><SettingsIcon aria-hidden="true" /> <span className="label">Settings</span></button>
           </aside>
 
@@ -272,15 +269,11 @@ export default function App() {
               <MoreHorizontal aria-hidden="true" /><span>More</span>
             </button>
           </nav>
-          {moreOpen && (
-            // unslop-anything-ignore clickable-div -- a tap outside closes the sheet; Escape, Back and More do the same from a keyboard
-            <div className="sheet-backdrop" onClick={() => setMoreOpen(false)}>
-              {/* unslop-anything-ignore clickable-div -- stops a tap inside the sheet from closing it */}
-              <div className="sheet" id="more-sheet" ref={sheetRef} role="dialog" aria-modal="true" aria-label="All sections" onClick={(e) => e.stopPropagation()}>
-                {navList(SHEET, false)}
-              </div>
-            </div>
-          )}
+          {/* The shared Sheet: a modal dialog that keeps focus inside, closes on
+              Escape and Back, and returns focus to the More button. */}
+          <Sheet id="more-sheet" className="more-sheet" open={moreOpen} title="All sections" onClose={() => setMoreOpen(false)}>
+            {navList(SHEET, false)}
+          </Sheet>
           {loadingSounds && <div className="audio-loading" role="status"><span className="spinner" aria-hidden="true" /> Loading {loadingSounds} sounds…</div>}
           <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
         </div>

@@ -221,7 +221,7 @@ await step('Bottom bar: the learning hubs and the tuner, five items that fit a 3
   await p.getByRole('heading', { name: 'Tuner' }).waitFor();
   // Play-along and the metronome lead the More sheet.
   await items.filter({ hasText: 'More' }).tap();
-  const sheetItems = await p.locator('.sheet .nav button').allInnerTexts();
+  const sheetItems = await p.locator('.more-sheet .nav button').allInnerTexts();
   assert.deepEqual(sheetItems.slice(0, 2), ['Play-along', 'Metronome']);
   for (const inBar of ['Learn', 'Practice', 'Library', 'Tuner']) assert.ok(!sheetItems.includes(inBar), `the sheet repeats ${inBar} from the bottom bar`);
   // Pages that Practice and Library already link to are not repeated either.
@@ -237,15 +237,15 @@ await step('Android Back button goes to the previous page', async () => {
   await p.locator('.bottom-nav').getByRole('button', { name: 'Library' }).tap();
   await p.getByRole('heading', { name: 'Library', exact: true }).waitFor();
   await p.locator('.bottom-nav').getByRole('button', { name: 'More' }).tap();
-  await p.locator('.sheet').getByRole('button', { name: 'Metronome' }).tap();
+  await p.locator('.more-sheet').getByRole('button', { name: 'Metronome' }).tap();
   await p.getByRole('heading', { name: 'Metronome' }).waitFor();
   await p.goBack(); await p.getByRole('heading', { name: 'Library', exact: true }).waitFor();
   await p.goBack(); await p.getByRole('heading', { name: 'Learn', exact: true }).waitFor();
   // Back with the More sheet open closes the sheet and keeps the page.
   await p.locator('.bottom-nav').getByRole('button', { name: 'More' }).tap();
-  await p.locator('.sheet').waitFor();
+  await p.locator('.more-sheet').waitFor();
   await p.goBack();
-  await p.locator('.sheet').waitFor({ state: 'detached' });
+  await p.locator('.more-sheet').waitFor({ state: 'hidden' }); // the Sheet dialog stays in the page, closed
   await p.getByRole('heading', { name: 'Learn', exact: true }).waitFor();
 });
 

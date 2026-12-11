@@ -12,7 +12,7 @@ import { useSettings } from '../settings.js';
 import PlayStep from './PlayStep.jsx';
 import { recordLessonAnswer } from '../stats.js';
 import { playChord, stopAll } from '../audio.js';
-import { useDataVersion, useHotkeys } from '../hooks.js';
+import { useDataVersion, useFocusOnChange, useHotkeys } from '../hooks.js';
 import Options, { NextButton } from './Options.jsx';
 
 const LESSON_MINUTES = 5;
@@ -465,6 +465,8 @@ function QuestionCard({ p, save }) {
   const answered = s.picked !== null;
   const right = answered && s.picked === q.answer;
   const worked = answered && needsWorkedExample(q, s.picked);
+  // The profile reloads after each answer, so the question is compared by content.
+  const promptRef = useFocusOnChange(`${s.stage}|${q.prompt}|${q.retry ? 'r' : ''}|${s.warmup.length}|${s.practice.length}`);
   const list = s.stage === 'warmup' ? s.warmup : s.practice;
   const more = list.length - 1; // questions after this one
   const label = q.retry ? 'A similar question to one you missed'
@@ -472,7 +474,7 @@ function QuestionCard({ p, save }) {
       : `Practice · ${list.filter((x) => !x.retry).length} new question${list.filter((x) => !x.retry).length === 1 ? '' : 's'} left`;
   return <section className="card learn-card quiz-card" aria-labelledby="q-prompt">
     <p className="learn-step">{label}</p>
-    <h2 className="learn-question" id="q-prompt">{q.prompt}</h2>
+    <h2 className="learn-question" id="q-prompt" ref={promptRef}>{q.prompt}</h2>
     <Options key={q.prompt + (q.retry ? 'r' : '')} options={q.choices.map((c, i) => ({ label: c, correct: i === q.answer }))}
       picked={answered ? s.picked : null} onPick={(i) => { if (answered) return; save(pickAnswer(p, i)); recordLessonAnswer(); }} onNext={() => save(continueSession(p))} layout="wide" />
     {answered && (worked ? <div className="explain bad worked" role="status">

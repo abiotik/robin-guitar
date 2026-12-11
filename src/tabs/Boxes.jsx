@@ -1,6 +1,7 @@
 import React, { useState, useContext, useMemo, useEffect, useRef } from 'react';
 import { Play } from 'lucide-react';
 import { SolfegeContext } from '../App.jsx';
+import { SettingsContext } from '../settings.js';
 import {
   SCALES, DRILL_ROOTS, scalePositions, scaleBoxes, scaleRun,
   SHAPE_FAMILIES, gripFor, dn, ddeg, dchord, csym, chordNotes, noteForDegree,
@@ -78,12 +79,14 @@ function ScaleBoxes({ solfege }) {
   };
 
   const neckRef = useRef(null);
+  const lefty = !!useContext(SettingsContext).settings?.leftHanded;
   const mid = win ? (win.from + win.to) / 2 : 6;
   useEffect(() => {
     const el = neckRef.current;
     if (!el || el.scrollWidth <= el.clientWidth) return;
-    el.scrollTo({ left: Math.max(0, (mid / 16) * el.scrollWidth - el.clientWidth / 2), behavior: 'smooth' });
-  }, [mid]);
+    const at = (mid + 0.5) / 16; // mirrored for left-handed players: fret 0 on the right
+    el.scrollTo({ left: Math.max(0, (lefty ? 1 - at : at) * el.scrollWidth - el.clientWidth / 2), behavior: 'smooth' });
+  }, [mid, lefty]);
 
   return (
     <div className="card">
@@ -112,7 +115,7 @@ function ScaleBoxes({ solfege }) {
       </div>
 
       {/* Phones scroll the neck sideways at a readable size, centred on the chosen box. */}
-      <div className="neck-scroll guide-neck whole" ref={neckRef}>
+      <div className="neck-scroll guide-neck whole" ref={neckRef} tabIndex={0} role="region" aria-label="Scale neck, scrolls sideways on small screens">
         <FretDiagram dots={dots} from={0} to={15} fretWidth={50} />
       </div>
 

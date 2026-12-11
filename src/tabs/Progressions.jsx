@@ -176,7 +176,8 @@ export default function ProgressionsTab() {
         return (
           <div className={`bar-cell ${isNow ? 'now' : ''} ${isSel ? 'sel' : ''}`} key={i}
             role="button" tabIndex={0}
-            aria-label={`Bar ${i + 1}: ${bar.map((c) => dchord(c.root, c.sym)).join(', ')}${isSel && bar.length > 1 ? `, showing ${dchord(bar[sel.chord]?.root, bar[sel.chord]?.sym)}` : ''}`}
+            // The spoken name starts with what the cell shows: its number and chords.
+            aria-label={`${i + 1} ${bar.map((c) => dchord(c.root, c.sym, solfege)).join(' ')}, bar ${i + 1}${isSel && bar.length > 1 ? `, showing ${dchord(bar[sel.chord]?.root, bar[sel.chord]?.sym, solfege)}` : ''}`}
             onClick={() => setSel({ bar: i, chord: 0 })}
             onKeyDown={(e) => {
               // Enter, or Space after tabbing here, chooses the bar; pressing again steps

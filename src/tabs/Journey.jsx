@@ -14,7 +14,7 @@ import { playChord, playMelodic, stopAll } from '../audio.js';
 import Options, { NextButton } from '../components/Options.jsx';
 import { COURSES } from '../theoryCourses.js';
 import { loadProfile, practiceFor } from '../learner.js';
-import { useHotkeys } from '../hooks.js';
+import { useFocusOnChange, useHotkeys } from '../hooks.js';
 import AchievementIcon from '../components/AchievementIcon.jsx';
 
 const SPEED_SECONDS = 60;
@@ -291,6 +291,7 @@ function MasterySession({ cfg, solfege, lvl, onExit, onToast }) {
   const [celebrate, setCelebrate] = useState(false);
   const [retry, setRetry] = useState(null);
   const [retrying, setRetrying] = useState(false);
+  const promptRef = useFocusOnChange(q);
 
   useEffect(() => {
     if (cfg.autoplay) { const t = setTimeout(() => playInterval(q.midis), 350); return () => clearTimeout(t); }
@@ -337,7 +338,7 @@ function MasterySession({ cfg, solfege, lvl, onExit, onToast }) {
         <div className="row" style={{ marginBottom: 12 }}>
           {q.isReview && <span className="chip">review</span>}
           {retrying && <span className="chip">Let’s try that again</span>}
-          <h2 style={{ margin: 0 }}>{q.prompt}</h2>
+          <h2 style={{ margin: 0 }} ref={promptRef}>{q.prompt}</h2>
           {cfg.autoplay && <button className="btn small" onClick={hear}><Volume2 /> Replay</button>}
         </div>
         <QOptions q={q} picked={picked} onPick={answer} onNext={next} />
@@ -373,6 +374,7 @@ function CheckpointRun({ cfg, solfege, cp, onExit, onToast }) {
   const [picked, setPicked] = useState(null);
   const [correct, setCorrect] = useState(0);
   const [result, setResult] = useState(null);
+  const promptRef = useFocusOnChange(q);
 
   useEffect(() => {
     if (cfg.autoplay && !result) { const t = setTimeout(() => playInterval(q.midis), 350); return () => clearTimeout(t); }
@@ -435,7 +437,7 @@ function CheckpointRun({ cfg, solfege, cp, onExit, onToast }) {
       </div>
       <div className="card">
         <div className="row" style={{ marginBottom: 12 }}>
-          <h2 style={{ margin: 0 }}>{q.prompt}</h2>
+          <h2 style={{ margin: 0 }} ref={promptRef}>{q.prompt}</h2>
           {cfg.autoplay && <button className="btn small" onClick={() => playInterval(q.midis)}><Volume2 /> Replay</button>}
         </div>
         <QOptions q={q} picked={picked} onPick={answer} onNext={next} />
