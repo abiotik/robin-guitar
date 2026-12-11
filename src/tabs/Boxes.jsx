@@ -44,7 +44,9 @@ export default function BoxesTab() {
 function ScaleBoxes({ solfege }) {
   const [root, setRoot] = useState('A');
   const [scaleIdx, setScaleIdx] = useState(10); // Minor pentatonic
-  const [box, setBox] = useState(-1); // -1 = full neck
+  // -1 = full neck. Phones open on the first box: the full neck is wider than
+  // the screen, so it would open cut off.
+  const [box, setBox] = useState(() => (window.matchMedia?.('(max-width: 700px)').matches ? 0 : -1));
   const [labels, setLabels] = useState('deg'); // 'deg' | 'note'
 
   const scale = SCALES[scaleIdx];

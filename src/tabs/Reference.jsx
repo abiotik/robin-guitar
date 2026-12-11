@@ -48,6 +48,21 @@ export default function ReferenceTab() {
 
       <div className="card">
         <h2 style={{ marginTop: 0 }}>Chords</h2>
+        {/* The chosen chord and Play chord sit above the pickers, so a change shows at once. */}
+        <div className="row" style={{ margin: '0 0 4px' }}>
+          <span style={{ fontSize: 20, fontWeight: 600 }}>{dchord(root, chordSym, solfege)}</span>
+          <span className="chip">{chordDef.name}</span>
+          <span className="formula">{chordDef.d.map(ddeg).join(' ')}</span>
+          <button className="btn" onClick={() => playChord(chordMidis(root, chordSym))}><Play aria-hidden="true" /> Play chord</button>
+        </div>
+        <div className="notes" style={{ marginBottom: 16 }}>
+          {cNotes.map((n, i) => (
+            <span key={i} className={`note-chip ${i === 0 ? 'root' : ''}`}>
+              {dn(n, solfege)}
+              <small>{ddeg(chordDef.d[i])}</small>
+            </span>
+          ))}
+        </div>
         {CHORD_GROUPS.map((g) => (
           <div key={g.group} style={{ marginBottom: 8 }}>
             <div className="muted" style={{ fontSize: 12, marginBottom: 4 }}>{g.group}</div>
@@ -60,20 +75,6 @@ export default function ReferenceTab() {
             </div>
           </div>
         ))}
-        <div className="row" style={{ margin: '12px 0 4px' }}>
-          <span style={{ fontSize: 20, fontWeight: 600 }}>{dchord(root, chordSym, solfege)}</span>
-          <span className="chip">{chordDef.name}</span>
-          <span className="formula">{chordDef.d.map(ddeg).join(' ')}</span>
-          <button className="btn small" onClick={() => playChord(chordMidis(root, chordSym))}><Play /> Play</button>
-        </div>
-        <div className="notes">
-          {cNotes.map((n, i) => (
-            <span key={i} className={`note-chip ${i === 0 ? 'root' : ''}`}>
-              {dn(n, solfege)}
-              <small>{ddeg(chordDef.d[i])}</small>
-            </span>
-          ))}
-        </div>
       </div>
     </div>
   );

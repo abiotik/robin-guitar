@@ -537,13 +537,14 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
     for (let i = 0; i < 400; i++) {
       const q = generate(id, makeRng(`t${i}`));
       assert.equal(q.lesson, id);
-      assert.ok(q.choices.length === 3 && new Set(q.choices).size === 3, `${id}: three different choices · ${q.prompt}`);
-      assert.ok(Number.isInteger(q.answer) && q.answer >= 0 && q.answer < 3);
+      const n = id === 'enharmonic' ? 4 : 3; // enharmonic: two choices of each kind
+      assert.ok(q.choices.length === n && new Set(q.choices).size === n, `${id}: ${n} different choices · ${q.prompt}`);
+      assert.ok(Number.isInteger(q.answer) && q.answer >= 0 && q.answer < n);
       assert.ok(![q.prompt, q.explanation, ...q.choices].some(s => /undefined|null|NaN|[#]|\bb\b|\$\{/.test(s)), `${id}: clean text · ${q.prompt} · ${q.choices}`);
       assert.ok(!/[A-G](♯♯|♭♭)|C♭|F♭|E♯|B♯/.test(q.prompt + q.choices.join()), `${id}: no awkward spellings · ${q.prompt} ${q.choices}`);
       assert.ok(oracle(q), `${id}: answer is right · ${q.prompt} → ${q.choices[q.answer]}`);
       // single-note choices must sound different, so only one can be right
-      if (q.choices.every(c => /^[A-G][♯♭]?$/.test(c))) assert.equal(new Set(q.choices.map(P)).size, 3, `${id}: distinct pitches · ${q.choices}`);
+      if (q.choices.every(c => /^[A-G][♯♭]?$/.test(c))) assert.equal(new Set(q.choices.map(P)).size, n, `${id}: distinct pitches · ${q.choices}`);
       kinds.add(q.prompt.replace(/[A-G]|\d+/g, '_'));
       checked++;
     }
@@ -717,4 +718,22 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
   assert.throws(() => storage.importBackup(backup({ ...day, target: { root: 'H', sym: 'm7' } })), /daily/i, 'a bad target is refused');
   assert.throws(() => storage.importBackup(backup({ ...day, target: 'Cmaj7' })), /daily/i);
   console.log('PASS: drill stats: streak from 2, best when it beats the streak, accuracy from 5 answers. Chord session: one target, ii–V–I only when it holds that chord.');
+}
+
+// ─── Finding things: choices not guessable by shape; Read more opens the lesson's chapter ───
+{
+  const T = await import('../src/theoryCourses.js');
+  const C = await import('../src/curriculum.js');
+  for (let i = 0; i < 300; i++) {
+    const q = T.generate('enharmonic', T.makeRng(`enh${i}`));
+    assert.equal(q.choices.length, 4, 'enharmonic: four choices');
+    const flats = q.choices.filter((c) => c.includes('♭')).length, sharps = q.choices.filter((c) => c.includes('♯')).length;
+    const right = q.choices[q.answer];
+    const kind = right.includes('♭') ? flats : sharps;
+    assert.ok(kind >= 2 && q.choices.length - kind >= 2, `two of each kind: ${q.prompt} ${q.choices.join(', ')}`);
+    assert.equal(new Set(q.choices).size, 4);
+  }
+  for (const [id, ch] of Object.entries(C.LESSON_CHAPTER)) { assert.ok(T.lessonById(id), `${id} is a lesson`); assert.ok(C.CHAPTERS[ch], `${id}: chapter ${ch}`); }
+  for (const l of T.ALL_LESSONS) if (l.course > 0) assert.ok(l.id in C.LESSON_CHAPTER, `${l.id} has its own chapter`);
+  console.log('PASS: enharmonic questions offer two choices of each kind; every lesson past the first course reads more in its own chapter.');
 }

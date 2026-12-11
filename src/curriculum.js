@@ -32,6 +32,15 @@ export const COURSE_INFO = [
 // Library chapter titles (Theory page), by index.
 export const CHAPTERS = ['The major-scale rule', 'Triads', 'Seventh chords', 'Extensions: 9, 11, 13', 'Harmonizing the major scale', 'Modes', 'The ii–V–I', 'The 12-bar jazz blues'];
 
+// The Library chapter that goes deeper on each lesson, for its "Read more"
+// button. Lessons with no chapter of their own show no button.
+export const LESSON_CHAPTER = {
+  'count-interval': 0, 'major-scale': 0, 'scale-degree': 0, 'interval-size': 0,
+  'major-triad': 1, 'minor-triad': 1, 'dim-aug': 1, 'key-chords': 4,
+  'seventh-chords': 2, 'minor-sevenths': 2, 'ii-v-i': 6, 'roman-numerals': 4,
+  resolve: 6, 'guide-tones': 6, ninth: 3, thirteenth: 3,
+};
+
 export const LESSON_INFO = {
   letters: { outcome: 'Continue the note-letter sequence forwards and backwards from any letter.',
     terms: [['Pitch', 'how high or low a note sounds.']] },

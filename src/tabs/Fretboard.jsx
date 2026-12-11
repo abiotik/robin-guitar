@@ -154,6 +154,12 @@ export default function FretboardTab({ onNavigate }) {
       ) : (
         <FindTheNote key={`${strings.join()}-${range}`} strings={strings} frets={frets} lo={lo} hi={hi} solfege={solfege} optLabel={optLabel} />
       )}
+      {/* Right under the question, so "Use microphone" is close to Name / Find. */}
+      {mode === 'name' && (
+        <section className="card">
+          <PitchCoach targetMidi={quiz.q.midi} title="Play it on your guitar" hideName={!quiz.answered} />
+        </section>
+      )}
 
       <LearningPlan stepIdx={stepIdx} strings={strings} optLabel={optLabel} onStep={(st) => changePlan({ strings: st.strings, range: st.range })} onNavigate={onNavigate}>
         <div className="toolbar">
@@ -169,11 +175,6 @@ export default function FretboardTab({ onNavigate }) {
           </select>
         </div>
       </LearningPlan>
-      {mode === 'name' && (
-        <section className="card">
-          <PitchCoach targetMidi={quiz.q.midi} title="Play it on your guitar" />
-        </section>
-      )}
     </div>
   );
 }

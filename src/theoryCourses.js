@@ -62,6 +62,20 @@ function noteWrongs(r, right, candidates, n = 2) {
   }
   return out.length === n ? out : null;
 }
+// One wrong answer of the right answer's kind and two of the other kind,
+// all sounding different, so no choice stands out by its shape alone.
+function kindWrongs(r, right, sameKind, otherKind) {
+  const same = noteWrongs(r, right, sameKind, 1);
+  if (!same) return null;
+  const seen = new Set([pc(right), pc(same[0])]);
+  const other = [];
+  for (const c of r.shuffle(otherKind)) {
+    if (!c || !plain(c) || seen.has(pc(c))) continue;
+    seen.add(pc(c)); other.push(c);
+    if (other.length === 2) break;
+  }
+  return other.length === 2 ? [...same, ...other] : null;
+}
 const chordOk = (root, sym) => chordNotes(root, sym).every(plain);
 const rootFor = (r, syms, roots = ROOTS12) => r.pick(roots.filter((x) => syms.every((s) => chordOk(x, s))));
 const up = (x) => (x === 'E' ? 'F' : x === 'B' ? 'C' : x + '#');
@@ -147,17 +161,19 @@ export const COURSES = [
         teach: 'C♯ and D♭ sit on the same fret, so they sound the same. Notes that sound the same but are written differently are called enharmonic. The key you play in decides which name to use.',
         // unslop-anything-ignore template-punctuation -- the dots separate notes in a musical example
         example: 'C♯ = D♭ · F♯ = G♭ · A♯ = B♭', notes: [60, 61, 62],
+        // Two choices of each kind (two flats, two sharps or naturals), so the
+        // answer can't be picked out as the only flat or the only sharp.
         make(r) {
           if (r.int(2) === 0) {
             const x = r.pick(['C', 'D', 'F', 'G', 'A']);
             const next = letterAt(x, 1), right = next + 'b';
-            const wrong = noteWrongs(r, right, [x + 'b', next + '#', next]);
+            const wrong = kindWrongs(r, right, [x + 'b', letterAt(x, 2) + 'b', letterAt(x, -1) + 'b'], [next + '#', next, x]);
             return wrong && ask(r, `Which note sounds the same as ${dn(x + '#')}?`, dn(right), wrong.map((n) => dn(n)),
               `${dn(x + '#')} is one fret above ${x} and ${dn(right)} is one fret below ${next}. It is the same fret.`);
           }
           const y = r.pick(['D', 'E', 'G', 'A', 'B']);
           const prev = letterAt(y, -1), right = prev + '#';
-          const wrong = noteWrongs(r, right, [y + '#', prev + 'b', prev]);
+          const wrong = kindWrongs(r, right, [y + '#', letterAt(y, -2) + '#', letterAt(y, 1) + '#'], [prev + 'b', prev, y]);
           return wrong && ask(r, `Which note sounds the same as ${dn(y + 'b')}?`, dn(right), wrong.map((n) => dn(n)),
             `${dn(y + 'b')} is one fret below ${y} and ${dn(right)} is one fret above ${prev}. It is the same fret.`);
         } },

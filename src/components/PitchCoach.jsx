@@ -9,7 +9,9 @@ import NumberField from './NumberField.jsx';
 // Single-note check: compares what the microphone hears with a target note.
 // Any octave of the right note counts (a root can be played on any string).
 // The optional rhythm check estimates timing against a click.
-export default function PitchCoach({ targetMidi = 40, title }) {
+// hideName: keep the target's name out of sight while it is the answer to a
+// question on screen (Fretboard's Name the note), until that is answered.
+export default function PitchCoach({ targetMidi = 40, title, hideName = false }) {
   const [reading, setReading] = useState(null);
   const [rhythm, setRhythm] = useState(false);
   const [timing, setTiming] = useState(null);
@@ -55,7 +57,7 @@ export default function PitchCoach({ targetMidi = 40, title }) {
 
   return (
     <section className="pitch-coach">
-      <h3>{title || 'Check the note'} · <span className="accent">{noteName(targetMidi).replace(/-?\d+$/, '')}</span></h3>
+      <h3>{title || 'Check the note'}{!hideName && <> · <span className="accent">{noteName(targetMidi).replace(/-?\d+$/, '')}</span></>}</h3>
       <p className="muted small-text">Play the note on your guitar; any octave counts. Sound is analysed on this device and never recorded or uploaded.</p>
       <div className="row">
         <button className={`btn ${mic.listening ? '' : 'primary'}`} disabled={mic.pending} onClick={mic.listening ? stopMic : mic.start}>
@@ -70,7 +72,7 @@ export default function PitchCoach({ targetMidi = 40, title }) {
             <>
               <strong>{noteName(reading.midi)}</strong>
               <span>{verdict === 'ok' ? `On target${octaveOff ? ` (${octaveOff > 0 ? 'higher' : 'lower'} octave)` : ''}`
-                : verdict === 'other' ? `Not ${noteName(targetMidi).replace(/-?\d+$/, '')} yet — find it on the neck`
+                : verdict === 'other' ? hideName ? 'Not that note yet. Find it on the neck.' : `Not ${noteName(targetMidi).replace(/-?\d+$/, '')} yet — find it on the neck`
                   : `${Math.abs(cents)} cents ${cents < 0 ? 'flat' : 'sharp'}`}</span>
             </>
           ) : <span className="muted">Listening for a clear, sustained note…</span>}

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, CircleDot, Circle, Dumbbell, Play, RotateCcw, Volume2 } from 'lucide-react';
 import { COURSES, PLACEMENT, lessonById } from '../theoryCourses.js';
-import { CHAPTERS, COURSE_INFO, LESSON_INFO, TOPICS, lessonSteps, noteLabels } from '../curriculum.js';
+import { CHAPTERS, COURSE_INFO, LESSON_CHAPTER, LESSON_INFO, TOPICS, lessonSteps, noteLabels } from '../curriculum.js';
 import {
   answerPlacement, chooseCourse, continueSession, courseAccuracy, currentQuestion, dismissSuggestion,
   endSession, finishPlacement, finishPlay, learnStep, lessonsKnown, lessonMastered, lessonScore, lessonsOf, loadProfile, morePractice, MORE_PRACTICE, needsWorkedExample, nextLessonId,
@@ -298,9 +298,13 @@ function CourseHome({ p, play, save, go, onCourses, onEvidence, onSummary, onRes
 
     <section className="card">
       <h2 className="h-inline">{c.title}</h2>
-      <p>{c.intro}</p>
-      <h3 className="learn-sub">You’ll be able to</h3>
-      <ul className="learn-list">{info.outcomes.map((o) => <li key={o}>{o}</li>)}</ul>
+      {/* The course text folds away, so the lessons come first on a small screen. */}
+      <details className="course-about">
+        <summary>About this course</summary>
+        <p>{c.intro}</p>
+        <h3 className="learn-sub">You’ll be able to</h3>
+        <ul className="learn-list">{info.outcomes.map((o) => <li key={o}>{o}</li>)}</ul>
+      </details>
       <h3 className="learn-sub">Lessons</h3>
       <ol className="lesson-rows">
         {c.lessons.map((l, i) => {
@@ -410,7 +414,7 @@ function LessonSteps({ p, save, onLibrary }) {
   const next = () => (last ? save(startPractice(p)) : save(learnStep(p, step + 1)));
   const back = () => step > 0 && save(learnStep(p, step - 1));
   useHotkeys({ ArrowRight: next, PageDown: next, ArrowLeft: back, PageUp: back });
-  const chapters = COURSE_INFO[lesson.course].chapters;
+  const chapter = LESSON_CHAPTER[lesson.id];
   return <section className="card learn-card" aria-labelledby="step-title">
     <p className="learn-step" id="step-title">Step {step + 1} of {total}{last ? ' · worked example' : ''}</p>
     <div className="learn-dots" aria-hidden="true">{Array.from({ length: total }, (_, i) => <span key={i} className={i < step ? 'done' : i === step ? 'now' : ''} />)}</div>
@@ -425,7 +429,7 @@ function LessonSteps({ p, save, onLibrary }) {
         <p className="muted">Next you’ll practise with different notes and keys, so you can use the idea anywhere.</p>
       </>}
     </div>
-    {last && chapters.length > 0 && <p><button className="btn ghost" onClick={() => onLibrary(chapters[0])}><BookOpen aria-hidden="true" /> Read more: {CHAPTERS[chapters[0]]}</button></p>}
+    {last && chapter !== undefined && <p><button className="btn ghost" onClick={() => onLibrary(chapter)}><BookOpen aria-hidden="true" /> Read more: {CHAPTERS[chapter]}</button></p>}
     <div className="learn-nav">
       {step > 0 && <button className="btn" onClick={back}><ArrowLeft aria-hidden="true" /> Back</button>}
       <button className="btn primary learn-main" onClick={next}>{last ? 'Start practice' : 'Next'} <ArrowRight aria-hidden="true" /></button>

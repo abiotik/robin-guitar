@@ -1049,3 +1049,11 @@ html { scrollbar-color: var(--border-strong) transparent; }
   .main:has(.next-btn, .learn-nav) { padding-bottom: 104px; }
   .main:has(.next-btn, .learn-nav) :is(.btn, .option) { scroll-margin-bottom: calc(64px + 88px + env(safe-area-inset-bottom)); }
 }
+
+/* Library chapters on narrow screens: the row fades at the right edge, so a
+   cut-off chapter reads as "scroll for more". The end padding lets the last
+   one scroll clear of the fade. */
+@media (max-width: 860px) {
+  .lesson-list { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); padding-right: 40px; }
+}
+.course-about { margin-bottom: 8px; }
