@@ -961,3 +961,5 @@ html { scrollbar-color: var(--border-strong) transparent; }
 .play-bar span { display: block; height: 100%; background: var(--accent); transition: width 1s linear; }
 .play-status { min-height: 1.5em; margin: 12px 0 0; }
 .play-where { margin: 16px 0 4px; }
+/* Settings: daily reminder time. */
+.reminder-controls input[type=time] { min-height: 48px; padding: 0 12px; font-size: 16px; }

@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS = {
   a4: 440, // tuner reference pitch
   welcomed: false, // first-run welcome shown
   playStep: true, // end lessons with "Play it on your guitar" (microphone)
+  reminder: { on: false, time: '19:00' }, // Android daily reminder (reminder.js)
 };
 
 // Saved learning progress means this person already chose a starting point

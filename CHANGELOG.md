@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Daily reminder (Android app, off by default)
+- **Settings › Daily reminder:** Off or On, and a time (7:00 PM by default). Android asks for notification permission only when you turn it on. If you refuse, the switch goes back to Off and says where to allow notifications.
+- You get one notification a day, and none on a day you've already practised. It says "Today’s lesson: Half steps and whole steps (5 min)." Tapping it opens Learn.
+- `ReminderPlugin.java` and `ReminderReceiver.java` sit next to `KeepAwakePlugin.java`. They use an inexact daily alarm (no exact-alarm permission), a "Practice reminder" notification channel, and re-arm the alarm after a restart or an app update. The manifest adds POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED. Nothing is added to npm or Gradle.
+- The web and desktop apps have no reminder (it would need a push server, or the app left running), and Settings doesn't show it there.
+
 ### Lessons end with "Play it on your guitar"
 - After Practice, a lesson offers an optional step of about 30 seconds: play the lesson's notes (up to 4, any octave) while the microphone listens. Each note lights up when it's heard, a bar counts down, and a fret diagram shows one place to play each note. **Hear them** plays the notes first. **Skip** is always there.
 - The lesson already counts as finished before this step, and "You can now…" still depends only on the practice answers. Lesson complete adds "On your guitar: 3 of 4 notes."

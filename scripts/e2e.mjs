@@ -744,6 +744,14 @@ await step('Start-up: the sound engine waits for the first tap; offline cache ig
   await ctx.close();
 });
 
+await step('Settings on the web: no daily reminder (Android only); the play check switch is there', async () => {
+  await page.goto(`${BASE}#/today`);
+  await page.locator('.sidebar').getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('radiogroup', { name: 'Play check after lessons' }).waitFor();
+  assert.equal(await page.getByText('Daily reminder').count(), 0);
+  await page.keyboard.press('Escape');
+});
+
 await step('Desktop: the phone settings icon stays hidden', async () => {
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const r of ['today', 'tuner', 'prog']) {

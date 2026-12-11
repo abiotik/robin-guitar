@@ -29,6 +29,7 @@ import { applyStart } from './start.js';
 import { SettingsContext, useSettingsState } from './settings.js';
 import { useBackToClose, useHashRoute, useTransportRunning } from './hooks.js';
 import { useKeepAwake } from './keepAwake.js';
+import { openedFromReminder, reminderSupported, syncReminder } from './reminder.js';
 
 // Kept for existing components: true when solfège note names are on.
 export const SolfegeContext = createContext(false);
@@ -169,6 +170,23 @@ export default function App() {
   };
   const active = TABS.find((t) => t.id === tab) || TABS[0];
   const Comp = active.comp;
+
+  // Daily reminder (Android): keep its text and last practice day current,
+  // and open Learn when the app was opened from the notification.
+  const reminderOn = !!settings.reminder?.on;
+  useEffect(() => {
+    if (!reminderSupported()) return undefined;
+    const check = () => { if (document.visibilityState === 'visible') openedFromReminder().then((yes) => { if (yes) navigateRaw('today'); }); };
+    check();
+    document.addEventListener('visibilitychange', check);
+    return () => document.removeEventListener('visibilitychange', check);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!reminderOn) return undefined;
+    syncReminder();
+    window.addEventListener('gl-data-change', syncReminder);
+    return () => window.removeEventListener('gl-data-change', syncReminder);
+  }, [reminderOn]);
 
   useEffect(() => {
     document.title = !settings.welcomed ? 'Welcome · Robin Guitar'

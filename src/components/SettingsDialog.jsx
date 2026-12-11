@@ -1,6 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useSettings } from '../settings.js';
+import { DEFAULT_REMINDER, applyReminder, reminderSupported } from '../reminder.js';
 
 const VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
 
@@ -12,6 +13,28 @@ function Seg({ value, options, onChange, label }) {
       ))}
     </div>
   );
+}
+
+// Daily reminder (Android only): off by default; the notification permission
+// is asked for only when it is turned on.
+function ReminderSetting() {
+  const { settings, update } = useSettings();
+  const r = { ...DEFAULT_REMINDER, ...settings.reminder };
+  const [msg, setMsg] = useState('');
+  const apply = async (next) => {
+    setMsg('');
+    const res = await applyReminder(next);
+    if (next.on && !res.ok) { update({ reminder: { ...next, on: false } }); setMsg('Notifications are off for Robin Guitar. Allow them in Android settings, then turn the reminder on again.'); return; }
+    update({ reminder: next });
+  };
+  return <div className="setting">
+    <div><b>Daily reminder</b><small>One notification at this time, only on days you haven’t practised yet.</small></div>
+    <div className="row tight reminder-controls">
+      <Seg label="Daily reminder" value={r.on} onChange={(on) => apply({ ...r, on })} options={[[false, 'Off'], [true, 'On']]} />
+      {r.on && <label className="row tight">Time <input type="time" value={r.time} required onChange={(e) => e.target.value && apply({ ...r, time: e.target.value })} /></label>}
+    </div>
+    {msg && <p role="status" className="small-text">{msg}</p>}
+  </div>;
 }
 
 export default function SettingsDialog({ open, onClose }) {
@@ -50,6 +73,7 @@ export default function SettingsDialog({ open, onClose }) {
           <div><b>Play check after lessons</b><small>End each lesson with an optional 30-second check on your guitar, using the microphone.</small></div>
           <Seg label="Play check after lessons" value={settings.playStep !== false} onChange={(v) => update({ playStep: v })} options={[[true, 'On'], [false, 'Off']]} />
         </div>}
+        {reminderSupported() && <ReminderSetting />}
         <div className="setting">
           <div><b>Starting point</b><small>Take the level check again or pick what you know. Finished lessons and scores stay.</small></div>
           <button className="btn" onClick={() => { update({ welcomed: false }); onClose(); }}>Choose where to start</button>

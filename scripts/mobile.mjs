@@ -331,6 +331,49 @@ await step('Touch targets: every control is at least 48 × 48 px (.ux-profile.md
 });
 await ctx.close();
 
+await step('Daily reminder (Android): off by default, asks once when turned on, follows the time, opens Learn from the notification', async () => {
+  const { ctx, p } = await androidPage('Galaxy S8');
+  // A stand-in for ReminderPlugin.java behind the Capacitor bridge: records calls and answers like the plugin.
+  await ctx.addInitScript(() => {
+    window.androidBridge = { postMessage() {} };
+    const calls = []; window.__reminderCalls = calls;
+    window.Capacitor.PluginHeaders = [{ name: 'Reminder', methods: ['schedule', 'cancel', 'update', 'takeLaunch'].map((name) => ({ name, rtype: 'promise' })) }];
+    window.Capacitor.nativePromise = (plugin, method, options) => {
+      if (plugin !== 'Reminder') return Promise.reject(new Error('not implemented'));
+      calls.push({ method, ...options });
+      if (method === 'schedule') return Promise.resolve({ granted: localStorage.getItem('deny') !== '1' });
+      if (method === 'takeLaunch') return Promise.resolve({ openLearn: localStorage.getItem('fromReminder') === '1' });
+      return Promise.resolve({});
+    };
+  });
+  const calls = () => p.evaluate(() => window.__reminderCalls);
+  await p.goto(`${BASE}#/today`); await p.getByRole('heading', { level: 1 }).waitFor();
+  await p.getByRole('button', { name: /settings/i }).first().tap();
+  const off = p.getByRole('radiogroup', { name: 'Daily reminder' }).getByRole('radio', { name: 'Off' });
+  assert.equal(await off.getAttribute('aria-checked'), 'true', 'off by default');
+  assert.ok(!(await calls()).some((c) => c.method === 'schedule'), 'nothing scheduled before it is turned on');
+  await p.getByRole('radiogroup', { name: 'Daily reminder' }).getByRole('radio', { name: 'On' }).tap();
+  const sched = (await calls()).filter((c) => c.method === 'schedule').at(-1);
+  assert.equal(sched.hour, 19); assert.equal(sched.minute, 0); assert.match(sched.text, /^Today’s lesson: .+ \(5 min\)\.$|^Time for a few minutes of practice\.$/);
+  await p.getByLabel('Time').fill('07:30');
+  const again = (await calls()).filter((c) => c.method === 'schedule').at(-1);
+  assert.equal(again.hour, 7); assert.equal(again.minute, 30);
+  const box = await p.getByLabel('Time').boundingBox(); assert.ok(box.height >= 48, `time field is ${box.height}px tall`);
+  await p.getByRole('radiogroup', { name: 'Daily reminder' }).getByRole('radio', { name: 'Off' }).tap();
+  assert.equal((await calls()).at(-1).method, 'cancel');
+  // Permission refused: the switch goes back to Off and says where to allow it.
+  await p.evaluate(() => localStorage.setItem('deny', '1'));
+  await p.getByRole('radiogroup', { name: 'Daily reminder' }).getByRole('radio', { name: 'On' }).tap();
+  await p.getByText(/Notifications are off for Robin Guitar/).waitFor();
+  assert.equal(await off.getAttribute('aria-checked'), 'true');
+  // Opened from the notification: the app goes to Learn.
+  await p.evaluate(() => { localStorage.setItem('fromReminder', '1'); localStorage.setItem('gl-tab', 'tuner'); });
+  await p.goto(`${BASE}#/tuner`); await p.reload();
+  await p.waitForFunction(() => location.hash === '#/today');
+  await p.getByRole('heading', { name: 'Find your starting point' }).waitFor(); // Learn, before a course is chosen
+  await ctx.close();
+});
+
 await step('no uncaught errors', async () => { assert.deepEqual(errors, []); });
 console.log(failed ? 'MOBILE FAILED' : 'MOBILE PASSED');
 await browser.close();
