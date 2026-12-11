@@ -4,8 +4,8 @@ const layer = document.getElementById('startup-splash');
 const root = document.getElementById('root');
 // The full intro plays on the first launch only. Later launches play a short
 // version: the last moment, the arrow in the target and the name (about 1.5 s).
-// A reload in the same session opens the app straight away. A visible
-// "Skip intro" button ends either version early.
+// A reload in the same session opens the app straight away. A
+// tap anywhere ends either version early (no Skip button, by request).
 let shortIntro = false;
 try {
   if (sessionStorage.getItem('robin-started')) { layer.remove(); return; }
@@ -252,12 +252,9 @@ phoneViewport.addEventListener('change', resize);
 reduced.addEventListener('change', motionChange);
 observer.observe(root, {childList:true});
 layer.onclick = skip; // a tap anywhere also skips
-const skipButton = layer.querySelector('.splash-skip');
 render(finished ? DUR : shortIntro ? SHORT_FROM : 0);
 layer.hidden = false;
 root.inert = true;
 if (!finished) frame = requestAnimationFrame(tick);
-else if (skipButton) skipButton.hidden = true; // reduced motion: nothing to skip
-skipButton?.focus({ preventScroll: true });
 handoff();
 })();

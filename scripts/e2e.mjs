@@ -745,11 +745,11 @@ await step('Start-up: the sound engine waits for the first tap; offline cache ig
   await ctx.close();
 });
 
-await step('Intro: full on the first launch with a visible Skip intro, a short one on later launches', async () => {
+await step('Intro: full on the first launch (a tap skips it), a short one on later launches', async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const p = await ctx.newPage();
   await p.goto(BASE);
-  await p.getByRole('button', { name: 'Skip intro' }).click();
+  await p.locator('#startup-splash').click(); // a tap anywhere skips
   await p.locator('#startup-splash').waitFor({ state: 'detached' });
   await p.getByRole('heading', { name: 'Where should we start?' }).waitFor();
   const p2 = await ctx.newPage(); // a later launch: a new tab, same storage
