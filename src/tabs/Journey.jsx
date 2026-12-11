@@ -224,17 +224,20 @@ function Path({ cfg, track, focus, onStart }) {
                   )}
                   <div className="row" style={{ marginTop: 8, gap: 8 }}>
                     {isCp ? (
-                      <button className="btn small primary" onClick={() => onStart(item, 'checkpoint')}>
-                        <Flag /> {s.done ? `Retake · best ${s.best || 0}/${CP_QUESTIONS}` : `Take checkpoint (${CP_QUESTIONS} questions, pass ${CP_PASS})`}
+                      <button className="btn small primary" onClick={() => onStart(item, 'checkpoint')}
+                        aria-label={`${s.done ? `Retake ${item.name}, best ${s.best || 0} of ${CP_QUESTIONS}` : `Take ${item.name}: ${CP_QUESTIONS} questions, pass ${CP_PASS}`}`}>
+                        <Flag aria-hidden="true" /> {s.done ? `Retake · best ${s.best || 0}/${CP_QUESTIONS}` : `Take checkpoint (${CP_QUESTIONS} questions, pass ${CP_PASS})`}
                       </button>
                     ) : (
                       <>
-                        <button className="btn small primary" onClick={() => onStart(item, 'session')}>
-                          <Play /> {s.done ? 'Review' : `Practise · ${s.points} of ${PASS_POINTS}`}
+                        <button className="btn small primary" onClick={() => onStart(item, 'session')}
+                          aria-label={s.done ? `Review ${item.name}` : `Practise ${item.name}, ${s.points} of ${PASS_POINTS}`}>
+                          <Play aria-hidden="true" /> {s.done ? 'Review' : `Practise · ${s.points} of ${PASS_POINTS}`}
                         </button>
                         {s.done && (
-                          <button className="btn small" onClick={() => onStart(item, 'speed')}>
-                            <Zap /> Speed{j.speed[item.id] ? ` · best ${j.speed[item.id]}` : ''}
+                          <button className="btn small" onClick={() => onStart(item, 'speed')}
+                            aria-label={`Speed: ${item.name}${j.speed[item.id] ? `, best ${j.speed[item.id]}` : ''}`}>
+                            <Zap aria-hidden="true" /> Speed{j.speed[item.id] ? ` · best ${j.speed[item.id]}` : ''}
                           </button>
                         )}
                       </>

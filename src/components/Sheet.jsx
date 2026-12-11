@@ -11,7 +11,11 @@ export default function Sheet({ open, title, onClose, children }) {
   useBackToClose(open, onClose);
   useEffect(() => {
     const d = ref.current; if (!d) return;
-    if (open && !d.open) d.showModal?.();
+    if (open && !d.open) {
+      d.showModal?.();
+      // Content can name what should get focus first (e.g. the current key), instead of Close.
+      d.querySelector('[data-autofocus]')?.focus();
+    }
     if (!open && d.open) d.close();
   }, [open]);
   useEffect(() => () => { if (ref.current?.open) ref.current.close(); }, []);

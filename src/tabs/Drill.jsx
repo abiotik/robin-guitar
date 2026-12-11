@@ -124,7 +124,7 @@ export default function DrillTab() {
   return (
     <div>
       <h1>Chord drill</h1>
-      <p className="sub">Name scale degrees and spell chords in any key with the major-scale rule.</p>
+      <p className="sub">Name scale degrees and spell chords with the major-scale rule, from common keys up to every key.</p>
       <div className="seg" style={{ marginBottom: 16 }}>
         <button className={mode === 'degree' ? 'active' : ''} aria-pressed={mode === 'degree'} onClick={() => setMode('degree')}>Scale degrees</button>
         <button className={mode === 'spell' ? 'active' : ''} aria-pressed={mode === 'spell'} onClick={() => setMode('spell')}>Spell the chord</button>

@@ -149,7 +149,7 @@ function LessonHarmonize() {
 
 function LessonModes() {
   const solfege = useContext(SolfegeContext);
-  const modeNames = ['Major (Ionian)', 'Dorian', 'Phrygian', 'Lydian', 'Mixolydian', 'Natural Minor (Aeolian)', 'Locrian'];
+  const modeNames = ['Major (Ionian)', 'Dorian', 'Phrygian', 'Lydian', 'Mixolydian', 'Natural minor (Aeolian)', 'Locrian'];
   return (
     <div className="card">
       <p>Each mode is easiest to learn as a <b>major scale with alterations</b>, not as "starting from a different note". Compare every mode to the major scale of the same root:</p>

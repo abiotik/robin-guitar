@@ -11,22 +11,22 @@ const DOMINANT = new Set(['7', '9', '11', '13']);
 export function scaleForChord(chord, next) {
   const s = chord.sym;
   if (['', '6', 'maj7', 'maj9'].includes(s)) return { scale: 'Major (Ionian)', alt: 'Lydian', why: 'Major chord: the major scale of its root. Lydian (♯4) avoids the clash of the 4th.' };
-  if (['m', 'm7', 'm9', 'm11'].includes(s)) return { scale: 'Dorian', alt: 'Natural Minor (Aeolian)', why: 'Minor 7th chord: Dorian, the minor scale with a natural 6.' };
-  if (s === 'm6') return { scale: 'Melodic Minor', alt: 'Dorian', why: 'Minor 6th chord: melodic minor (natural 6 and 7). Dorian also fits.' };
-  if (s === 'mMaj7') return { scale: 'Melodic Minor', alt: 'Harmonic Minor', why: 'Minor chord with a major 7th: melodic minor, or harmonic minor for a darker ♭6.' };
-  if (s === 'm7b5') return { scale: 'Locrian', alt: 'Natural Minor (Aeolian)', why: 'Half-diminished: Locrian, with ♭2 and ♭5.' };
+  if (['m', 'm7', 'm9', 'm11'].includes(s)) return { scale: 'Dorian', alt: 'Natural minor (Aeolian)', why: 'Minor 7th chord: Dorian, the minor scale with a natural 6.' };
+  if (s === 'm6') return { scale: 'Melodic minor', alt: 'Dorian', why: 'Minor 6th chord: melodic minor (natural 6 and 7). Dorian also fits.' };
+  if (s === 'mMaj7') return { scale: 'Melodic minor', alt: 'Harmonic minor', why: 'Minor chord with a major 7th: melodic minor, or harmonic minor for a darker ♭6.' };
+  if (s === 'm7b5') return { scale: 'Locrian', alt: 'Natural minor (Aeolian)', why: 'Half-diminished: Locrian, with ♭2 and ♭5.' };
   if (s === 'dim' || s === 'dim7') return { scale: 'Diminished (whole-half)', alt: null, why: 'Diminished: whole step, half step, repeated. Every chord tone is in it.' };
-  if (s === 'aug') return { scale: 'Whole Tone', alt: null, why: 'Augmented: the whole-tone scale holds the ♯5.' };
-  if (s === 'sus2' || s === 'sus4') return { scale: 'Mixolydian', alt: s === 'sus2' ? 'Major Pentatonic' : null, why: 'Suspended chord: Mixolydian of its root. Avoid leaning on the 3rd.' };
+  if (s === 'aug') return { scale: 'Whole tone', alt: null, why: 'Augmented: the whole-tone scale holds the ♯5.' };
+  if (s === 'sus2' || s === 'sus4') return { scale: 'Mixolydian', alt: s === 'sus2' ? 'Major pentatonic' : null, why: 'Suspended chord: Mixolydian of its root. Avoid leaning on the 3rd.' };
   if (DOMINANT.has(s)) {
     const resolves = next && (pc(next.root) - pc(chord.root) + 12) % 12 === 5;
     const plain = s === '7'; // written 9/11/13 extensions rule out ♭9 / ♭13 scales
-    if (!plain) return { scale: 'Mixolydian', alt: s === '11' ? null : 'Lydian Dominant', why: 'Dominant chord with natural extensions: Mixolydian keeps the written 9, 11 and 13.' };
+    if (!plain) return { scale: 'Mixolydian', alt: s === '11' ? null : 'Lydian dominant', why: 'Dominant chord with natural extensions: Mixolydian keeps the written 9, 11 and 13.' };
     if (resolves && (MINOR.has(next.sym) || next.sym === 'm7b5')) {
-      return { scale: 'Phrygian Dominant', alt: 'Altered', why: 'Dominant resolving to a minor chord: Phrygian dominant (♭9, ♭13). The altered scale adds more tension.' };
+      return { scale: 'Phrygian dominant', alt: 'Altered', why: 'Dominant resolving to a minor chord: Phrygian dominant (♭9, ♭13). The altered scale adds more tension.' };
     }
     if (resolves) return { scale: 'Mixolydian', alt: 'Altered', why: 'Dominant resolving to a major chord: Mixolydian. Try the altered scale for tension before the resolution.' };
-    return { scale: 'Mixolydian', alt: 'Lydian Dominant', why: 'Dominant that does not resolve down a 5th: Mixolydian, or Lydian dominant (♯11).' };
+    return { scale: 'Mixolydian', alt: 'Lydian dominant', why: 'Dominant that does not resolve down a 5th: Mixolydian, or Lydian dominant (♯11).' };
   }
   return { scale: 'Major (Ionian)', alt: null, why: '' };
 }

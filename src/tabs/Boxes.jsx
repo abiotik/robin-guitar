@@ -29,7 +29,7 @@ export default function BoxesTab() {
     <div>
       <h1>Boxes &amp; grips</h1>
       <p className="sub">
-        Scale boxes with each note's degree, and jazz chord shapes you can move to any root.
+        Scale boxes with each note's degree, and chord shapes you can move to any root.
       </p>
       <div className="seg" style={{ marginBottom: 16 }}>
         <button className={mode === 'scales' ? 'active' : ''} aria-pressed={mode === 'scales'} onClick={() => setMode('scales')}>Scale boxes</button>
@@ -42,7 +42,7 @@ export default function BoxesTab() {
 
 function ScaleBoxes({ solfege }) {
   const [root, setRoot] = useState('A');
-  const [scaleIdx, setScaleIdx] = useState(10); // Minor Pentatonic
+  const [scaleIdx, setScaleIdx] = useState(10); // Minor pentatonic
   const [box, setBox] = useState(-1); // -1 = full neck
   const [labels, setLabels] = useState('deg'); // 'deg' | 'note'
 

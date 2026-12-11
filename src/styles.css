@@ -26,7 +26,7 @@
   --border: #3d3832;          /* decorative: cards, dividers */
   --border-strong: #7a7166;   /* controls: ≥3:1 against surface2 */
   --text: #f3efe8;
-  --muted: #bdb5aa;
+  --muted: #c8c0b5; /* 7:1 also on the accent, amber and green tints */
   --accent: #f7bda1;
   --accent-strong: #f29468;
   --accent-contrast: #1a1714;
@@ -143,7 +143,7 @@ h1:focus { outline: none; }
 .brand small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; letter-spacing: 0.02em; }
 .brand-inline { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .nav { display: flex; flex-direction: column; gap: 12px; flex: 1; }
-.nav-group { display: flex; flex-direction: column; gap: 1px; }
+.nav-group { display: flex; flex-direction: column; gap: 8px; }
 .nav-group-label { font-size: 14px; color: var(--muted); font-weight: 600; padding: 2px 12px 4px; }
 .nav button, .nav-settings {
   display: flex; align-items: center; gap: 12px; width: 100%;
@@ -154,7 +154,7 @@ h1:focus { outline: none; }
 .nav button:hover, .nav-settings:hover { background: var(--surface2); color: var(--text); }
 .nav button.active { background: var(--accent-dim); color: var(--accent); }
 .nav button svg, .nav-settings svg { width: 17px; height: 17px; }
-.nav-settings { margin-top: 4px; border-top: 1px solid var(--border); border-radius: 0; padding-top: 12px; }
+.nav-settings { margin-top: 8px; border-top: 1px solid var(--border); border-radius: 0; padding-top: 12px; }
 
 .main { flex: 1; min-width: 0; padding: 32px clamp(16px, 4vw, 44px) 80px; max-width: 1180px; }
 .main h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.01em; line-height: 1.25; }
@@ -414,7 +414,7 @@ input[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: var(--
 .beat-dot.accent { border-color: var(--amber); }
 .beat-dot.on { background: var(--accent-strong); border-color: var(--accent); transform: scale(1.15); }
 .beat-dot.on.accent { background: var(--amber); border-color: var(--amber); }
-.tempo-slider { width: 100%; max-width: 520px; margin: 16px 0 8px; }
+.metro .tempo-slider { width: 100%; max-width: 520px; margin: 16px 0 12px; display: block; }
 .metro-grid { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; margin: 20px 0; }
 .field { display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--muted); font-weight: 600; }
 .trainer { padding: 12px 0 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; }
@@ -814,7 +814,7 @@ details.card > summary { cursor: pointer; font-weight: 600; }
 .course-list li { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .course-list li h2 { margin: 0 0 4px; }
 .course-list li p { margin: 2px 0; }
-.learn-links p { margin: 4px 0; }
+.learn-links p { margin: 8px 0; }
 
 /* Practice and Library hubs */
 .practice-tools { margin: 20px 0 8px; max-width: 760px; }
@@ -997,3 +997,15 @@ html { scrollbar-color: var(--border-strong) transparent; }
 .play-start p { margin: 0; }
 @media (max-width: 700px) { .play-start .btn { width: 100%; justify-content: center; } }
 .play-step .learn-actions { margin-top: 0; }
+
+/* ─── Play-along tempo: −/+ steps beside the slider; on phones the pinned bar
+   keeps the steps and the full-width slider lives in the sheet. ─── */
+.tempo-step { min-width: 48px; min-height: 48px; padding: 0; justify-content: center; flex-shrink: 0; }
+.tempo-step svg { width: 18px; height: 18px; }
+.sheet-tempo { display: grid; gap: 4px; margin: 16px 0 0; }
+.sheet-tempo input { width: 100%; }
+.pinned-transport .tempo-control { gap: 8px; justify-content: flex-end; }
+.pinned-transport .tempo-control input { display: none; }
+.btn.chart-options { font-size: 14px; min-height: 48px; }
+/* Phones: the page settings gear sits top right; keep the step bar's button 8px clear of it. */
+@media (max-width: 700px) { .fret-step-bar { margin-top: 16px; } }

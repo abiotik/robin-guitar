@@ -125,7 +125,8 @@ await step('Lesson by keyboard: steps, a wrong answer with named answers, retry 
   await page.getByRole('heading', { name: 'Today’s lesson is done' }).waitFor();
   await page.locator('.lesson-rows li.done').getByText('Done').waitFor();
   await page.locator('.lesson-rows li.current').getByText('Up next').waitFor();
-  assert.match(await page.locator('.recap-line').innerText(), /^Today: The seven note letters, done, \d of 4 right\. Next: Half steps and whole steps\.$/);
+  // The hero card already says today's lesson is done, so the recap line has nothing to add on the first day.
+  assert.equal(await page.locator('.recap-line').count(), 0, 'no Today line repeating the hero card');
 });
 
 await step('Returning the next day: warm-up on yesterday’s lesson, then the next lesson', async () => {
@@ -417,7 +418,7 @@ await step('Chart editor: errors, save, play with the scale guide, edit, delete'
   // scale guide follows the selected bar
   await page.locator('.chart-grid .bar-cell').nth(3).click();
   await page.locator('.guide-chord', { hasText: 'A7' }).waitFor();
-  await page.locator('.guide-scale', { hasText: 'Phrygian Dominant' }).waitFor(); // A7 resolves to Dm7 (bar 1 on repeat)
+  await page.locator('.guide-scale', { hasText: 'Phrygian dominant' }).waitFor(); // A7 resolves to Dm7 (bar 1 on repeat)
   await page.locator('.chart-grid .bar-cell').nth(0).locator('.chords span').nth(1).click();
   await page.locator('.guide-chord', { hasText: 'G7' }).waitFor();
   // transpose and play; the guide follows playback

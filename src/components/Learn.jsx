@@ -394,7 +394,8 @@ function Session({ p, save, onLibrary, onPause }) {
     {s.stage === 'learn' ? <LessonSteps p={p} save={save} onLibrary={onLibrary} />
       : s.stage === 'play' ? <PlayStep key={s.lessonId} targets={s.play} labels={playLabels(lesson, s.play)} onDone={(r) => save(finishPlay(p, r))} />
         : <QuestionCard p={p} save={save} />}
-    <button className="btn ghost learn-pause" onClick={onPause}>Stop for now · your place is saved</button>
+    {/* The play step has its own Skip; a second exit there would mean almost the same. */}
+    {s.stage !== 'play' && <button className="btn ghost learn-pause" onClick={onPause}>Stop for now · your place is saved</button>}
   </div>;
 }
 

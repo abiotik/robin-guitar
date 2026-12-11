@@ -53,10 +53,10 @@ for(const fam of theory.SHAPE_FAMILIES) for(const [sym,shape] of Object.entries(
  g.midis.forEach((m,i)=>assert.equal(m%12,theory.pc(theory.noteForDegree(root,degs[i])),`${fam.family} ${root}${sym} string ${i}`));
 }
 // journey: scale diagnosis handles scales with two forms of one degree
-const blues=journey.diagnoseScale('A','Minor Pentatonic','Blues',false);
+const blues=journey.diagnoseScale('A','Minor pentatonic','Blues',false);
 assert.ok(blues.some(l=>l.includes('♭5')&&l.includes('leaves out')),blues.join(' | '));
 assert.ok(!blues.some(l=>l.includes("missing")),'minor pentatonic is not missing anything from blues');
-const bebop=journey.diagnoseScale('C','Mixolydian','Bebop Dominant',false);
+const bebop=journey.diagnoseScale('C','Mixolydian','Bebop dominant',false);
 assert.ok(bebop.some(l=>l.includes('leaves out')&&l.includes('7 (B)')),bebop.join(' | '));
 // journey: double-flat degree explained as "flatten twice"
 for(let i=0;i<400;i++){const q=journey.makeQuestion(journey.LEVELS[8],false);if(q.type==='degree'&&q.prompt.includes('diminished 7th')){assert.ok(q.explain().join(' ').includes('flatten twice'));break;}}
@@ -132,14 +132,14 @@ const eq=(a,b,m)=>assert.equal(JSON.stringify(a),JSON.stringify(b),m);
   if (g.alt) { const a=scaleSet(root,g.alt); for (const t of guide.chordTones({root,sym:c.sym})) if(!['5','#5','b5'].includes(t.spec)) assert.ok(a.has(t.pc),`${root}${c.sym}: alt ${g.alt} lacks ${t.spec}`); }
  }
  const ab=theory.STANDARDS.find(s=>s.name==='Autumn Leaves').bars;
- assert.equal(guide.guideAt(ab,5,0).scale,'Phrygian Dominant','D7 → Gm7 is a minor resolution');
+ assert.equal(guide.guideAt(ab,5,0).scale,'Phrygian dominant','D7 → Gm7 is a minor resolution');
  assert.equal(guide.guideAt(ab,1,0).scale,'Mixolydian','F7 → Bbmaj7 resolves to major');
  assert.equal(guide.guideAt(ab,31,0).next.bi,0,'last chord looks ahead to bar 1');
  const two=[[{root:'D',sym:'m7'},{root:'G',sym:'7'}],[{root:'C',sym:'maj7'}]];
  assert.equal(guide.guideAt(two,0,1).chord.root,'G');assert.equal(guide.guideAt(two,0,1).next.root,'C');
  assert.equal(guide.guideAt(two,9,0),null);
  // new scales are spelled with one letter per degree
- for (const name of ['Lydian Dominant','Altered','Diminished (whole-half)']) for (const r of theory.DRILL_ROOTS) {
+ for (const name of ['Lydian dominant','Altered','Diminished (whole-half)']) for (const r of theory.DRILL_ROOTS) {
   const notes=theory.scaleNotes(r,theory.SCALES.find(s=>s.name===name).d);assert.equal(new Set(notes.map(theory.pc)).size,notes.length,`${r} ${name} has no duplicate pitches`);
  }
 }
@@ -580,8 +580,18 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
     assert.ok(ratio(t['accent-contrast'], t['accent-strong']) >= 7, `${name}: primary button text`);
     for (const [fg, bg] of [['border-strong', 'surface'], ['border-strong', 'surface2'], ['inlay', 'board'], ['fret', 'board'], ['dot-stroke', 'board'], ['string', 'board']])
       assert.ok(ratio(t[fg], t[bg]) >= 3, `${name}: --${fg} on --${bg} is ${ratio(t[fg], t[bg]).toFixed(2)}:1`);
+    // Text on a translucent tint over a card or the page: the "Up next" lesson row, the
+    // active sidebar item and the warm-up box use --accent-dim; the other tints hold badges.
+    const tint = (sel2, name2) => { const m = css.slice(css.indexOf(sel2)).split('}')[0].match(new RegExp(`--${name2}:\\s*rgba\\((\\d+),\\s*(\\d+),\\s*(\\d+),\\s*([\\d.]+)\\)`)); return m.slice(1).map(Number); };
+    const over = (hex, [r, g, b, a]) => '#' + [1, 3, 5].map((i, k) => Math.round([r, g, b][k] * a + parseInt(hex.slice(i, i + 2), 16) * (1 - a)).toString(16).padStart(2, '0')).join('');
+    for (const dim of ['accent-dim', 'amber-dim', 'green-dim'])
+      for (const bg of ['bg', 'surface'])
+        for (const fg of ['text', 'muted', 'accent']) {
+          const back = over(t[bg], tint(sel, dim));
+          assert.ok(ratio(t[fg], back) >= 7, `${name}: --${fg} on --${dim} over --${bg} is ${ratio(t[fg], back).toFixed(2)}:1`);
+        }
   }
-  console.log('PASS: theme contrast — text 7:1 on every surface, controls and fretboard graphics 3:1, in both themes.');
+  console.log('PASS: theme contrast — text 7:1 on every surface and on the accent, amber and green tints, controls and fretboard graphics 3:1, in both themes.');
 }
 
 {

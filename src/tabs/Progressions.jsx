@@ -1,5 +1,5 @@
 import React, { useState, useContext, useEffect, useMemo, useRef } from 'react';
-import { Play, Square, Repeat, Guitar, Piano, Drum, AudioWaveform, Plus, Pencil, CopyPlus, Compass, SlidersHorizontal } from 'lucide-react';
+import { Play, Square, Repeat, Guitar, Piano, Drum, AudioWaveform, Plus, Minus, Pencil, CopyPlus, Compass, SlidersHorizontal } from 'lucide-react';
 import { SolfegeContext } from '../App.jsx';
 import { ROOTS, jazzBlues, birdBlues, minorBlues, STANDARDS, dchord, dn, rnLabel, transposeBars } from '../theory.js';
 import { playProgression, stopAll, setBpm } from '../audio.js';
@@ -140,14 +140,18 @@ export default function ProgressionsTab() {
       </div>
     </div>
   );
+  const tempoSlider = <input type="range" min="40" max="300" value={tempo} aria-label="Tempo" onChange={(e) => changeTempo(Number(e.target.value))} />;
   const transport = (
     <div className="transport">
       {!playing
         ? <button className="btn primary big" disabled={!!chartError || !bars.length} onClick={() => start()}><Play /> Play <kbd className="kbd-hint">Space</kbd></button>
         : <button className="btn big" onClick={stop}><Square /> Stop <kbd className="kbd-hint">Space</kbd></button>}
       <div className="tempo-control">
+        {/* −/+ for exact steps; phones keep only these in the pinned bar and the slider in the sheet. */}
+        <button className="btn tempo-step" aria-label="5 bpm slower" onClick={() => changeTempo(Math.max(40, tempo - 5))}><Minus aria-hidden="true" /></button>
         <span><b>{tempo}</b> bpm</span>
-        <input type="range" min="40" max="300" value={tempo} aria-label="Tempo" onChange={(e) => changeTempo(Number(e.target.value))} />
+        <button className="btn tempo-step" aria-label="5 bpm faster" onClick={() => changeTempo(Math.min(300, tempo + 5))}><Plus aria-hidden="true" /></button>
+        {tempoSlider}
       </div>
     </div>
   );
@@ -224,6 +228,7 @@ export default function ProgressionsTab() {
           <div className="card">{chartHead}{grid}</div>
           <Sheet open={optionsOpen} title="Tune, key and band" onClose={() => setOptionsOpen(false)}>
             {toolbar}
+            <label className="sheet-tempo"><span>Tempo <b>{tempo}</b> bpm</span>{tempoSlider}</label>
             <h3 className="learn-sub">Band</h3>
             {band}
             <button className="btn primary sheet-done" onClick={() => setOptionsOpen(false)}>Done</button>
