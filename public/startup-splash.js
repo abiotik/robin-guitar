@@ -2,11 +2,15 @@
 (() => {
 const layer = document.getElementById('startup-splash');
 const root = document.getElementById('root');
-// The full intro plays on the first launch only; later launches open the app
-// straight away. A visible "Skip intro" button ends it early.
+// The full intro plays on the first launch only. Later launches play a short
+// version: the last moment, the arrow in the target and the name (about 1.5 s).
+// A reload in the same session opens the app straight away. A visible
+// "Skip intro" button ends either version early.
+let shortIntro = false;
 try {
+  if (sessionStorage.getItem('robin-started')) { layer.remove(); return; }
   // Returning users (saved settings from before this flag) count as having seen it.
-  if (sessionStorage.getItem('robin-started') || localStorage.getItem('robin-intro-seen') || localStorage.getItem('gl-settings-v1')) { layer.remove(); return; }
+  shortIntro = !!(localStorage.getItem('robin-intro-seen') || localStorage.getItem('gl-settings-v1'));
   sessionStorage.setItem('robin-started', '1');
   localStorage.setItem('robin-intro-seen', '1');
 } catch { /* Storage is optional. */ }
@@ -201,7 +205,8 @@ function render(t) {
 
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const started = performance.now();
+const SHORT_FROM = 2.1; // seconds into the intro where the short version starts
+const started = performance.now() - (shortIntro ? SHORT_FROM * 1000 : 0);
 const endHoldMs = 800;
 let holdTimer = 0;
 let frame = 0;
@@ -248,7 +253,7 @@ reduced.addEventListener('change', motionChange);
 observer.observe(root, {childList:true});
 layer.onclick = skip; // a tap anywhere also skips
 const skipButton = layer.querySelector('.splash-skip');
-render(finished ? DUR : 0);
+render(finished ? DUR : shortIntro ? SHORT_FROM : 0);
 layer.hidden = false;
 root.inert = true;
 if (!finished) frame = requestAnimationFrame(tick);

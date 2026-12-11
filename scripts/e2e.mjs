@@ -745,7 +745,7 @@ await step('Start-up: the sound engine waits for the first tap; offline cache ig
   await ctx.close();
 });
 
-await step('Intro: full on the first launch with a visible Skip intro, not on later launches', async () => {
+await step('Intro: full on the first launch with a visible Skip intro, a short one on later launches', async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const p = await ctx.newPage();
   await p.goto(BASE);
@@ -754,8 +754,12 @@ await step('Intro: full on the first launch with a visible Skip intro, not on la
   await p.getByRole('heading', { name: 'Where should we start?' }).waitFor();
   const p2 = await ctx.newPage(); // a later launch: a new tab, same storage
   await p2.goto(BASE);
+  const t0 = Date.now();
+  await p2.locator('#startup-splash').waitFor({ state: 'detached', timeout: 4000 });
+  assert.ok(Date.now() - t0 < 3500, 'the later-launch intro is short');
+  await p2.reload(); // same session: straight in
   await p2.getByRole('heading', { level: 1 }).waitFor();
-  assert.equal(await p2.locator('#startup-splash').count(), 0, 'no intro on a later launch');
+  assert.equal(await p2.locator('#startup-splash').count(), 0, 'no intro on a reload');
   await ctx.close();
 });
 
