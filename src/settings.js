@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS = {
   leftHanded: false, // mirror every fretboard diagram
   a4: 440, // tuner reference pitch
   welcomed: false, // first-run welcome shown
+  playStep: true, // end lessons with "Play it on your guitar" (microphone)
 };
 
 // Saved learning progress means this person already chose a starting point

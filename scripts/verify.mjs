@@ -333,6 +333,19 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
   assert.ok(L.validProfile(p)); assert.ok(L.validProfile({ ...p, history: undefined }));
   assert.ok(!L.validProfile({ ...p, history: [{ day: '2026-12-01', lessonId: 'nope', right: 0, total: 0 }] }));
   assert.ok(!L.validProfile({ ...p, history: Array.from({ length: 31 }, () => p.history[0]) }));
+  // "Play it on your guitar": a fourth step known from the start; the lesson is finished before it, and skipping is fine.
+  eq(L.playTargets('letters'), [57, 59, 60, 62]); eq(L.playTargets('ii-v-i'), [50, 55, 48]); eq(L.playTargets('roman-numerals'), []);
+  for (const l of T.ALL_LESSONS) assert.ok(L.playTargets(l.id).length <= L.PLAY_MAX);
+  let pl = L.startPractice(L.startSession(L.chooseCourse(structuredClone(L.EMPTY), 0), 'letters', { today: '2026-12-01', seed: 'p1', play: true }));
+  eq(L.sessionStages(pl.session), ['learn', 'practice', 'play']);
+  while (pl.session.stage === 'practice') { const q = L.currentQuestion(pl.session); pl = L.continueSession(L.pickAnswer(pl, q.answer), { now: 3 }); }
+  assert.equal(pl.session.stage, 'play'); eq(pl.finished, ['letters'], 'finished before the play step'); assert.ok(L.validProfile(pl));
+  const playedP = L.finishPlay(pl, { hit: 3, total: 4 });
+  assert.equal(playedP.session.stage, 'done'); eq(playedP.session.results.played, { hit: 3, total: 4 }); assert.ok(L.validProfile(playedP));
+  const skippedP = L.finishPlay(pl, null);
+  assert.equal(skippedP.session.stage, 'done'); assert.equal(skippedP.session.results.played, undefined);
+  assert.ok(!L.sessionStages(L.startSession(pl, 'roman-numerals', { play: true }).session).includes('play'), 'no Play step without notes to play');
+  assert.ok(!L.validProfile({ ...pl, session: { ...pl.session, play: [] } }), 'a play stage needs notes');
   // The next day: warm-up questions come first, starting with unresolved mistakes.
   p = L.startSession(L.endSession({ ...p, mistakes: { letters: 2 } }), 'half-steps', { today: '2026-12-02', seed: 's2' });
   assert.equal(p.session.stage, 'warmup'); assert.equal(p.session.warmup[0].lesson, 'letters');

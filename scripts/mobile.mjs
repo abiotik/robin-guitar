@@ -168,6 +168,7 @@ await step('Learn by touch: placement intro, check, lesson steps, a wrong answer
     if (i === 0) await noOverflow(p, 'wrong-answer feedback');
     await p.getByRole('button', { name: 'Continue' }).tap();
   }
+  await p.getByRole('button', { name: 'Skip' }).tap(); // optional play step
   await p.getByRole('heading', { name: 'Lesson complete' }).waitFor();
   await noOverflow(p, 'lesson completion');
   await p.getByRole('button', { name: 'Finish for today' }).tap();

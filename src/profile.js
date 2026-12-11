@@ -31,12 +31,15 @@ function validSessionQuestion(q) {
 function validSession(s) {
   if (s === null) return true;
   return plainObject(s) && isDay(s.day) && s.day !== '' && !!lessonById(s.lessonId)
-    && ['warmup', 'learn', 'practice', 'done'].includes(s.stage) && isInt(s.step, 0, 20)
+    && ['warmup', 'learn', 'practice', 'play', 'done'].includes(s.stage)
+    && (s.play === undefined || (Array.isArray(s.play) && s.play.length <= 4 && s.play.every((m) => isInt(m, 0, 127))))
+    && (s.stage !== 'play' || s.play?.length > 0) && isInt(s.step, 0, 20)
     && (s.picked === null || isInt(s.picked, 0, 3)) && typeof s.repeat === 'boolean'
     && (s.hadWarmup === undefined || typeof s.hadWarmup === 'boolean')
     && Array.isArray(s.warmup) && Array.isArray(s.practice) && s.warmup.length + s.practice.length <= MAX_QUESTIONS
     && [...s.warmup, ...s.practice].every(validSessionQuestion)
     && plainObject(s.results) && isInt(s.results.right, 0, 99) && isInt(s.results.total, 0, 99) && s.results.right <= s.results.total
+    && (s.results.played === undefined || (plainObject(s.results.played) && isInt(s.results.played.total, 1, 4) && isInt(s.results.played.hit, 0, s.results.played.total)))
     && (s.results.newTotal === undefined || (isInt(s.results.newTotal, 0, 99) && isInt(s.results.newRight, 0, s.results.newTotal)))
     && Array.isArray(s.results.fixed) && s.results.fixed.length <= MAX_QUESTIONS && s.results.fixed.every((x) => typeof x === 'string' && x.length <= 400)
     && Array.isArray(s.results.open) && s.results.open.length <= MAX_QUESTIONS && s.results.open.every((x) => typeof x === 'string' && x.length <= 400);

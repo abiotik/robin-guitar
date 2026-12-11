@@ -110,6 +110,11 @@ await step('Lesson by keyboard: steps, a wrong answer with named answers, retry 
     await page.getByText('Correct.').waitFor();
     await page.keyboard.press('Enter');
   }
+  // The optional play step: the lesson already counts as finished, and Skip goes on.
+  await page.getByRole('heading', { name: 'Play it on your guitar' }).waitFor();
+  assert.equal((await page.locator('.session-steps').innerText()).replace(/\s+/g, ' ').trim(), 'Lesson (done) Practice (done) 3 Play');
+  assert.deepEqual((await profile()).finished, ['letters'], 'finished before the play step');
+  await page.getByRole('button', { name: 'Skip' }).click();
   await page.getByRole('heading', { name: 'Lesson complete' }).waitFor();
   await page.getByText('Mistakes you corrected').waitFor();
   await page.getByText('Next lesson: Half steps and whole steps.').waitFor();
@@ -523,6 +528,30 @@ await step('Microphone: chord-tone check hears C, E♭, G, B♭ for Cm7', async 
   await b.close();
 });
 
+await step('Microphone: the lesson play step hears A, B, C, D and Lesson complete reports it', async () => {
+  const notes = [57, 59, 60, 62].flatMap((m) => [{ midi: m, sec: 0.9 }, { midi: null, sec: 0.25 }]);
+  const file = join(tmp, 'letters.wav'); wav(file, [{ midi: null, sec: 0.6 }, ...notes, { midi: null, sec: 3 }]);
+  const { b, p } = await micPage(file, 'today');
+  await p.evaluate(() => {
+    const d = new Date(); const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    localStorage.setItem('gl-theory-course-v1', JSON.stringify({
+      version: 3, placement: { answers: [], done: true, source: 'self', known: [], intro: true }, course: 0, finished: ['letters'],
+      stats: { letters: { right: 4, total: 4 } }, mistakes: {}, lastDone: day, nudge: '', history: [{ day, lessonId: 'letters', right: 4, total: 4 }],
+      session: { day, lessonId: 'letters', stage: 'play', step: 0, picked: null, repeat: false, hadWarmup: false, play: [57, 59, 60, 62],
+        warmup: [], practice: [], results: { right: 4, total: 4, newRight: 4, newTotal: 4, fixed: [], open: [] } },
+    }));
+  });
+  await p.reload();
+  await p.getByRole('heading', { name: 'Play it on your guitar' }).waitFor();
+  assert.deepEqual(await p.locator('.play-notes li').allInnerTexts(), ['A', 'B', 'C', 'D']);
+  await p.getByRole('button', { name: 'Start listening' }).click();
+  await p.getByText('You played 4 of 4 notes.').waitFor({ timeout: 20000 });
+  await p.getByRole('button', { name: 'Continue' }).click();
+  await p.getByText('On your guitar: 4 of 4 notes.').waitFor();
+  await p.getByRole('heading', { name: 'You can now continue the note-letter sequence forwards and backwards from any letter.' }).waitFor();
+  await b.close();
+});
+
 await step('Microphone: a wrong note does not pass the check', async () => {
   const file = join(tmp, 'wrong.wav'); wav(file, [{ midi: 49, sec: 2.5 }, { midi: null, sec: 0.5 }]); // C♯ instead of C
   const { b, p } = await micPage(file, 'boxes');
@@ -691,6 +720,8 @@ await step('Accessibility: no WCAG 2 A/AA violations on any page, dark and light
       if (i === 0) { await q.getByText('Not quite.').waitFor(); await scan('wrong-answer feedback'); }
       await q.getByRole('button', { name: /^Continue/ }).click();
     }
+    await q.getByRole('heading', { name: 'Play it on your guitar' }).waitFor(); await scan('play step');
+    await q.getByRole('button', { name: 'Skip' }).click();
     await q.getByRole('heading', { name: 'Lesson complete' }).waitFor(); await scan('completion');
     await fresh.close();
   }

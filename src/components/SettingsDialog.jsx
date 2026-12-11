@@ -46,6 +46,10 @@ export default function SettingsDialog({ open, onClose }) {
           <div><b>Fretboard orientation</b><small>Mirror every neck diagram for left-handed players.</small></div>
           <Seg label="Fretboard orientation" value={settings.leftHanded} onChange={(v) => update({ leftHanded: v })} options={[[false, 'Right-handed'], [true, 'Left-handed']]} />
         </div>
+        {typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia && <div className="setting">
+          <div><b>Play check after lessons</b><small>End each lesson with an optional 30-second check on your guitar, using the microphone.</small></div>
+          <Seg label="Play check after lessons" value={settings.playStep !== false} onChange={(v) => update({ playStep: v })} options={[[true, 'On'], [false, 'Off']]} />
+        </div>}
         <div className="setting">
           <div><b>Starting point</b><small>Take the level check again or pick what you know. Finished lessons and scores stay.</small></div>
           <button className="btn" onClick={() => { update({ welcomed: false }); onClose(); }}>Choose where to start</button>

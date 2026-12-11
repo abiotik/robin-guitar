@@ -4,10 +4,12 @@ import { COURSES, PLACEMENT, lessonById } from '../theoryCourses.js';
 import { CHAPTERS, COURSE_INFO, LESSON_INFO, TOPICS, lessonSteps, noteLabels } from '../curriculum.js';
 import {
   answerPlacement, chooseCourse, continueSession, courseAccuracy, currentQuestion, dismissSuggestion,
-  endSession, finishPlacement, learnStep, lessonMastered, lessonScore, lessonsOf, loadProfile, morePractice, MORE_PRACTICE, nextLessonId,
+  endSession, finishPlacement, finishPlay, learnStep, lessonMastered, lessonScore, lessonsOf, loadProfile, morePractice, MORE_PRACTICE, nextLessonId,
   nextPlacementIndex, pickAnswer, practiceFor, recap, recommendedCourse, restartPlacement, saveProfile, sessionStages, startPractice, startSession,
-  suggestion, topicResults, undoPlacement, willWarmUp,
+  playTargets, suggestion, topicResults, undoPlacement, willWarmUp,
 } from '../learner.js';
+import { useSettings } from '../settings.js';
+import PlayStep from './PlayStep.jsx';
 import { recordLessonAnswer } from '../stats.js';
 import { playChord, stopAll } from '../audio.js';
 import { useDataVersion, useHotkeys } from '../hooks.js';
@@ -29,6 +31,9 @@ export default function Learn({ onNavigate }) {
   useEffect(() => { if (first.current) { first.current = false; return; } setP(loadProfile()); }, [version]);
   useEffect(() => () => stopAll(), []);
   const save = (next) => { setP(next); saveProfile(next); };
+  // The play step needs the setting on and a microphone the browser can use.
+  const { settings } = useSettings();
+  const play = settings.playStep !== false && micSupported();
 
   const go = {
     practice: () => {
@@ -55,11 +60,11 @@ export default function Learn({ onNavigate }) {
   // 3. A lesson just finished: what was learned and what comes next.
   if (p.session?.stage === 'done' && summaryOpen) {
     return <Completion p={p} onFinish={() => setSummaryOpen(false)} onMore={() => save(morePractice(p))}
-      onContinue={(id) => { setSummaryOpen(true); save(startSession(endSession(p), id, { warmup: false })); }}
+      onContinue={(id) => { setSummaryOpen(true); save(startSession(endSession(p), id, { warmup: false, play })); }}
       onNextCourse={(i) => { setSummaryOpen(true); save(chooseCourse(endSession(p), i)); }} />;
   }
   // 4. The course path with today's next action.
-  return <CourseHome p={p} save={(next) => { setPaused(false); save(next); }} go={go} onCourses={() => setView('courses')} onEvidence={() => setView('evidence')}
+  return <CourseHome p={p} play={play} save={(next) => { setPaused(false); save(next); }} go={go} onCourses={() => setView('courses')} onEvidence={() => setView('evidence')}
     onSummary={() => setSummaryOpen(true)} onResume={() => setPaused(false)} />;
 }
 
@@ -230,7 +235,7 @@ function startingPointLine(p) {
 }
 
 // ─── course home ────────────────────────────────────────────────────────
-function CourseHome({ p, save, go, onCourses, onEvidence, onSummary, onResume }) {
+function CourseHome({ p, play, save, go, onCourses, onEvidence, onSummary, onResume }) {
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
   const c = COURSES[p.course];
@@ -242,7 +247,7 @@ function CourseHome({ p, save, go, onCourses, onEvidence, onSummary, onResume })
   const tip = suggestion(p);
   const practice = practiceFor(p);
   const acc = courseAccuracy(p, p.course);
-  const start = (id) => save(startSession(endSession(p), id, { warmup: !doneToday }));
+  const start = (id) => save(startSession(endSession(p), id, { warmup: !doneToday, play }));
 
   return <div className="theory-path learn">
     <h1 ref={heading} tabIndex={-1}>Learn</h1>
@@ -265,7 +270,7 @@ function CourseHome({ p, save, go, onCourses, onEvidence, onSummary, onResume })
       </> : next ? <>
         <h2>Up next: {next.title}</h2>
         <p>{LESSON_INFO[nextId].outcome}</p>
-        <p className="muted">About {LESSON_MINUTES} minutes: {willWarmUp(p, nextId) ? 'a warm-up review, a short lesson, then practice with new notes.' : 'a short lesson, then practice with new notes.'}</p>
+        <p className="muted">About {LESSON_MINUTES} minutes: {willWarmUp(p, nextId) ? 'a warm-up review, a short lesson, then practice with new notes' : 'a short lesson, then practice with new notes'}{play && playTargets(nextId).length ? ', and a short check on your guitar.' : '.'}</p>
         <div className="learn-actions">
           <button className="btn primary learn-main" onClick={() => start(nextId)}><Play aria-hidden="true" /> Start today’s lesson</button>
         </div>
@@ -351,14 +356,22 @@ function RecapLine({ p }) {
 }
 
 // ─── session: warm-up, lesson steps, practice ──────────────────────────
-const STAGES = [['warmup', 'Warm-up'], ['learn', 'Lesson'], ['practice', 'Practice']];
+const STAGES = [['warmup', 'Warm-up'], ['learn', 'Lesson'], ['practice', 'Practice'], ['play', 'Play']];
+const micSupported = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
+const FLAT_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+// Labels for the play step: the lesson's own labels for its example notes,
+// plain note names for chord roots.
+function playLabels(lesson, targets) {
+  const own = noteLabels(lesson);
+  return targets.map((m, i) => (lesson.notes?.[i] === m ? own[i] : FLAT_NAMES[m % 12]));
+}
 function Session({ p, save, onLibrary, onPause }) {
   const s = p.session;
   const lesson = lessonById(s.lessonId);
   const course = COURSES[lesson.course];
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); window.scrollTo?.(0, 0); }, [s.stage]);
-  const order = ['warmup', 'learn', 'practice', 'done'];
+  const order = ['warmup', 'learn', 'practice', 'play', 'done'];
   const real = sessionStages(s);
   const stages = STAGES.filter(([id]) => real.includes(id));
   return <div className="theory-path learn">
@@ -372,7 +385,9 @@ function Session({ p, save, onLibrary, onPause }) {
         </li>;
       })}
     </ol>
-    {s.stage === 'learn' ? <LessonSteps p={p} save={save} onLibrary={onLibrary} /> : <QuestionCard p={p} save={save} />}
+    {s.stage === 'learn' ? <LessonSteps p={p} save={save} onLibrary={onLibrary} />
+      : s.stage === 'play' ? <PlayStep key={s.lessonId} targets={s.play} labels={playLabels(lesson, s.play)} onDone={(r) => save(finishPlay(p, r))} />
+        : <QuestionCard p={p} save={save} />}
     <button className="btn ghost learn-pause" onClick={onPause}>Stop for now · your place is saved</button>
   </div>;
 }
@@ -482,6 +497,7 @@ function Completion({ p, onFinish, onMore, onContinue, onNextCourse }) {
     <section className="card learn-hero completion">
       <p className="learn-step"><Check aria-hidden="true" /> {lesson.title}</p>
       <h2>{mastered ? 'You can now' : 'You’ve practised how to'} {LESSON_INFO[lesson.id].outcome.replace(/^./, (c) => c.toLowerCase())}</h2>
+      {r.played && <p>On your guitar: {r.played.hit} of {r.played.total} notes.</p>}
       <p>You answered {r.total} question{r.total === 1 ? '' : 's'}, {r.right} right first time.
         {!mastered && `${score.total !== r.total ? ` In the practice on this lesson, ${score.right} of ${score.total} were right first time.` : ''} A few more questions help it stick.`}</p>
       {r.fixed.length > 0 && <><h3 className="learn-sub">Mistakes you corrected</h3>

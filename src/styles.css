@@ -949,3 +949,15 @@ html { scrollbar-color: var(--border-strong) transparent; }
 /* Learn: "Yesterday / Today" line under the title. */
 .recap-line { margin: 0 0 16px; font-size: 16px; line-height: 1.5; color: var(--muted); max-width: 70ch; }
 .recap-line b { color: var(--text); font-weight: 600; }
+/* Lesson play step: the notes to play, a 30-second bar. */
+.play-notes { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 12px 0; }
+.play-notes li { min-width: 64px; min-height: 56px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 8px 12px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-s); font-size: 22px; font-weight: 600; background: var(--surface2); }
+.play-notes li.now { box-shadow: inset 0 0 0 2px var(--accent); }
+.play-notes li.done { border-color: var(--good-text); color: var(--good-text); }
+.play-notes li svg { width: 20px; height: 20px; }
+.play-timer { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.play-bar { flex: 1; height: 8px; border-radius: 4px; background: var(--surface2); border: 1px solid var(--border-strong); overflow: hidden; }
+.play-bar span { display: block; height: 100%; background: var(--accent); transition: width 1s linear; }
+.play-status { min-height: 1.5em; margin: 12px 0 0; }
+.play-where { margin: 16px 0 4px; }

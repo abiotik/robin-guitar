@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Lessons end with "Play it on your guitar"
+- After Practice, a lesson offers an optional step of about 30 seconds: play the lesson's notes (up to 4, any octave) while the microphone listens. Each note lights up when it's heard, a bar counts down, and a fret diagram shows one place to play each note. **Hear them** plays the notes first. **Skip** is always there.
+- The lesson already counts as finished before this step, and "You can now…" still depends only on the practice answers. Lesson complete adds "On your guitar: 3 of 4 notes."
+- What it plays: the example notes for 17 lessons, the chord roots for "Chords in a major key" and "Follow a ii–V–I", and nothing for Roman numerals. The steps show Play from the start whenever there's a play step.
+- Settings: **Play check after lessons** (on by default). It's hidden when the browser can't use a microphone, and in that case lessons have no play step.
+- It uses the existing note tracker and microphone code, with no new audio code. An e2e test plays A, B, C, D into a fake microphone.
+
 ### Learn: Yesterday / Today
 - A line under the Learn title picks up where you left off: "Yesterday: The seven note letters, 3 of 4 right. Today: Half steps and whole steps, about 5 minutes." It names the weekday for a lesson earlier in the week, and once today's lesson is finished it says "Today: …, done. Next: …". There is no line on the first day, and it never counts missed days.
 - The learner profile keeps a short history (up to 30 finished lessons, one per lesson and day). Older profiles without it fall back to the last finished lesson, and backups validate it.
