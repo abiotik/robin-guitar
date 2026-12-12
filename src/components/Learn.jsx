@@ -1,17 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Check, CircleDot, Circle, Dumbbell, Play, RotateCcw, Volume2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, CircleDot, Circle, Dumbbell, RotateCcw, Volume2 } from 'lucide-react';
 import { COURSES, PLACEMENT, lessonById } from '../theoryCourses.js';
 import { CHAPTERS, COURSE_INFO, LESSON_CHAPTER, LESSON_INFO, TOPICS, lessonSteps, noteLabels } from '../curriculum.js';
 import {
   answerPlacement, chooseCourse, continueSession, courseAccuracy, currentQuestion, dismissSuggestion,
   endSession, finishPlacement, finishPlay, learnStep, lessonsKnown, lessonMastered, lessonScore, lessonsOf, loadProfile, morePractice, MORE_PRACTICE, needsWorkedExample, nextLessonId,
   nextPlacementIndex, pickAnswer, practiceFor, recap, recommendedCourse, restartPlacement, saveProfile, sessionStages, startPractice, startSession,
-  playTargets, suggestion, topicResults, undoPlacement, willWarmUp,
+  suggestion, topicResults, undoPlacement,
 } from '../learner.js';
 import { useSettings } from '../settings.js';
 import { solfegeText } from '../theory.js';
 import PlayStep from './PlayStep.jsx';
 import { recordLessonAnswer } from '../stats.js';
+import PracticeWeek from './PracticeWeek.jsx';
+import PracticeSuggestion, { usePracticePlan } from './PracticeSuggestion.jsx';
+import { beginPlannedLesson, queueTrack } from '../practicePlan.js';
+import { reminderSupported } from '../reminder.js';
+import { ReminderSetting } from './SettingsDialog.jsx';
 import { playChord, stopAll } from '../audio.js';
 import { useDataVersion, useFocusOnChange, useHotkeys } from '../hooks.js';
 import Options, { NextButton } from './Options.jsx';
@@ -45,9 +50,11 @@ export default function Learn({ onNavigate }) {
   const go = {
     practice: () => {
       const target = practiceFor(p);
-      try { if (target) { localStorage.setItem('gl-track', target.track); localStorage.setItem('gl-journey-focus', target.level); } } catch { /* ignore */ }
+      // Opens that drill directly when it is unlocked; otherwise Practice shows it in its track.
+      if (target) queueTrack(target);
       onNavigate('journey');
     },
+    navigate: onNavigate,
     chapter: (i) => { try { localStorage.setItem('gl-theory-chapter', String(i)); } catch { /* ignore */ } onNavigate('theory'); },
   };
 
@@ -257,43 +264,28 @@ function CourseHome({ p, play, save, go, onCourses, onEvidence, onSummary, onRes
   const doneToday = p.session?.stage === 'done';
   const inProgress = p.session && !doneToday ? lessonById(p.session.lessonId) : null;
   const tip = suggestion(p);
+  const plan = usePracticePlan(p);
   const practice = practiceFor(p);
   const acc = courseAccuracy(p, p.course);
   const start = (id) => save(startSession(endSession(p), id, { warmup: !doneToday, play }));
 
-  return <div className="theory-path learn">
+  const act = (action) => {
+    if (action.kind === 'resume') onResume();
+    else if (action.kind === 'lesson') save(beginPlannedLesson(p, action, { play }));
+    else if (action.kind === 'course') save(chooseCourse(endSession(p), action.course));
+    else if (action.kind === 'track') { queueTrack(action); go.navigate('journey'); }
+    else go.navigate(action.route || 'today');
+  };
+
+  return <div className="theory-path learn daily-home">
     <h1 ref={heading} tabIndex={-1}>Learn</h1>
-    <RecapLine p={p} />
-    <section className="card learn-hero">
-      <p className="learn-step">Course {p.course + 1} of {COURSES.length} · {c.title}</p>
-      {inProgress ? <>
-        <h2>Continue: {inProgress.title}</h2>
-        <p>Your place is saved. Pick up where you stopped.</p>
-        <div className="learn-actions">
-          <button className="btn primary learn-main" onClick={onResume}><Play aria-hidden="true" /> Continue lesson</button>
-        </div>
-      </> : doneToday ? <>
-        <h2>Today’s lesson is done</h2>
-        <p>You finished <b>{lessonById(p.session.lessonId).title}</b>. {next ? 'Come back tomorrow for a warm-up and the next lesson, or keep going now.' : ''}</p>
-        <div className="learn-actions">
-          {next && <button className="btn primary learn-main" onClick={() => start(nextId)}>Continue learning: {next.title} <ArrowRight aria-hidden="true" /></button>}
-          <button className="btn" onClick={onSummary}>See today’s summary</button>
-        </div>
-      </> : next ? <>
-        <h2>Up next: {next.title}</h2>
-        <p>{nt(LESSON_INFO[nextId].outcome)}</p>
-        <p className="muted">About {LESSON_MINUTES} minutes: {willWarmUp(p, nextId) ? 'a warm-up review, a short lesson, then practice with new notes' : 'a short lesson, then practice with new notes'}{play && playTargets(nextId).length ? ', and a short check on your guitar.' : '.'}</p>
-        <div className="learn-actions">
-          <button className="btn primary learn-main" onClick={() => start(nextId)}><Play aria-hidden="true" /> Start today’s lesson</button>
-        </div>
-      </> : <>
-        <h2>You finished {c.title}</h2>
-        <p>{p.course < COURSES.length - 1 ? `Next comes ${COURSES[p.course + 1].title}: ${COURSES[p.course + 1].goal.toLowerCase()}` : 'That was the last course. Review any lesson, or practise in more keys.'}</p>
-        <div className="learn-actions">
-          {p.course < COURSES.length - 1 && <button className="btn primary learn-main" onClick={() => save(chooseCourse(p, p.course + 1))}>Start {COURSES[p.course + 1].title} <ArrowRight aria-hidden="true" /></button>}
-        </div>
-      </>}
-    </section>
+    <PracticeWeek onManage={() => go.navigate('progress')} />
+    <PracticeSuggestion plan={plan} onAction={act} preview onSummary={doneToday ? onSummary : undefined} />
+    {plan.kind === 'complete' && next && <button className="btn ghost daily-extra" onClick={() => start(nextId)}>Continue learning: {next.title} <ArrowRight aria-hidden="true" /></button>}
+    <div className="daily-library-link"><span>Put an idea on the guitar.</span><button className="btn ghost" onClick={() => go.navigate('chords')}>Find a chord <ArrowRight aria-hidden="true" /></button></div>
+    <details className="daily-course">
+      <summary>See your course: {c.title}</summary>
+      <RecapLine p={p} />
 
     {tip && <section className="card learn-tip" aria-labelledby="tip-title">
       <h2 id="tip-title" className="h-inline">{tip.kind === 'ahead' ? 'You’re ready for more' : 'A short review could help'}</h2>
@@ -349,6 +341,7 @@ function CourseHome({ p, play, save, go, onCourses, onEvidence, onSummary, onRes
         <button className="btn ghost" onClick={() => save(restartPlacement(p))}><RotateCcw aria-hidden="true" /> Retake the check</button>
       </div>
     </section>
+    </details>
   </div>;
 }
 
@@ -537,12 +530,11 @@ function Completion({ p, onFinish, onMore, onContinue, onNextCourse }) {
       <p>You answered {r.total} question{r.total === 1 ? '' : 's'}, {r.right} right first time.
         {r.first ? ` In the practice on this lesson: ${r.first.right} of ${r.first.total}, then ${score.right} of ${score.total} in the extra round.`
           : !mastered && score.total !== r.total ? ` In the practice on this lesson, ${score.right} of ${score.total} were right first time.` : ''}
-        {!mastered && ' A few more questions help it stick.'}</p>
-      {/* The next action sits right under the result, above the fold on a phone.
-          A lesson not yet mastered leads with another short round. */}
+        {!mastered && ' You can review this another day, or try a few more now.'}</p>
+      {/* Finishing is always the main action; extra practice remains optional. */}
       <div className="learn-actions">
-        {!mastered && <button className="btn primary learn-main" onClick={onMore}><RotateCcw aria-hidden="true" /> Try {MORE_PRACTICE} more</button>}
-        <button className={`btn${mastered ? ' primary learn-main' : ''}`} onClick={onFinish}>Finish for today</button>
+        <button className="btn primary learn-main" onClick={onFinish}>Finish for today</button>
+        {!mastered && <button className="btn" onClick={onMore}><RotateCcw aria-hidden="true" /> Try {MORE_PRACTICE} more</button>}
         {next && <button className="btn" onClick={() => onContinue(nextId)}>Continue learning <ArrowRight aria-hidden="true" /></button>}
         {nextCourse !== null && <button className="btn" onClick={() => onNextCourse(nextCourse)}>Start {COURSES[nextCourse].title} <ArrowRight aria-hidden="true" /></button>}
       </div>
@@ -550,6 +542,8 @@ function Completion({ p, onFinish, onMore, onContinue, onNextCourse }) {
         <ul className="learn-list">{r.fixed.map((x) => <li key={x}>{x}</li>)}</ul></>}
       {r.open.length > 0 && <><h3 className="learn-sub">Still to practise</h3>
         <ul className="learn-list">{r.open.map((x) => <li key={x}>{x}</li>)}</ul></>}
+      <PracticeWeek />
+      {reminderSupported() && <details className="completion-reminder"><summary>Set a practice reminder</summary><ReminderSetting /></details>}
       <h3 className="learn-sub">What comes next</h3>
       <p>{next ? <>Next lesson: <b>{next.title}</b>. </> : courseFinished ? <>You finished <b>{COURSES[lesson.course].title}</b>. </> : null}
         {reviewSoon.length ? `Your next warm-up reviews ${reviewSoon.slice(0, 2).join(' and ')}.` : 'Your next warm-up reviews lessons you’ve finished.'}</p>

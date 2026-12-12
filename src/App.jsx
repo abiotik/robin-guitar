@@ -2,7 +2,7 @@ import React, { Suspense, createContext, lazy, useEffect, useRef, useState } fro
 import {
   GraduationCap, Dumbbell, BookOpen, Layers, LayoutGrid, Target, Ear, Repeat, ListMusic, Guitar, Timer, BarChart3,
   Settings as SettingsIcon, Gauge, MoreHorizontal, X, Music2,
-  Info,
+  Info, Search,
 } from 'lucide-react';
 import TodayTab, { ChordSession } from './tabs/Today.jsx';
 // Learn (the home page) ships in the main file; every other page is its own
@@ -12,6 +12,7 @@ const JourneyTab = page(() => import('./tabs/Journey.jsx'));
 const TheoryTab = page(() => import('./tabs/Theory.jsx'));
 const ReferenceTab = page(() => import('./tabs/Reference.jsx'));
 const BoxesTab = page(() => import('./tabs/Boxes.jsx'));
+const ChordFinderTab = page(() => import('./tabs/ChordFinder.jsx'));
 const DrillTab = page(() => import('./tabs/Drill.jsx'));
 const EarTab = page(() => import('./tabs/EarTraining.jsx'));
 const TwoFiveOneTab = page(() => import('./tabs/TwoFiveOne.jsx'));
@@ -49,6 +50,7 @@ const TABS = [
   { id: '251', label: 'ii–V–I', icon: Repeat, comp: TwoFiveOneTab, parent: 'journey' },
   { id: 'reference', label: 'Scales & chords', icon: Layers, comp: ReferenceTab, parent: 'theory' },
   { id: 'boxes', label: 'Boxes & grips', icon: LayoutGrid, comp: BoxesTab, parent: 'theory' },
+  { id: 'chords', label: 'Find a chord', icon: Search, comp: ChordFinderTab, parent: 'theory' },
   { id: 'prog', label: 'Play-along', icon: ListMusic, comp: ProgressionsTab },
   { id: 'metronome', label: 'Metronome', icon: Timer, comp: MetronomeTab },
   { id: 'tuner', label: 'Tuner', icon: Gauge, comp: TunerTab },

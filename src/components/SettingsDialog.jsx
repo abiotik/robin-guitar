@@ -17,7 +17,7 @@ function Seg({ value, options, onChange, label }) {
 
 // Daily reminder (Android only): off by default; the notification permission
 // is asked for only when it is turned on.
-function ReminderSetting() {
+export function ReminderSetting() {
   const { settings, update } = useSettings();
   const r = { ...DEFAULT_REMINDER, ...settings.reminder };
   const [msg, setMsg] = useState('');

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useContext } from 'react';
-import { Lock, CheckCircle2, Play, Zap, Trophy, ArrowLeft, Volume2, Flame, Ear, Music2, ListMusic, Flag, Target, Guitar, Repeat, GraduationCap, Timer } from 'lucide-react';
+import { Lock, CheckCircle2, Play, Zap, Trophy, ArrowLeft, Volume2, Flame, Ear, Music2, ListMusic, Flag, Target, Guitar, Repeat, Timer } from 'lucide-react';
 import { SolfegeContext } from '../App.jsx';
 import {
   LEVELS, CHORD_PATH, EAR_PATH, SCALE_PATH, SCALE_LEVELS, PASS_POINTS, CP_QUESTIONS, CP_PASS,
@@ -13,7 +13,10 @@ import PlayOnGuitar from '../components/PlayOnGuitar.jsx';
 import { playChord, playMelodic, stopAll } from '../audio.js';
 import Options, { NextButton } from '../components/Options.jsx';
 import { COURSES } from '../theoryCourses.js';
-import { loadProfile, practiceFor } from '../learner.js';
+import { chooseCourse, endSession, loadProfile, saveProfile } from '../learner.js';
+import PracticeSuggestion, { usePracticePlan } from '../components/PracticeSuggestion.jsx';
+import { beginPlannedLesson } from '../practicePlan.js';
+import { useSettings } from '../settings.js';
 import { useFocusOnChange, useHotkeys } from '../hooks.js';
 import AchievementIcon from '../components/AchievementIcon.jsx';
 
@@ -70,7 +73,17 @@ export default function JourneyTab({ onNavigate }) {
     const t = localStorage.getItem('gl-track');
     return TRACKS[t] ? t : 'chords';
   });
-  const [view, setView] = useState({ mode: 'path' });
+  // "Next up" in Learn can send the learner straight into one drill-track level.
+  const [view, setView] = useState(() => {
+    let guided = null;
+    try { guided = JSON.parse(sessionStorage.getItem('gl-guided-track') || 'null'); sessionStorage.removeItem('gl-guided-track'); } catch { /* ignore */ }
+    const path = guided && TRACKS[guided.track]?.path;
+    const idx = path ? path.findIndex((x) => x.id === guided.level) : -1;
+    if (idx < 0 || !pathUnlocked(loadJourney(), path, idx)) return { mode: 'path' };
+    return { mode: path[idx].kind === 'checkpoint' ? 'checkpoint' : 'session', item: path[idx] };
+  });
+  const { settings } = useSettings();
+  const plan = usePracticePlan();
   // A theory course can send the learner to one Journey level.
   const [focus] = useState(() => localStorage.getItem('gl-journey-focus'));
   useEffect(() => { localStorage.removeItem('gl-journey-focus'); }, []);
@@ -90,15 +103,26 @@ export default function JourneyTab({ onNavigate }) {
   useEffect(() => { toast(checkAchievements()); }, []);
   const pickTrack = (t) => { setTrack(t); localStorage.setItem('gl-track', t); setView({ mode: 'path' }); };
   const exit = () => { setView({ mode: 'path' }); refresh(); };
+  const act = (a) => {
+    if (a.kind === 'track') {
+      const item = TRACKS[a.track].path.find((x) => x.id === a.level);
+      if (item) { pickTrack(a.track); setView({ mode: item.kind === 'checkpoint' ? 'checkpoint' : 'session', item }); }
+      return;
+    }
+    const p = loadProfile();
+    if (a.kind === 'lesson') saveProfile(beginPlannedLesson(p, a, { play: settings.playStep !== false }));
+    else if (a.kind === 'course') saveProfile(chooseCourse(endSession(p), a.course));
+    onNavigate(a.route || 'today');
+  };
 
   return (
     <div>
       {view.mode === 'path' && (
         <>
           <h1>Practice</h1>
-          <p className="sub">Short drills that turn what you learn into quick recall. The first one matches your theory course.</p>
+          <p className="sub">Short drills that turn what you learn into quick recall.</p>
           <Header />
-          <ForYourCourse onNavigate={onNavigate} onStart={(t, item) => { pickTrack(t); setView({ mode: item.kind === 'checkpoint' ? 'checkpoint' : 'session', item }); }} />
+          <PracticeSuggestion plan={plan} onAction={act} />
           <h2 className="h-inline drill-tracks-title">Drill tracks</h2>
           <div className="seg" style={{ marginBottom: 16 }}>
             {Object.entries(TRACKS).map(([id, t]) => (
@@ -140,31 +164,6 @@ export default function JourneyTab({ onNavigate }) {
 
 // The drill that matches the learner's current theory course (learner.js),
 // so Practice never suggests a different next step from Learn.
-function ForYourCourse({ onNavigate, onStart }) {
-  const profile = loadProfile();
-  const target = practiceFor(profile);
-  if (!target) {
-    return <section className="card next-step">
-      <h2>Start in Learn</h2>
-      <p className="muted">Practice suggestions follow your theory course. Find your starting point first.</p>
-      <button className="btn primary" onClick={() => onNavigate('today')}><GraduationCap aria-hidden="true" /> Go to Learn</button>
-    </section>;
-  }
-  const path = TRACKS[target.track].path;
-  const idx = path.findIndex((x) => x.id === target.level);
-  const item = path[idx];
-  const j = loadJourney();
-  const open = idx >= 0 && pathUnlocked(j, path, idx);
-  const done = item && levelState(j, item.id).done;
-  return <section className="card next-step">
-    <p className="learn-step">For your course · {COURSES[target.course].title}</p>
-    <h2>{target.name}</h2>
-    <p className="muted">{item.name !== target.name ? `${item.name} · ` : ''}{item.blurb}</p>
-    {open ? <button className="btn primary" onClick={() => onStart(target.track, item)} aria-label={`${done ? 'Practise again' : 'Start'}: ${target.name}`}><Play aria-hidden="true" /> {done ? 'Practise again' : 'Start'}</button>
-      : <p>This drill opens as you work through {COURSES[target.course].title} in Learn.</p>}
-  </section>;
-}
-
 function Header() {
   const streak = getStreak();
   if (streak < 1) return null;

@@ -24,7 +24,7 @@ const server = createServer(async (req, res) => {
   } catch { res.writeHead(404); res.end(); }
 }).listen(0);
 const BASE = `http://localhost:${server.address().port}/`;
-const ROUTES = ['today', 'journey', 'theory', 'reference', 'boxes', 'drill', 'ear', 'fretboard', '251', 'prog', 'metronome', 'tuner', 'progress'];
+const ROUTES = ['today', 'journey', 'theory', 'reference', 'boxes', 'chords', 'drill', 'ear', 'fretboard', '251', 'prog', 'metronome', 'tuner', 'progress'];
 
 // a short guitar-like tone sequence for the simulated microphone
 function wav(path, midis) {
@@ -156,7 +156,7 @@ await step('Learn by touch: placement intro, check, lesson steps, a wrong answer
   await noOverflow(p, 'placement result with evidence');
   await p.getByRole('button', { name: 'Start Notes and pitch' }).tap();
   await noOverflow(p, 'course home');
-  await p.getByRole('button', { name: /Start today’s lesson/ }).tap();
+  await p.getByRole('button', { name: /Start today’s practice/ }).tap();
   while (!(await p.getByRole('button', { name: /Start practice/ }).count())) await p.getByRole('button', { name: /^Next/ }).tap();
   await noOverflow(p, 'worked example');
   await p.getByRole('button', { name: /Start practice/ }).tap();

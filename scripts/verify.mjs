@@ -803,3 +803,46 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
   storage.resetProgress('all');
   console.log('PASS: Ear training and Chord drill answers count toward the open, unfinished drill-track level they practise.');
 }
+
+// ─── Chord finder: every shape is playable and sounds only its chord ───
+{
+  const finder = await load('src/chordFinder.js');
+  for (const root of theory.DRILL_ROOTS) for (const c of theory.ALL_CHORDS) {
+    const list = finder.voicingsFor(root, c.sym);
+    assert.ok(list.length > 0, `no shape for ${root}${c.sym}`);
+    assert.equal(new Set(list.map((v) => v.frets.join())).size, list.length, `${root}${c.sym}: duplicate shapes`);
+    for (const v of list) {
+      const played = v.frets.map((f, s) => (f === null ? null : { f, s })).filter(Boolean);
+      assert.ok(played.length >= 3, `${root}${c.sym} ${v.name}: fewer than 3 strings`);
+      for (const { f, s } of played) {
+        assert.ok(f >= 0 && f <= 17, `${root}${c.sym} ${v.name}: fret ${f}`);
+        assert.equal(v.midis[s], theory.TUNING[s] + f, 'sound matches the shape');
+        assert.ok(v.degs[s] !== null, `${root}${c.sym} ${v.name}: string ${s} is not a chord tone`);
+      }
+      assert.ok(v.degs.includes('1'), `${root}${c.sym} ${v.name}: no root`);
+      assert.ok(Math.max(...played.map((p) => p.f)) - Math.min(...played.map((p) => p.f).filter((x) => x > 0).concat(99)) <= 4, `${root}${c.sym} ${v.name}: stretch too wide`);
+    }
+  }
+  assert.equal(finder.voicingsFor('C', '')[0].name, 'Open position', 'open chords come first');
+  assert.equal(finder.voicingsFor('C', '')[0].frets.join(), ',3,2,0,1,0');
+  console.log('PASS: the chord finder gives every chord in every key a playable shape that sounds only chord tones.');
+}
+
+// ─── Daily practice: completion, rest days and the shared next step ───
+{
+  storage.resetProgress('all');
+  assert.equal(practice.setRestDay('2026-12-08'), true);
+  let week = practice.practiceWeek('2026-12-09');
+  assert.equal(week.length, 7); assert.equal(week[0].day, '2026-12-07', 'weeks start on Monday');
+  assert.equal(week[1].status, 'rest'); assert.equal(week[2].today, true); assert.equal(week[3].status, 'future');
+  assert.equal(practice.recordDailyCompletion('a', 'Lesson A', '2026-12-09'), true);
+  assert.equal(practice.recordDailyCompletion('b', 'Lesson B', '2026-12-09'), false, 'one completion per day');
+  assert.equal(practice.practiceWeek('2026-12-09')[2].status, 'complete');
+  assert.equal(practice.setRestDay('2026-12-09'), false, 'a practised day cannot become a rest day');
+  practice.markPracticeDay('2026-12-08');
+  assert.equal(practice.practiceWeek('2026-12-09')[1].status, 'active', 'practising on a rest day replaces the rest');
+  const b = JSON.parse(storage.exportBackup()); storage.importBackup(JSON.stringify(b));
+  b.data['gl-practice-v1'].rest = { bad: true }; assert.throws(() => storage.importBackup(JSON.stringify(b)));
+  storage.resetProgress('all');
+  console.log('PASS: weekly practice view, rest days and once-a-day completion; backups keep them.');
+}

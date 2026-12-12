@@ -69,6 +69,11 @@ export function importBackup(text) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(data.day) || !['review','learn','retry','play','done'].includes(data.stage) || !Number.isInteger(data.index) || data.index < 0 || data.index > 4 || !Number.isInteger(data.correct) || data.correct > 8 || !CHORD_LEVEL_IDS.has(data.lessonId) || !CHORD_LEVEL_IDS.has(data.reviewId) || !validObject(q) || !CHORD_LEVEL_IDS.has(q.levelId) || !DRILL_ROOTS.includes(q.root) || !Object.hasOwn(CHORD_BY_SYM, q.sym) || typeof q.prompt !== 'string' || !Array.isArray(q.options) || !q.options.length || q.options.length > 12 || q.options.filter(o => o.correct === true).length !== 1 || q.options.some(o => typeof o.label !== 'string' || typeof o.correct !== 'boolean') || !Array.isArray(q.explanation) || q.explanation.some(line => typeof line !== 'string') || (q.explanations !== undefined && (!Array.isArray(q.explanations) || q.explanations.length !== q.options.length || q.explanations.some(list => !Array.isArray(list) || list.some(line => typeof line !== 'string')))) || !(data.picked === null || (Number.isInteger(data.picked) && data.picked < q.options.length))) throw new Error('Invalid daily session.');
     }
     if (key === 'gl-practice-v1' && Object.keys(data).length && (!validObject(data.days) || Object.values(data.days).some(n => !Number.isFinite(n) || n < 0) || (data.goalMin !== undefined && (!Number.isFinite(data.goalMin) || data.goalMin < 1 || data.goalMin > 240)))) throw new Error('Invalid practice history.');
+    if (key === 'gl-practice-v1') {
+      const date = /^\d{4}-\d{2}-\d{2}$/;
+      if (data.rest !== undefined && (!validObject(data.rest) || Object.entries(data.rest).some(([day, value]) => !date.test(day) || value !== true))) throw new Error('Invalid rest days.');
+      if (data.completed !== undefined && (!validObject(data.completed) || Object.entries(data.completed).some(([day, item]) => !date.test(day) || !validObject(item) || typeof item.id !== 'string' || item.id.length > 100 || typeof item.title !== 'string' || item.title.length > 150))) throw new Error('Invalid completed sessions.');
+    }
   }
   const charts = backup.data[CHARTS_KEY];
   if (charts !== undefined) {

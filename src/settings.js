@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   welcomed: false, // first-run welcome shown
   playStep: true, // end lessons with "Play it on your guitar" (microphone)
   singleKeys: true, // one-key shortcuts (1–9, R, T, + and -); WCAG 2.1.4 lets people turn them off
+  weeklyGoal: 4, // flexible active days per week; independent of the consecutive-day streak
   reminder: { on: false, time: '19:00' }, // Android daily reminder (reminder.js)
 };
 

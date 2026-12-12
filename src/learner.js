@@ -7,6 +7,7 @@ import { COURSES, PLACEMENT, THEORY_KEY, generate, lessonById, makeRng, placemen
 import { EMPTY, HISTORY_MAX, migrateProfile } from './profile.js';
 import { placeInJourney } from './journey.js';
 import { localDay, readData, writeData } from './storage.js';
+import { recordDailyCompletion } from './practice.js';
 
 export { EMPTY, PROFILE_VERSION, validProfile, migrateProfile } from './profile.js';
 export const WARMUP_MAX = 2; // review questions before the new lesson
@@ -21,7 +22,13 @@ export function loadProfile(today = localDay()) {
   if (['done', 'play'].includes(profile.session?.stage) && profile.session.day !== today) profile.session = null;
   return profile;
 }
-export const saveProfile = (p) => writeData(THEORY_KEY, p);
+export const saveProfile = (p) => {
+  const saved = writeData(THEORY_KEY, p);
+  if (saved && p.session?.stage === 'done' && p.session.completedOn) {
+    recordDailyCompletion(`${p.session.day}:${p.session.lessonId}`, lessonById(p.session.lessonId).title, p.session.completedOn);
+  }
+  return saved;
+};
 
 // ─── placement ───────────────────────────────────────────────────────────
 // Two questions per topic, in course order. The check stops early once two
@@ -140,7 +147,9 @@ export const dismissSuggestion = (p, key) => ({ ...p, nudge: key });
 // lessons from earlier days.
 function warmupLessons(p, lessonId, r) {
   const missed = Object.entries(p.mistakes).filter(([id, n]) => n > 0 && id !== lessonId).sort((a, b) => b[1] - a[1]).map(([id]) => id);
-  const rest = r.shuffle(p.finished.filter((id) => id !== lessonId && !missed.includes(id)));
+  // Least recently completed first; ties are stable within the day's seeded session.
+  const last = Object.fromEntries((p.history || []).map(h => [h.lessonId, h.day]));
+  const rest = r.shuffle(p.finished.filter((id) => id !== lessonId && !missed.includes(id))).sort((a, b) => (last[a] || '').localeCompare(last[b] || ''));
   return [...missed, ...rest].slice(0, WARMUP_MAX);
 }
 // Whether starting this lesson now would begin with a warm-up.
@@ -268,6 +277,7 @@ export function continueSession(p, { now = Date.now() } = {}) {
   // After practice: the optional play step when the session has one, else done.
   // The lesson counts as finished either way; the play step never blocks it.
   if (!list.length) session = part === 'warmup' ? { ...session, stage: 'learn', step: 0 } : { ...session, stage: s.play?.length ? 'play' : 'done' };
+  if (session.stage === 'done') session.completedOn = localDay();
   let next = { ...p, session };
   if (part === 'practice' && !list.length) next = completeLesson(next);
   return next;
@@ -277,7 +287,7 @@ export function finishPlay(p, result) {
   const s = p.session;
   if (!s || s.stage !== 'play') return p;
   const results = result ? { ...s.results, played: { hit: Math.min(result.hit, result.total), total: result.total } } : s.results;
-  return { ...p, session: { ...s, stage: 'done', results } };
+  return { ...p, session: { ...s, stage: 'done', completedOn: localDay(), results } };
 }
 
 // ─── "Play it on your guitar": notes for the step after practice ────────

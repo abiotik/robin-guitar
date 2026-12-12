@@ -1,5 +1,5 @@
 import React, { useState, useContext, useEffect } from 'react';
-import { Layers, LayoutGrid } from 'lucide-react';
+import { Layers, LayoutGrid, Search } from 'lucide-react';
 import { SolfegeContext } from '../App.jsx';
 import {
   majorScale, noteForDegree, chordNotes, dn, dchord, ddeg, jazzBlues,
@@ -238,6 +238,7 @@ export default function TheoryTab({ onNavigate }) {
       <h1>Library</h1>
       <p className="sub">Reference to read whenever you like. Your lessons in Learn link here when a chapter goes deeper.</p>
       <div className="tool-grid library-links">
+        <button className="tool-card" onClick={() => onNavigate?.('chords')}><Search aria-hidden="true" /><span><b>Find a chord</b><small>Type a chord name, see where to play it and hear it.</small></span></button>
         <button className="tool-card" onClick={() => onNavigate?.('reference')}><Layers aria-hidden="true" /><span><b>Scales & chords</b><small>Every scale and chord, spelled in any key.</small></span></button>
         <button className="tool-card" onClick={() => onNavigate?.('boxes')}><LayoutGrid aria-hidden="true" /><span><b>Boxes & grips</b><small>Scale boxes and chord shapes on the neck.</small></span></button>
       </div>

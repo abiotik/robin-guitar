@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Flame } from 'lucide-react';
 import AchievementIcon from '../components/AchievementIcon.jsx';
+import PracticeWeek, { PracticeRhythm } from '../components/PracticeWeek.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 
 const RESET_SCOPES = {
@@ -120,6 +121,8 @@ export default function ProgressTab({ onNavigate }) {
     <div>
       <h1>Progress</h1>
       <p className="sub">Your course, streak, achievements and accuracy.</p>
+      <PracticeWeek showEmpty />
+      <PracticeRhythm />
       <StreakLine />
       <CourseCard p={profile} onNavigate={onNavigate} />
 

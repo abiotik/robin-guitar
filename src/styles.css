@@ -1086,3 +1086,117 @@ html { scrollbar-color: var(--border-strong) transparent; }
 }
 /* Phones: a bar moved into view by keyboard stays clear of the pinned controls. */
 .main:has(.pinned-transport) .bar-cell, .main:has(.pinned-transport) .bar-cell button { scroll-margin-bottom: calc(72px + 150px + env(safe-area-inset-bottom)); }
+
+/* ─── Daily practice: one next step, the week, and a clear finish ─── */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.field-error { color: var(--bad-text); margin: 8px 0 0; font-size: 15px; }
+.daily-home { max-width: 860px; }
+.daily-first { color: var(--muted); margin: 0 0 16px; }
+
+.practice-week { margin: 0 0 20px; max-width: 860px; }
+.week-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; font-weight: 600; }
+.week-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.week-days li { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.week-mark { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--border-strong); display: grid; place-items: center; background: var(--surface); }
+.week-mark svg { width: 20px; height: 20px; }
+.week-days li.future .week-mark { border-style: dashed; border-color: var(--border); }
+.week-days li.complete .week-mark { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--accent-contrast); }
+.week-days li.active .week-mark { border-color: var(--accent-strong); }
+.week-days li.rest .week-mark { color: var(--muted); }
+.week-days li.today > span:first-child { color: var(--text); font-weight: 700; }
+.week-days li.today .week-mark { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--text); }
+.week-dot, .week-key-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent-strong); display: inline-block; }
+.week-key { display: flex; gap: 16px; flex-wrap: wrap; margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.week-key > span { display: inline-flex; align-items: center; gap: 6px; }
+.week-key svg { width: 14px; height: 14px; }
+
+.next-practice { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; max-width: 860px; }
+.next-practice.daily-focus { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; align-items: center; padding: 28px; box-shadow: var(--shadow); }
+.next-practice.daily-focus.practice-finished { grid-template-columns: minmax(0, 1fr) auto; }
+.practice-context { margin: 0; font-size: 14px; font-weight: 600; color: var(--accent); display: inline-flex; align-items: center; gap: 6px; }
+.practice-context svg { width: 16px; height: 16px; }
+.next-practice h2 { margin: 6px 0 8px; font-size: 26px; line-height: 1.2; }
+.daily-focus h2 { font-size: 32px; }
+.practice-outcome { font-size: 18px; margin: 0 0 8px; }
+.practice-reason { color: var(--muted); margin: 0 0 16px; }
+.practice-start { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.practice-start p { margin: 0; }
+.daily-start { min-height: 56px; padding: 12px 24px; font-size: 17px; }
+.practice-optional { gap: 12px; flex-wrap: wrap; }
+.daily-done-mark { width: 88px; height: 88px; border-radius: 50%; background: var(--accent-strong); color: var(--accent-contrast); display: grid; place-items: center; }
+.daily-done-mark svg { width: 44px; height: 44px; stroke-width: 2.5; }
+
+.lesson-preview { background: var(--board); border-radius: var(--radius-s); padding: 20px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.preview-notes { display: flex; gap: 8px; flex-wrap: wrap; }
+.preview-note { min-width: 48px; height: 48px; padding: 0 8px; border-radius: 24px; display: grid; place-items: center; font-weight: 700; font-size: 18px; background: var(--surface); border: 1.5px solid var(--border-strong); transition: background 0.12s, color 0.12s; }
+.preview-notes.many .preview-note { min-width: 40px; height: 40px; font-size: 16px; }
+.preview-note.sounding { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--accent-contrast); }
+.preview-caption { margin: 0; color: var(--muted); font-size: 15px; }
+.example-preview p { margin: 0; font-size: 18px; font-weight: 600; }
+
+.daily-extra { margin: -8px 0 20px; }
+.daily-library-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin-bottom: 20px; max-width: 860px; }
+.daily-library-link > span { color: var(--muted); }
+.daily-course { max-width: 860px; }
+.daily-course > summary, .completion-reminder > summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; font-weight: 600; color: var(--accent); }
+.daily-course[open] > summary { margin-bottom: 12px; }
+.completion-reminder { margin: 8px 0; }
+.rhythm-settings { margin-bottom: 20px; }
+.rhythm-settings select { min-height: 48px; margin-left: 8px; }
+
+@media (max-width: 700px) {
+  .next-practice, .next-practice.daily-focus { padding: 20px; }
+  .next-practice.daily-focus { grid-template-columns: 1fr; gap: 20px; }
+  .next-practice.daily-focus.practice-finished { grid-template-columns: 1fr; }
+  .daily-focus h2 { font-size: 26px; }
+  .daily-done-mark { display: none; }
+  .daily-start { width: 100%; justify-content: center; }
+  .practice-start { align-items: stretch; }
+  .week-mark { width: 36px; height: 36px; }
+  .week-days { gap: 4px; }
+}
+
+/* ─── Find a chord (detail page) ─── */
+.chord-finder { max-width: 960px; }
+.finder-search { margin-bottom: 16px; max-width: 520px; }
+.finder-search label { display: block; font-weight: 600; margin-bottom: 6px; }
+.finder-search-row { display: flex; gap: 8px; }
+.finder-search-row input { flex: 1; min-width: 0; min-height: 48px; font-size: 17px; padding: 8px 12px; border-radius: var(--radius-s); border: 1.5px solid var(--border-strong); background: var(--surface); color: var(--text); }
+.finder-pickers { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+.finder-quality { gap: 12px; align-items: center; flex-wrap: wrap; }
+.finder-more select { min-height: 48px; }
+.finder-detail { padding: 24px; }
+.finder-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.finder-head h2 { font-size: 40px; line-height: 1.05; margin: 0; }
+.finder-name { margin: 4px 0 0; color: var(--muted); }
+.finder-spelling { display: flex; gap: 8px; margin: 0; flex-wrap: wrap; }
+.finder-spelling > span { display: flex; flex-direction: column; align-items: center; min-width: 52px; padding: 6px 8px; border-radius: var(--radius-s); background: var(--surface2); }
+.finder-spelling b { font-size: 20px; }
+.finder-spelling small { color: var(--muted); font-size: 13px; }
+.finder-spelling > span.left-out { background: transparent; border: 1.5px dashed var(--border-strong); }
+.finder-shape-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.finder-shape-nav p { margin: 0; flex: 1; text-align: center; }
+.finder-shape-nav .icon-btn { width: 48px; height: 48px; border: 1px solid var(--border-strong); }
+.finder-shape-nav .icon-btn:disabled { opacity: 0.4; cursor: default; }
+.finder-neck { display: flex; justify-content: center; background: var(--board); border-radius: var(--radius-s); padding: 12px 8px; }
+.finder-neck .fret-diagram { width: 100%; }
+.finder-desc { margin: 12px 0 16px; }
+.finder-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.finder-actions .seg { margin-left: auto; }
+.finder-practice { margin-top: 24px; }
+@media (max-width: 700px) {
+  .finder-detail { padding: 16px; }
+  .finder-head h2 { font-size: 34px; }
+  .finder-actions .btn { flex: 1 1 100%; justify-content: center; }
+  .finder-actions .seg { margin-left: 0; width: 100%; }
+  .finder-neck { padding: 8px 0; }
+}
+.week-key { align-items: center; }
+.week-manage { margin-left: auto; min-height: 48px; color: var(--accent); }
+@media (max-width: 700px) {
+  .finder-pickers { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .finder-pickers .key-row, .finder-quality { margin: 0; }
+  .finder-quality > .muted { display: none; }
+  .finder-more { flex: 1; min-width: 150px; }
+  .finder-more select { width: 100%; }
+}

@@ -28,7 +28,7 @@ const errors = [];
 const results = [];
 async function step(name, fn) {
   const t0 = Date.now(); try { await fn(); results.push(`  ✓ ${name}`); console.log(`  ✓ ${name} (${Date.now() - t0} ms)`); }
-  catch (e) { results.push(`  ✗ ${name}: ${e.message.split("\n")[0]}`); console.log(`  ✗ ${name}: ${e.message.split("\n")[0]}`); process.exitCode = 1; }
+  catch (e) { if (process.env.FAIL_SHOTS) await page.screenshot({ path: `${process.env.FAIL_SHOTS}/${results.length}.png`, fullPage: true }).catch(() => {}); results.push(`  ✗ ${name}: ${e.message.split("\n")[0]}`); console.log(`  ✗ ${name}: ${e.message.split("\n").slice(0,3).join(" | ")}`); process.exitCode = 1; }
 }
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 const page = await ctx.newPage();
@@ -74,14 +74,19 @@ await step('Uncertain learner: the check stops early, explains its evidence, and
   await page.getByRole('button', { name: 'Start Notes and pitch' }).click();
   await page.getByRole('heading', { name: 'Up next: The seven note letters' }).waitFor();
   // Practice recommends the drill for this course, never a different path.
+  // Practice shows the same next step as Learn; the course card links to its drill.
+  await page.getByText('See your course: Notes and pitch').click();
   await page.getByRole('button', { name: /Practise Half and whole steps by ear/ }).click();
-  await page.getByText('For your course · Notes and pitch').waitFor();
-  await page.getByRole('heading', { name: 'Half and whole steps by ear' }).waitFor();
+  // The course card's drill button opens that drill directly.
+  await page.locator('main').getByRole('button', { name: 'Practice', exact: true }).waitFor();
+  await page.locator('.option').first().waitFor();
+  await page.locator('main').getByRole('button', { name: 'Practice', exact: true }).click();
+  await page.locator('.next-practice h2').getByText('Up next: The seven note letters').waitFor();
 });
 
 await step('Lesson by keyboard: steps, a wrong answer with named answers, retry after one more, completion', async () => {
   await page.goto(`${BASE}#/today`);
-  await page.getByRole('button', { name: /Start today’s lesson/ }).click();
+  await page.getByRole('button', { name: /Start today’s practice/ }).click();
   await page.getByText('New words').waitFor();
   for (let i = 0; i < 4 && !(await page.getByRole('button', { name: /Start practice/ }).count()); i++) await page.keyboard.press('ArrowRight');
   await page.getByRole('button', { name: 'Play A' }).first().waitFor(); // playable worked example
@@ -120,9 +125,11 @@ await step('Lesson by keyboard: steps, a wrong answer with named answers, retry 
   await page.getByText('Next lesson: Half steps and whole steps.').waitFor();
   assert.deepEqual((await profile()).finished, ['letters']);
   await page.getByRole('button', { name: 'Finish for today' }).click();
-  await page.getByRole('heading', { name: 'Today’s lesson is done' }).waitFor();
+  await page.getByRole('heading', { name: 'Today’s practice is done' }).waitFor();
   await page.reload();
-  await page.getByRole('heading', { name: 'Today’s lesson is done' }).waitFor();
+  await page.getByRole('heading', { name: 'Today’s practice is done' }).waitFor();
+  await page.locator('.practice-week li.today.complete').waitFor(); // the week marks today's finished session
+  await page.getByText(/^See your course/).click();
   await page.locator('.lesson-rows li.done').getByText('Done').waitFor();
   await page.locator('.lesson-rows li.current').getByText('Up next').waitFor();
   // The hero card already says today's lesson is done, so the recap line has nothing to add on the first day.
@@ -131,10 +138,12 @@ await step('Lesson by keyboard: steps, a wrong answer with named answers, retry 
 
 await step('Returning the next day: warm-up on yesterday’s lesson, then the next lesson', async () => {
   await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('gl-theory-course-v1')); p.session.day = '2020-01-01'; p.lastDone = '2020-01-01'; p.history = p.history.map((h) => ({ ...h, day: '2020-01-01' })); p.mistakes = { letters: 1 }; localStorage.setItem('gl-theory-course-v1', JSON.stringify(p)); });
+  await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('gl-practice-v1')); d.completed = { '2020-01-01': Object.values(d.completed)[0] }; d.days = { '2020-01-01': 1 }; localStorage.setItem('gl-practice-v1', JSON.stringify(d)); });
   await page.reload();
   await page.getByRole('heading', { name: 'Up next: Half steps and whole steps' }).waitFor();
+  await page.getByText(/^See your course/).click();
   assert.match(await page.locator('.recap-line').innerText(), /^Last time: The seven note letters, \d of 4 right\. Today: Half steps and whole steps, about 5 minutes\.$/);
-  await page.getByRole('button', { name: /Start today’s lesson/ }).click();
+  await page.getByRole('button', { name: /Start today’s practice/ }).click();
   await page.getByText('Warm-up · review of The seven note letters').waitFor();
   await page.getByRole('heading', { name: 'Half steps and whole steps', level: 1 }).waitFor();
   await page.getByRole('button', { name: /Stop for now/ }).click();
@@ -143,6 +152,10 @@ await step('Returning the next day: warm-up on yesterday’s lesson, then the ne
 
 await step('Knowledgeable learner: retake, all right, then choose another course', async () => {
   await page.goto(`${BASE}#/today`);
+  // A lesson left open earlier: stop for now so the daily home shows.
+  await page.locator('.daily-home, .learn-pause').first().waitFor();
+  if (await page.locator('.learn-pause').isVisible()) await page.locator('.learn-pause').click();
+  await page.getByText(/^See your course/).click();
   await page.getByRole('button', { name: 'Retake the check' }).click();
   await page.getByRole('heading', { name: 'How the check works' }).waitFor(); // intro before the first question
   await page.getByRole('button', { name: /Start the check/ }).click();
@@ -212,9 +225,13 @@ await step('Chord session: missed question returns until answered correctly', as
 });
 
 await step('Practice: the drill for the course answers and advances', async () => {
-  await page.goto(`${BASE}#/journey`);
-  await page.getByRole('heading', { name: 'Practice', level: 1 }).waitFor();
-  await page.locator('.next-step .btn.primary').click();
+  await page.goto(`${BASE}#/today`);
+  // A lesson left open earlier: stop for now so the daily home shows.
+  await page.locator('.daily-home, .learn-pause').first().waitFor();
+  if (await page.locator('.learn-pause').isVisible()) await page.locator('.learn-pause').click();
+  await page.getByText(/^See your course/).click();
+  await page.locator('.daily-course').getByRole('button', { name: /^Practise / }).click();
+  await page.locator('.option').first().waitFor();
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press('2');
     await page.locator('.explain').waitFor();
@@ -222,6 +239,24 @@ await step('Practice: the drill for the course answers and advances', async () =
   }
   await page.locator('main').getByRole('button', { name: 'Practice', exact: true }).click();
   await page.getByRole('heading', { name: 'Practice', level: 1 }).waitFor();
+});
+
+await step('Find a chord: a typed name shows its shapes, sound and spelling', async () => {
+  await page.goto(`${BASE}#/theory`);
+  await page.getByRole('button', { name: /Find a chord/ }).click();
+  await page.getByRole('heading', { name: 'Find a chord', level: 1 }).waitFor();
+  await page.getByLabel('Chord name').fill('Bb7');
+  await page.getByRole('button', { name: 'Find', exact: true }).click();
+  await page.getByRole('heading', { name: 'B♭7', level: 2 }).waitFor();
+  const first = await page.locator('.finder-shape-nav p').innerText();
+  await page.getByRole('button', { name: 'Next shape' }).click();
+  assert.notEqual(await page.locator('.finder-shape-nav p').innerText(), first, 'the next shape shows');
+  await page.getByLabel('Chord name').fill('Hm7');
+  await page.getByRole('button', { name: 'Find', exact: true }).click();
+  await page.getByText('Try a name like').waitFor();
+  await page.getByRole('heading', { name: 'B♭7', level: 2 }).waitFor(); // a typo keeps the last chord
+  await page.reload();
+  await page.getByRole('heading', { name: 'B♭7', level: 2 }).waitFor(); // remembered
 });
 
 await step('Hash routing: Back returns to the previous page', async () => {
@@ -568,7 +603,7 @@ await step('Microphone: a wrong note does not pass the check', async () => {
 await step('Microphone with real guitar recordings: tuner and Cdim7 chord-tone check', async () => {
   let ffmpeg = true; try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); } catch { ffmpeg = false; }
   if (!ffmpeg) { console.log('    (skipped: ffmpeg not installed)'); return; }
-  const SAMPLES = new URL('../public/samples/guitar/', import.meta.url).pathname;
+  const SAMPLES = fileURLToPath(new URL('../public/samples/guitar/', import.meta.url));
   const toWav = (inputs, out) => {
     // each sample: 1.1 s of the recording, then 0.3 s of silence
     const args = ['-v', 'quiet', '-y'];
@@ -709,7 +744,7 @@ await step('Accessibility: no WCAG 2 A/AA violations on any page, dark and light
     for (let i = 0; i < 4; i++) await q.getByRole('button', { name: 'I’m not sure yet' }).click();
     await q.getByRole('heading', { name: 'Your starting suggestion' }).waitFor(); await q.getByText('See the questions').first().click(); await scan('placement evidence');
     await q.getByRole('button', { name: 'Start Notes and pitch' }).click(); await q.getByRole('heading', { name: /Up next/ }).waitFor(); await scan('course home');
-    await q.getByRole('button', { name: /Start today’s lesson/ }).click(); await q.getByText('New words').waitFor(); await scan('lesson step');
+    await q.getByRole('button', { name: /Start today’s practice/ }).click(); await q.getByText('New words').waitFor(); await scan('lesson step');
     while (!(await q.getByRole('button', { name: /Start practice/ }).count())) await q.getByRole('button', { name: /^Next/ }).click();
     await scan('worked example');
     await q.getByRole('button', { name: /Start practice/ }).click();
