@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Ear training fixes
+- Interval answers come only from the intervals you're practising: always the 4 closest to the one played (all of them if your set has fewer than 4). A new learner no longer sees a 4th, tritone or 5th next to a major 3rd, so nothing can be guessed by elimination.
+- You can answer while the sound is still playing. **Replay** is still there.
+
 ### Play-along removed
 - The Play-along page, its chord-chart editor and the "Use it on your guitar" card at the end of a course are gone. Old links to Play-along open Practice, and its saved settings are ignored. Chord charts you saved earlier stay in your backups.
 

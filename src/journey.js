@@ -420,7 +420,8 @@ export const EAR_PATH = [
 // Ear questions: play the interval (nylon voice), identify it.
 const EAR_LO = 52; // E3
 const EAR_HI = 67; // G4
-// Answers: always 4 close intervals around the one played (closeIntervals).
+// Answers: the 4 intervals closest to the one played, all from the level's
+// pool (closeIntervals), so an interval not yet met never appears.
 // Half the questions play the level's new interval, the rest one from its
 // pool, which keeps the earlier intervals in the mix.
 export function makeEarQuestion(item) {
@@ -430,7 +431,7 @@ export function makeEarQuestion(item) {
   return {
     type: 'ear', levelId: item.id, st, root, midis: [root, root + st],
     prompt: 'Which interval do you hear?',
-    options: closeIntervals(st).map((o) => ({ label: iname(o), st: o, correct: o === st })),
+    options: closeIntervals(st, item.pool).map((o) => ({ label: iname(o), st: o, correct: o === st })),
     explain: (chosen) => [
       chosen && !chosen.correct
         ? `You picked ${iname(chosen.st)} (${chosen.st} semitone${chosen.st > 1 ? 's' : ''}). This was a ${iname(st)}: ${st} semitone${st > 1 ? 's' : ''}.`

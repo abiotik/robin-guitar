@@ -279,16 +279,26 @@ export function scalePositions(root, degrees, maxFret = 15) {
   return out;
 }
 
-// Ear training answers: always 4 close intervals, a run of 4 neighbouring
-// sizes in semitones (1–12) that holds the one played. The run's position is
-// random, so the place of the right answer in the sorted list says nothing.
+// Ear training answers: the 4 intervals closest to the one played, taken only
+// from the pool the learner is practising (sizes in semitones, 1–12), so an
+// interval they have not met never shows up and can't be ruled out by
+// elimination. A pool of fewer than 4 gives all of it (at least 2 answers).
+// The answers are a run of neighbouring pool sizes that holds the one played;
+// among the tightest runs one is picked at random, so the place of the right
+// answer in the sorted list says nothing.
 export const EAR_CHOICES = 4;
-// min/max: keep every answer inside a range of sizes (the learner's level).
-export function closeIntervals(st, random = Math.random, min = 1, max = 12) {
-  const lo = Math.max(min, st - EAR_CHOICES + 1);
-  const hi = Math.min(max - EAR_CHOICES + 1, st);
-  const start = lo + Math.floor(random() * (hi - lo + 1));
-  return Array.from({ length: EAR_CHOICES }, (_, i) => start + i);
+export const ALL_INTERVAL_SIZES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+export function closeIntervals(st, pool = ALL_INTERVAL_SIZES, random = Math.random) {
+  let sizes = [...new Set([...pool, st])].filter((x) => Number.isInteger(x) && x >= 1 && x <= 12).sort((a, b) => a - b);
+  if (sizes.length < 2) sizes = [...new Set([st, st === 12 ? 11 : st + 1])].sort((a, b) => a - b);
+  const n = Math.min(EAR_CHOICES, sizes.length);
+  const at = sizes.indexOf(st);
+  const runs = [];
+  for (let i = Math.max(0, at - n + 1); i <= Math.min(at, sizes.length - n); i++) runs.push(sizes.slice(i, i + n));
+  const span = (r) => r[r.length - 1] - r[0];
+  const tight = Math.min(...runs.map(span));
+  const best = runs.filter((r) => span(r) === tight);
+  return best[Math.min(best.length - 1, Math.floor(random() * best.length))];
 }
 
 // "Play scale": one clean ascending run from the lowest root in the window,

@@ -48,14 +48,13 @@ function makeIntervalQuestion(keys, focus) {
   const play = (semis) => playMelodic([base, base + semis], INTERVAL_GAP, 0.55, 'nylon');
   return {
     prompt: <>Which interval is this?<span className="prompt-note">Played low note first, then high.</span></>,
-    // At "Your level" every answer is an interval of that level.
-    options: closeIntervals(target.semis, Math.random, keys ? Math.min(...sizes) : 1, keys ? Math.max(...sizes) : 12).map((n) => ({ key: BY_SEMIS[n].key, label: BY_SEMIS[n].label })),
+    // Every answer is an interval of the pool being practised ("Your level" or All).
+    options: closeIntervals(target.semis, sizes).map((n) => ({ key: BY_SEMIS[n].key, label: BY_SEMIS[n].label })),
     correct: target.key,
     explain: <><b>{target.label}</b>: {target.semis} half step{target.semis > 1 ? 's' : ''}. Replay it and sing both notes before moving on.</>,
     play: () => play(target.semis),
     credit: (ok) => creditPractice('ear', (item) => item.intervals.includes(target.semis), ok),
     hear: (key) => play(INTERVALS.find((i) => i.key === key).semis), // same low note
-    duration: (INTERVAL_GAP + 0.55) * 1000,
     autoPlay: true,
     listen: true,
   };
@@ -77,7 +76,6 @@ function makeChordQuestion(keys, focus) {
     play: () => play(target.sym),
     hear: (key) => play(QUALITIES.find((q) => q.key === key).sym), // same root
     previews: keys ? choices.filter((q) => !keys.includes(q.key)).map((q) => ({ key: q.key, label: q.label })) : [],
-    duration: 1200,
     autoPlay: true,
     listen: true,
   };

@@ -320,6 +320,32 @@ await step('Fretboard: answering, then Next step shows a fresh question for the 
   assert.equal(await page.locator('.explain').count(), 0, 'the previous answer and its explanation are cleared');
 });
 
+await step('Ear training: answers open as soon as the sound starts, Replay stays; choices stay in the level', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await ctx.addInitScript(() => { sessionStorage.setItem('robin-started', '1'); localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true })); });
+  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  await p.goto(`${BASE}#/ear`);
+  await p.getByRole('heading', { name: 'Ear training', level: 1 }).waitFor();
+  const opts = p.locator('.quiz-card .option');
+  assert.equal(await opts.first().isDisabled(), true, 'answers wait for the first sound');
+  await p.locator('.quiz-card').getByRole('button', { name: /^Play/ }).click();
+  await p.locator('.quiz-card .option:not([disabled])').first().waitFor({ timeout: 15000 }); // first play loads the samples
+  // A new learner hears only 2nds and 3rds, and every choice is one of them.
+  for (const t of await opts.allInnerTexts()) assert.match(t, /(Minor|Major) (2nd|3rd)/, `choice outside the level: ${t}`);
+  await opts.first().click();
+  await p.locator('.explain').waitFor();
+  // Next plays the new sound by itself (about 1.2 s long): the answers open while it plays.
+  const t0 = Date.now();
+  await p.getByRole('button', { name: /^Next/ }).click();
+  await p.locator('.quiz-card .option:not([disabled])').first().waitFor({ timeout: 5000 });
+  const opened = Date.now() - t0;
+  assert.ok(opened < 1000, `answers opened after ${opened} ms, while the sound was still playing`);
+  assert.ok(await p.locator('.quiz-card').getByRole('button', { name: /Replay/ }).isVisible(), 'Replay is there');
+  await opts.nth(1).click();
+  await p.locator('.explain').waitFor();
+  await ctx.close();
+});
+
 await step('Fretboard: find-the-note mode accepts a click', async () => {
   await page.goto(`${BASE}#/fretboard`);
   await page.getByRole('button', { name: 'Find the note' }).click();

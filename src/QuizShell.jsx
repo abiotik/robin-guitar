@@ -9,7 +9,7 @@ import StatLine from './components/StatLine.jsx';
 // gen() must return: { prompt: node, options: [{key, label}], correct: key,
 //                      explain: node, play?: () => Promise<bool>, autoPlay?: bool,
 //                      listen?: bool (the answer is in the sound: answers wait
-//                      until it has played), duration?: ms the sound lasts, hear?: (key) => void (plays an
+//                      until it starts playing), hear?: (key) => void (plays an
 //                      answer on the same root), previews?: [{ key, label }] }
 // gen is called again when `deps` change (e.g. solfège names toggled) so the
 // visible question never shows stale spellings.
@@ -17,11 +17,12 @@ import StatLine from './components/StatLine.jsx';
 // the question is replaced in the same render, so the page never shows a
 // question from the old scope. An answered question is kept (its explanation
 // stays readable) unless resetAnswered is set, e.g. when the scope changes.
-// A listening question takes answers only once its sound has played.
+// A listening question takes answers as soon as its sound starts, so a
+// learner who already knows it can answer while it still plays.
 export function useQuiz(drillId, gen, deps = [], { resetAnswered = false } = {}) {
   const [q, setQ] = useState(() => gen());
   const [picked, setPicked] = useState(null);
-  const [heard, setHeard] = useState(false); // the sound of this question has played
+  const [heard, setHeard] = useState(false); // the sound of this question has started
   const [failed, setFailed] = useState(false);
   const [stats, setStats] = useState(() => loadStats()[drillId] || { correct: 0, total: 0, streak: 0, best: 0 });
   const timers = useRef([]);
@@ -36,15 +37,15 @@ export function useQuiz(drillId, gen, deps = [], { resetAnswered = false } = {})
   useEffect(() => () => clear(), []);
   const answered = picked !== null;
 
-  // Stops the previous sound first; answers open when this one has finished.
+  // Stops the previous sound first; answers open as soon as this one starts
+  // (or fails to start), not when it ends.
   const play = async (question = qRef.current) => {
     if (!question.play) return;
     clear(); stopAll();
     const ok = await question.play();
     if (qRef.current !== question) return;
     setFailed(ok === false);
-    if (ok === false) { setHeard(true); return; }
-    timers.current.push(setTimeout(() => { if (qRef.current === question) setHeard(true); }, question.duration ?? 0));
+    setHeard(true);
   };
   const pick = (key) => {
     if (answered || (q.listen && !heard)) return;

@@ -599,20 +599,37 @@ for (const key of theory.DRILL_ROOTS) for (const c of theory.jazzBlues(key).flat
     const sizes = lv.intervalSet(done).map((k) => SEMIS[k]);
     assert.ok(sizes.length >= 4 && sizes.every((x, i) => i === 0 || x === sizes[i - 1] + 1), 'a run of neighbouring sizes');
     for (const st of sizes) for (const r of [0, 0.5, 0.999]) {
-      const c = theory.closeIntervals(st, () => r, Math.min(...sizes), Math.max(...sizes));
+      const c = theory.closeIntervals(st, sizes, () => r);
       assert.equal(c.length, 4); assert.ok(c.includes(st)); assert.ok(c.every((x) => sizes.includes(x)), `level ${done}: ${c} within ${sizes}`);
     }
   }
   for (const done of [0, 3, 4, 7]) assert.equal(lv.choiceCount(done), 3, 'never a 50% guess in the first two courses');
   // Ear answers: always 4 close intervals that hold the one played, in every position.
   for (let st = 1; st <= 12; st++) for (const r of [0, 0.5, 0.999]) {
-    const c = theory.closeIntervals(st, () => r);
+    const c = theory.closeIntervals(st, undefined, () => r);
     assert.equal(c.length, 4); assert.ok(c.includes(st)); assert.ok(c.every((x, i) => x >= 1 && x <= 12 && (i === 0 || x === c[i - 1] + 1)));
   }
-  assert.ok(new Set([0, 0.3, 0.6, 0.99].map((r) => theory.closeIntervals(4, () => r).indexOf(4))).size > 1, 'the right answer does not always sit in the same place');
+  assert.ok(new Set([0, 0.3, 0.6, 0.99].map((r) => theory.closeIntervals(4, undefined, () => r).indexOf(4))).size > 1, 'the right answer does not always sit in the same place');
+  // Answers come only from the active pool: a major 3rd for a new learner (pool 1–4)
+  // never offers the 4th, tritone or 5th.
+  for (const r of [0, 0.5, 0.999]) eq(theory.closeIntervals(4, [1, 2, 3, 4], () => r), [1, 2, 3, 4]);
+  for (const st of [1, 2, 3, 4, 5]) for (const r of [0, 0.5, 0.999]) {
+    const c = theory.closeIntervals(st, [1, 2, 3, 4, 5], () => r);
+    assert.equal(c.length, 4); assert.ok(c.includes(st)); assert.ok(c.every((x) => x <= 5), `pool 1–5: ${c}`);
+  }
+  // A gappy pool: the closest pool members, never one outside it.
+  for (const r of [0, 0.5, 0.999]) {
+    const c = theory.closeIntervals(7, [1, 2, 3, 4, 5, 7, 12], () => r);
+    assert.equal(c.length, 4); assert.ok(c.includes(7) && !c.includes(12) && !c.includes(6), `gappy pool: ${c}`);
+  }
+  // Fewer than 4 in the pool: all of it, never fewer than 2.
+  eq(theory.closeIntervals(3, [3, 5, 7]), [3, 5, 7]);
+  eq(theory.closeIntervals(1, [1, 2]), [1, 2]);
+  assert.equal(theory.closeIntervals(5, [5]).length, 2, 'at least 2 answers');
   for (const item of journey.EAR_PATH) for (let i = 0; i < 40; i++) {
     const q = journey.makeEarQuestion(item.kind === 'checkpoint' ? { pool: item.pool, intervals: [] } : item);
-    assert.equal(q.options.length, 4, `${item.name}: 4 answers`); assert.equal(q.options.filter((o) => o.correct).length, 1);
+    assert.equal(q.options.length, Math.min(4, item.pool.length), `${item.name}: 4 answers`); assert.equal(q.options.filter((o) => o.correct).length, 1);
+    assert.ok(q.options.every((o) => item.pool.includes(o.st)), `${item.name}: ${q.options.map((o) => o.st)} outside the pool ${item.pool}`);
   }
   assert.ok(!lv.drillReady({ ids: ['letters'] }, 'degree') && lv.drillReady({ ids: ['letters', 'scale-degree'] }, 'degree'), 'scale degrees after Find a scale degree');
   assert.ok(!lv.drillReady({ ids: ['scale-degree'] }, 'spell') && lv.drillReady({ ids: ['major-triad'] }, 'spell'), 'spelling after Build a major triad');
