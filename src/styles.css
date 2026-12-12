@@ -1055,7 +1055,12 @@ html { scrollbar-color: var(--border-strong) transparent; }
 .preview-caption { margin: 0; color: var(--muted); font-size: 15px; }
 .example-preview p { margin: 0; font-size: 18px; font-weight: 600; }
 
-.daily-extra { margin: -8px 0 20px; }
+.practice-more { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--border); }
+.practice-more p { margin: 0 0 4px; }
+.practice-more ul { list-style: none; margin: 0; padding: 0; }
+/* A quiet action: text in the link colour, still a full 48px target. */
+.btn.link-btn { background: transparent; border-color: transparent; color: var(--accent); padding-inline: 0; text-align: left; justify-content: flex-start; text-decoration: underline; text-underline-offset: 3px; }
+.btn.link-btn:hover:not(:disabled) { border-color: transparent; text-decoration-thickness: 2px; }
 .daily-library-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin-bottom: 20px; max-width: 860px; }
 .daily-library-link > span { color: var(--muted); }
 .daily-course { max-width: 860px; }
@@ -1067,7 +1072,12 @@ html { scrollbar-color: var(--border-strong) transparent; }
 
 @media (max-width: 700px) {
   .next-practice, .next-practice.daily-focus { padding: 20px; }
-  .next-practice.daily-focus { grid-template-columns: 1fr; gap: 20px; }
+  .next-practice.daily-focus { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .daily-focus .practice-context { align-self: flex-start; } .daily-focus .practice-optional .btn { align-self: flex-start; }
+  .daily-focus .practice-copy { display: contents; }
+  .daily-focus .practice-context { order: 1; } .daily-focus h2 { order: 2; } .daily-focus .practice-outcome { order: 3; }
+  .daily-focus .practice-reason { order: 4; } .daily-focus .lesson-preview { order: 5; margin-bottom: 16px; }
+  .daily-focus .practice-start, .daily-focus .practice-optional, .daily-focus .practice-more { order: 6; }
   .next-practice.daily-focus.practice-finished { grid-template-columns: 1fr; }
   .daily-focus h2 { font-size: 26px; }
   .daily-done-mark { display: none; }
@@ -1113,7 +1123,7 @@ html { scrollbar-color: var(--border-strong) transparent; }
   .finder-neck { padding: 8px 0; }
 }
 .week-key { align-items: center; }
-.week-manage { margin-left: auto; min-height: 48px; color: var(--accent); }
+.week-manage.link-btn { margin-left: auto; padding-inline: 4px; }
 @media (max-width: 700px) {
   .finder-pickers { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; }
   .finder-pickers .key-row, .finder-quality { margin: 0; }

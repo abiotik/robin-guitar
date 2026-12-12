@@ -58,23 +58,30 @@ export function LessonPreview({ lessonId }) {
   </div>;
 }
 
-export default function PracticeSuggestion({ plan, onAction, preview = false, onSummary }) {
+export default function PracticeSuggestion({ plan, onAction, preview = false, onSummary, more = [] }) {
   const { settings } = useSettings();
   const nt = text => solfegeText(text, settings.solfege);
   const done = plan.kind === 'complete';
+  // Once today's goal is met, anything further is offered quietly, never as a main action.
+  const extras = done ? [...more, ...(plan.extra ? [{ key: 'extra', label: `Drill: ${plan.extra.title}`, onClick: () => onAction(plan.extra) }] : [])] : [];
+  const context = done ? <><Check aria-hidden="true" /> Enough for today</>
+    : plan.kind === 'resume' ? 'Pick up where you stopped'
+    : plan.kind === 'lesson' ? 'Today · about 5 minutes'
+    : 'Your next practice';
   return <section className={`next-practice${preview ? ' daily-focus' : ''}${done ? ' practice-finished' : ''}`} aria-labelledby="next-practice-title">
     <div className="practice-copy">
-      <p className="practice-context">{done ? <><Check aria-hidden="true" /> Enough for today</> : plan.kind === 'resume' ? 'Pick up where you stopped' : 'Your next practice'}</p>
+      <p className="practice-context">{context}</p>
       <h2 id="next-practice-title">{nt(plan.title)}</h2>
       {preview && plan.lessonId && <p className="practice-outcome">{nt(LESSON_INFO[plan.lessonId].outcome)}</p>}
       <p className="practice-reason">{nt(plan.reason)}</p>
       {!done && <div className="practice-start">
-        {['lesson', 'resume'].includes(plan.kind) && <p className="muted small-text">{plan.kind === 'resume' ? 'Continue at your own pace.' : 'About 5 minutes. Stop whenever you need.'}</p>}
         <button className="btn primary daily-start" onClick={() => onAction(plan)}><Play aria-hidden="true" />{plan.label}</button>
+        {plan.kind === 'lesson' && <p className="muted small-text">Stop whenever you need. Your place is kept.</p>}
       </div>}
-      {done && <div className="row practice-optional">
-        {onSummary && <button className="btn" onClick={onSummary}>See today’s summary</button>}
-        {plan.extra && <button className="btn ghost" onClick={() => onAction(plan.extra)}>Optional: {plan.extra.title}</button>}
+      {done && onSummary && <div className="row practice-optional"><button className="btn" onClick={onSummary}>See today’s summary</button></div>}
+      {extras.length > 0 && <div className="practice-more">
+        <p className="muted small-text">If you want to keep going</p>
+        <ul>{extras.map(x => <li key={x.key}><button className="btn link-btn" onClick={x.onClick}>{nt(x.label)}</button></li>)}</ul>
       </div>}
     </div>
     {preview && plan.lessonId && <LessonPreview lessonId={plan.lessonId} />}

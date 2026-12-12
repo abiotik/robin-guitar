@@ -36,7 +36,7 @@ export default function PracticeWeek({ onManage, showEmpty = false }) {
     <ol className="week-days">{week.map(d => <li key={d.day} className={`${d.status}${d.today ? ' today' : ''}`} aria-label={`${d.label}, ${d.day}: ${names[d.status]}${d.today ? ', today' : ''}`}>
       <span aria-hidden="true">{d.label}</span><span className="week-mark" aria-hidden="true">{d.status === 'complete' ? <Check /> : d.status === 'rest' ? <Minus /> : d.status === 'active' ? <span className="week-dot" /> : null}</span>
     </li>)}</ol>
-    <p className="week-key"><span><Check aria-hidden="true" /> Session complete</span><span><span className="week-key-dot" aria-hidden="true" /> Practised</span><span><Minus aria-hidden="true" /> Rest</span>{onManage && <button className="btn ghost week-manage" onClick={onManage}>Change rhythm</button>}</p>
+    <p className="week-key"><span><Check aria-hidden="true" /> Session complete</span><span><span className="week-key-dot" aria-hidden="true" /> Practised</span><span><Minus aria-hidden="true" /> Rest</span>{onManage && <button className="btn link-btn week-manage" onClick={onManage}>Change rhythm</button>}</p>
   </section>;
 }
 

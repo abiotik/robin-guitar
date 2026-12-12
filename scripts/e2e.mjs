@@ -135,6 +135,9 @@ await step('Lesson by keyboard: steps, a wrong answer with named answers, retry 
   await page.reload();
   await page.getByRole('heading', { name: 'Today’s practice is done' }).waitFor();
   await page.locator('.practice-week li.today.complete').waitFor(); // the week marks today's finished session
+  // A finished day has no main action: more is offered as quiet links.
+  assert.equal(await page.locator('.next-practice .btn.primary').count(), 0, 'no main button once today is done');
+  await page.locator('.practice-more').getByRole('button', { name: 'Next lesson: Half steps and whole steps' }).waitFor();
   await page.getByText(/^See your course/).click();
   await page.locator('.lesson-rows li.done').getByText('Done').waitFor();
   await page.locator('.lesson-rows li.current').getByText('Up next').waitFor();

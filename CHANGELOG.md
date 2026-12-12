@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Learn and Practice: one clear next step
+- **Learn:** the daily card says "Today · about 5 minutes" above the lesson name, and on a phone the musical example now sits between the task and its Start button. "Change rhythm" is a quiet link instead of a boxed button.
+- **Done for today:** once today's lesson is finished, the card has no main button. "See today's summary" stays, and the next lesson and a drill are offered as quiet links under "If you want to keep going". The separate wide "Continue learning" button is gone.
+- **Practice:** the suggestion card is the only main button. Level buttons in the drill tracks are ordinary buttons (the highlighted level keeps its outline), under "Or choose a drill track".
+
 ### Progress: week by week
 - Two small bar charts for the last 8 weeks (Monday to Sunday): **Right in finished lessons** (the percentage of practice answers right in lessons finished that week) and **Questions answered** (lessons and drills).
 - They're built only from what the app already saves: the daily answer counts and the scores of your last 30 finished lessons. Nothing new is stored. The app doesn't keep practice minutes or dated drill scores, so those aren't charted.
