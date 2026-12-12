@@ -11,7 +11,7 @@ async function load(path) {
  const mod={exports:{}};vm.runInNewContext(result.outputFiles[0].text,{module:mod,exports:mod.exports,require:()=>{},localStorage,window,Event,Date,console,Float32Array,Math,Map,Set});return mod.exports;
 }
 process.env.TZ='Asia/Yerevan';
-const storage=await load('src/storage.js'), journey=await load('src/journey.js'), pitch=await load('src/pitch.js'), theory=await load('src/theory.js'), practice=await load('src/practice.js'), charts=await load('src/charts.js'), guide=await load('src/guide.js'), tonecheck=await load('src/tonecheck.js');
+const storage=await load('src/storage.js'), journey=await load('src/journey.js'), pitch=await load('src/pitch.js'), theory=await load('src/theory.js'), practice=await load('src/practice.js'), charts=await load('src/charts.js'), guide=await load('src/guide.js');
 assert.equal(storage.localDay(new Date('2026-11-30T21:00:00Z')), '2026-12-01');
 journey.recordAnswer('maj',true);
 for(let i=0;i<200;i++) {
@@ -172,38 +172,16 @@ for (const bars of [[[{root:'C',sym:'maj7'}]],[[{root:'D',sym:'m7'},{root:'G',sy
 }
 {const line=theory.walkingBass([[{root:'C',sym:''},{root:'A',sym:'m7'},{root:'D',sym:'m7'},{root:'G',sym:'7'}]]);eq(line.map(m=>m%12),[0,9,2,7],'one root per beat');}
 
-// ─── v4.1: microphone note tracker ──────────────────────────────────────
-{
- const f=(midi,cents=0)=>440*2**((midi-69+cents/100)/12);
- const targets=[{pc:0},{pc:4},{pc:7}];
- const t=tonecheck.createToneTracker(targets);
- const feed=(freq,n)=>{let last;for(let i=0;i<n;i++)last=t.feed(freq);return last;};
- assert.equal(feed(f(60),2).event,null,'two frames are not enough');
- assert.equal(feed(f(60),1).event,'hit');assert.equal(t.index,1);
- assert.equal(feed(f(60),5).event,null,'a ringing note does not count twice');
- assert.equal(feed(f(65),3).event,'wrong','a held wrong note is reported');
- assert.equal(feed(f(65),3).event,null,'and reported once');
- assert.equal(feed(f(52+12),3).event,'hit','any octave counts (E4)');
- feed(null,1);
- assert.equal(feed(f(67,45),5).event,null,'45 cents off is out of tune');
- assert.equal(feed(f(67,-30),3).event,'hit','30 cents flat still counts');
- assert.ok(t.done);assert.equal(t.feed(f(60)).event,null,'no events after completion');
- t.reset();assert.equal(t.index,0);
- // repeated pitch class needs the note to stop or change in between
- const r=tonecheck.createToneTracker([{pc:0},{pc:0}]);for(let i=0;i<10;i++)r.feed(f(48));assert.equal(r.index,1);r.feed(null);for(let i=0;i<3;i++)r.feed(f(48));assert.equal(r.index,2);
- // a4 calibration
- const cal=tonecheck.createToneTracker([{pc:9}],{a4:432});for(let i=0;i<3;i++)cal.feed(432);assert.ok(cal.done);
-}
-
-// ─── v4.1: playing history with microphone checks ───────────────────────
+// ─── playing history: self-reported; older saves with microphone counts still load
 {
  values.clear();
- storage.recordPlaying('C','maj7');storage.recordPlaying('C','maj7',{verified:true,upgrade:true});
- let d=storage.readData('gl-playing-v1',{})['C:maj7'];assert.equal(d.count,1);assert.equal(d.verified,1,'self-report upgraded to verified');
- storage.recordPlaying('C','maj7',{verified:true});d=storage.readData('gl-playing-v1',{})['C:maj7'];assert.equal(d.count,2);assert.equal(d.verified,2);
+ storage.recordPlaying('C','maj7');storage.recordPlaying('C','maj7');
+ let d=storage.readData('gl-playing-v1',{})['C:maj7'];assert.equal(d.count,2);assert.equal(d.verified,0);
+ storage.writeData('gl-playing-v1',{'C:maj7':{count:2,date:'2026-01-01',verified:1}});storage.recordPlaying('C','maj7');
+ d=storage.readData('gl-playing-v1',{})['C:maj7'];assert.equal(d.count,3);assert.equal(d.verified,1,'older counts are kept');
  const b=JSON.parse(storage.exportBackup());b.data['gl-playing-v1']['C:maj7'].verified=5;assert.throws(()=>storage.importBackup(JSON.stringify(b)),/playing history/);
 }
-console.log('PASS: chord-chart parser and storage, scale guide (all chords × roots), walking bass, note tracker, verified playing.');
+console.log('PASS: chord-chart parser and storage, scale guide (all chords × roots), walking bass, playing history.');
 
 // ─── v4.1: chart roots never show double accidentals ────────────────────
 for (const gen of [theory.jazzBlues,theory.birdBlues,theory.minorBlues]) for (const key of theory.DRILL_ROOTS) for (const c of gen(key).flat()) assert.ok(c.root.length<=2,`${key}: ${c.root}`);
@@ -377,27 +355,23 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
   assert.ok(L.validProfile(p)); assert.ok(L.validProfile({ ...p, history: undefined }));
   assert.ok(!L.validProfile({ ...p, history: [{ day: '2026-12-01', lessonId: 'nope', right: 0, total: 0 }] }));
   assert.ok(!L.validProfile({ ...p, history: Array.from({ length: 31 }, () => p.history[0]) }));
-  // "Play it on your guitar": a fourth step known from the start; the lesson is finished before it, and skipping is fine.
-  eq(L.playTargets('letters'), [57, 59, 60, 62]); eq(L.playTargets('ii-v-i'), [50, 55, 48]); eq(L.playTargets('roman-numerals'), []);
-  for (const l of T.ALL_LESSONS) assert.ok(L.playTargets(l.id).length <= L.PLAY_MAX);
-  let pl = L.startPractice(L.startSession(L.chooseCourse(structuredClone(L.EMPTY), 0), 'letters', { today: '2026-12-01', seed: 'p1', play: true }));
-  eq(L.sessionStages(pl.session), ['learn', 'practice', 'play']);
-  while (pl.session.stage === 'practice') { const q = L.currentQuestion(pl.session); pl = L.continueSession(L.pickAnswer(pl, q.answer), { now: 3 }); }
-  assert.equal(pl.session.stage, 'play'); eq(pl.finished, ['letters'], 'finished before the play step'); assert.ok(L.validProfile(pl));
-  const playedP = L.finishPlay(pl, { hit: 3, total: 4 });
-  assert.equal(playedP.session.stage, 'done'); eq(playedP.session.results.played, { hit: 3, total: 4 }); assert.ok(L.validProfile(playedP));
-  const skippedP = L.finishPlay(pl, null);
-  assert.equal(skippedP.session.stage, 'done'); assert.equal(skippedP.session.results.played, undefined);
-  assert.ok(!L.sessionStages(L.startSession(pl, 'roman-numerals', { play: true }).session).includes('play'), 'no Play step without notes to play');
-  assert.ok(!L.validProfile({ ...pl, session: { ...pl.session, play: [] } }), 'a play stage needs notes');
-  // P0: "Try 3 more" after the play step (done or skipped) ends at the summary, not the play step again.
-  for (const after of [playedP, skippedP]) {
-    let more = L.morePractice(after, { now: 5 });
-    assert.equal(more.session.stage, 'practice');
-    while (more.session.stage === 'practice') { const q = L.currentQuestion(more.session); more = L.continueSession(L.pickAnswer(more, q.answer), { now: 6 }); }
-    assert.equal(more.session.stage, 'done', '"Try 3 more" does not repeat the play step');
-    assert.deepEqual(more.session.results.played, after.session.results.played, 'the play result is kept');
-    assert.ok(L.validProfile(more));
+  // Lessons have no microphone step any more: three stages, and a session saved at the old play step loads as finished.
+  {
+    let pl = L.startPractice(L.startSession(L.chooseCourse(structuredClone(L.EMPTY), 0), 'letters', { today: '2026-12-01', seed: 'p1' }));
+    eq(L.sessionStages(pl.session), ['learn', 'practice']);
+    while (pl.session.stage === 'practice') { const q = L.currentQuestion(pl.session); pl = L.continueSession(L.pickAnswer(pl, q.answer), { now: 3 }); }
+    assert.equal(pl.session.stage, 'done'); eq(pl.finished, ['letters']);
+    const old = { ...pl, session: { ...pl.session, stage: 'play', play: [57, 59, 60, 62], completedOn: undefined } };
+    delete old.session.completedOn;
+    assert.ok(L.validProfile(old), 'an old save at the play step is still valid');
+    storage.writeData(T.THEORY_KEY, old);
+    const loaded = L.loadProfile('2026-12-01');
+    assert.equal(loaded.session.stage, 'done'); assert.equal(loaded.session.play, undefined); assert.equal(loaded.session.completedOn, '2026-12-01');
+    const mid = { ...pl, session: { ...L.startSession(pl, 'half-steps', { today: '2026-12-01', seed: 'p2' }).session, play: [60] } };
+    storage.writeData(T.THEORY_KEY, mid);
+    const midLoaded = L.loadProfile('2026-12-01');
+    assert.equal(midLoaded.session.play, undefined); assert.ok(!L.sessionStages(midLoaded.session).includes('play'));
+    storage.writeData(T.THEORY_KEY, null);
   }
   // P1: the extra round passes on 2 of 3, and both rounds are kept for the summary and the Today line.
   {

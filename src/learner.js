@@ -20,6 +20,15 @@ export function loadProfile(today = localDay()) {
   // A finished session belongs to its day; a new day starts fresh.
   // A play step left open on an earlier day: its lesson is already finished.
   if (['done', 'play'].includes(profile.session?.stage) && profile.session.day !== today) profile.session = null;
+  // Lessons no longer end with a microphone check: a session saved at that step
+  // is finished, and one saved earlier simply drops it.
+  if (profile.session?.stage === 'play') {
+    const { play, ...s } = profile.session; // eslint-disable-line no-unused-vars
+    profile.session = { ...s, stage: 'done', completedOn: profile.session.completedOn || today };
+  } else if (profile.session?.play) {
+    const { play, ...s } = profile.session; // eslint-disable-line no-unused-vars
+    profile.session = s;
+  }
   return profile;
 }
 export const saveProfile = (p) => {
@@ -169,7 +178,7 @@ function questionsFor(id, r, n, taken, part) {
 // A daily session: warm-up review, one lesson taught in short steps, then
 // practice with new notes and keys. `warmup: false` when the learner keeps
 // going after finishing a lesson today.
-export function startSession(p, lessonId, { today = localDay(), warmup = true, play = false, seed } = {}) {
+export function startSession(p, lessonId, { today = localDay(), warmup = true, seed } = {}) {
   const repeat = p.finished.includes(lessonId);
   const r = makeRng(seed || `${today}|${lessonId}${repeat ? `|repeat|${Date.now()}` : ''}`);
   const taken = new Set();
@@ -179,7 +188,6 @@ export function startSession(p, lessonId, { today = localDay(), warmup = true, p
     ...p,
     session: {
       day: today, lessonId, stage: warm.length ? 'warmup' : 'learn', step: 0, picked: null, repeat, hadWarmup: warm.length > 0,
-      play: play ? playTargets(lessonId) : [],
       warmup: warm, practice, results: { right: 0, total: 0, newRight: 0, newTotal: 0, fixed: [], open: [] },
     },
   };
@@ -190,7 +198,7 @@ export function startSession(p, lessonId, { today = localDay(), warmup = true, p
 // have no hadWarmup flag, so they fall back to what is still visible.
 export function sessionStages(s) {
   const warm = s.hadWarmup ?? (s.stage === 'warmup' || s.warmup.length > 0 || (s.stage === 'learn' && s.results.total > 0));
-  return [...(warm ? ['warmup'] : []), 'learn', 'practice', ...(s.play?.length ? ['play'] : [])];
+  return [...(warm ? ['warmup'] : []), 'learn', 'practice'];
 }
 
 // Practice questions on the new lesson answered right first time (retries and
@@ -212,8 +220,7 @@ export function lessonMastered(s) {
 // "Try 3 more": another short practice round on the same lesson. The round's
 // own score decides the summary line; the first round's score is kept in
 // results.first so the summary and the Today line can show both. Overall
-// answers keep adding up. The play step is not repeated: it was already done
-// or skipped.
+// answers keep adding up.
 export const MORE_PRACTICE = 3;
 export function morePractice(p, { now = Date.now() } = {}) {
   const s = p.session;
@@ -274,30 +281,12 @@ export function continueSession(p, { now = Date.now() } = {}) {
     list.splice(Math.min(1, list.length), 0, again);
   }
   let session = { ...s, [part]: list, picked: null };
-  // After practice: the optional play step when the session has one, else done.
-  // The lesson counts as finished either way; the play step never blocks it.
-  if (!list.length) session = part === 'warmup' ? { ...session, stage: 'learn', step: 0 } : { ...session, stage: s.play?.length ? 'play' : 'done' };
+  // After practice the lesson is done.
+  if (!list.length) session = part === 'warmup' ? { ...session, stage: 'learn', step: 0 } : { ...session, stage: 'done' };
   if (session.stage === 'done') session.completedOn = localDay();
   let next = { ...p, session };
   if (part === 'practice' && !list.length) next = completeLesson(next);
   return next;
-}
-// The play step ends: result { hit, total } after listening, or null when skipped.
-export function finishPlay(p, result) {
-  const s = p.session;
-  if (!s || s.stage !== 'play') return p;
-  const results = result ? { ...s.results, played: { hit: Math.min(result.hit, result.total), total: result.total } } : s.results;
-  return { ...p, session: { ...s, stage: 'done', completedOn: localDay(), results } };
-}
-
-// ─── "Play it on your guitar": notes for the step after practice ────────
-// The lesson's example notes (first 4), the chord roots for the two lessons
-// about chords in a key, nothing for Roman numerals (naming, not pitch).
-export const PLAY_MAX = 4;
-export const PLAY_SECONDS = 30;
-const PLAY_ROOTS = { 'key-chords': [48, 53, 55], 'ii-v-i': [50, 55, 48] }; // C F G · D G C
-export function playTargets(lessonId) {
-  return PLAY_ROOTS[lessonId] || (lessonById(lessonId).notes || []).slice(0, PLAY_MAX);
 }
 export function learnStep(p, step) { return { ...p, session: { ...p.session, step } }; }
 export function startPractice(p) { return { ...p, session: { ...p.session, stage: 'practice', picked: null } }; }

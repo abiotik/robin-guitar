@@ -1,6 +1,6 @@
 // Page pattern: detail. One chord at a time; the selected shape is the focus.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Mic, Play, Search, Square } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Play, Search, Square } from 'lucide-react';
 import { ALL_CHORDS, CHORD_BY_SYM, DRILL_ROOTS, chordNotes, csym, dchord, ddeg, dn } from '../theory.js';
 import { parseChord } from '../charts.js';
 import { soundingMidis, voicingsFor } from '../chordFinder.js';
@@ -10,7 +10,6 @@ import { recordPlaying } from '../storage.js';
 import FretDiagram from '../components/FretDiagram.jsx';
 import KeyPicker from '../components/KeyPicker.jsx';
 import { usePhone } from '../hooks.js';
-import ToneCheck from '../components/ToneCheck.jsx';
 
 const KEY = 'gl-chord-finder';
 const COMMON = ['', 'm', '7', 'maj7', 'm7', 'sus4', 'm7b5', 'dim7'];
@@ -34,7 +33,7 @@ export default function ChordFinder() {
   const [error, setError] = useState('');
   const [labels, setLabels] = useState('deg');
   const [sounding, setSounding] = useState(-1); // string index ringing in "one string at a time"; 6 = whole chord
-  const [checking, setChecking] = useState(false);
+  const [played, setPlayed] = useState(false);
   const timers = useRef([]);
   const phone = usePhone();
   const list = useMemo(() => voicingsFor(root, sym), [root, sym]);
@@ -43,7 +42,7 @@ export default function ChordFinder() {
   const stop = () => { timers.current.forEach(clearTimeout); timers.current = []; stopAll(); setSounding(-1); };
   useEffect(() => () => { timers.current.forEach(clearTimeout); stopAll(); }, []);
   useEffect(() => {
-    stop(); setChecking(false);
+    stop(); setPlayed(false);
     try { localStorage.setItem(KEY, JSON.stringify(choice)); } catch { /* still works without saving */ }
   }, [choice]);
   useEffect(() => { stop(); }, [shape]);
@@ -149,10 +148,10 @@ export default function ChordFinder() {
 
     <section className="finder-practice" aria-labelledby="finder-practice-title">
       <h2 id="finder-practice-title" className="h-inline">Play it yourself</h2>
-      {!checking
-        ? <><p className="muted">Play the chord’s notes one at a time and Robin listens for each one.</p>
-          <button className="btn" onClick={() => setChecking(true)}><Mic aria-hidden="true" /> Check my playing</button></>
-        : <ToneCheck key={root + sym} root={root} sym={sym} onComplete={() => recordPlaying(root, sym, { verified: true })} />}
+      <p className="muted">Play the strings one at a time and say each degree, then strum it four times slowly.</p>
+      <button className="btn" disabled={played} onClick={() => { recordPlaying(root, sym); setPlayed(true); }}>
+        {played ? <><Check aria-hidden="true" /> Saved as played</> : 'I played it'}
+      </button>
     </section>
   </div>;
 }

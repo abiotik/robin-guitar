@@ -9,9 +9,6 @@ import {
 import { playMelodic, playChord, stopAll } from '../audio.js';
 import FretDiagram from '../components/FretDiagram.jsx';
 import KeyPicker from '../components/KeyPicker.jsx';
-import ToneCheck from '../components/ToneCheck.jsx';
-import { Mic } from 'lucide-react';
-import { recordPlaying } from '../storage.js';
 
 // Legend swatch in the same chord-tone colour the neck uses for this degree.
 const TONE_VAR = { 1: '--tone-root', 3: '--tone-3', 5: '--tone-5', 7: '--tone-7' };
@@ -141,7 +138,6 @@ function ScaleBoxes({ solfege }) {
 function ChordGrips({ solfege }) {
   const [root, setRoot] = useState('C');
   const [sym, setSym] = useState('m7');
-  const [checking, setChecking] = useState(false);
 
   return (
     <div>
@@ -196,11 +192,6 @@ function ChordGrips({ solfege }) {
       <p className="muted small-text" style={{ marginTop: 12 }}>
         Every shape is movable: the dot marked 1 is the root. Slide it to any fret and the grip becomes that chord.
       </p>
-      <div className="card">
-        {!checking
-          ? <button className="btn primary" onClick={() => setChecking(true)}><Mic /> Check my playing of {dchord(root, sym, solfege)}</button>
-          : <ToneCheck key={root + sym} root={root} sym={sym} onComplete={() => recordPlaying(root, sym, { verified: true })} />}
-      </div>
     </div>
   );
 }

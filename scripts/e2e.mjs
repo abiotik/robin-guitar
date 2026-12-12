@@ -115,11 +115,7 @@ await step('Lesson by keyboard: steps, a wrong answer with named answers, retry 
     await page.getByText('Correct.').waitFor();
     await page.keyboard.press('Enter');
   }
-  // The optional play step: the lesson already counts as finished, and Skip goes on.
-  await page.getByRole('heading', { name: 'Play it on your guitar' }).waitFor();
-  assert.equal((await page.locator('.session-steps').innerText()).replace(/\s+/g, ' ').trim(), 'Lesson (done) Practice (done) 3 Play');
-  assert.deepEqual((await profile()).finished, ['letters'], 'finished before the play step');
-  await page.getByRole('button', { name: 'Skip' }).click();
+  // No microphone step: practice goes straight to the summary.
   await page.getByRole('heading', { name: 'Lesson complete' }).waitFor();
   await page.getByText('Mistakes you corrected').waitFor();
   await page.getByText('Next lesson: Half steps and whole steps.').waitFor();
@@ -544,63 +540,19 @@ await step('Microphone: tuner reads a low E played 20 cents flat', async () => {
   const { b, p } = await micPage(file, 'tuner');
   await p.getByRole('button', { name: 'Start tuning' }).click();
   await p.locator('.tuner-note', { hasText: 'E' }).waitFor();
-  const cents = await p.locator('.tuner-cents').innerText();
-  const n = Number(cents.match(/(\d+) cents/)?.[1]);
-  assert.ok(/flat/.test(cents) && n >= 12 && n <= 28, `tuner says “${cents}”`);
+  // The first frames are still settling; the steady reading must land near 20 flat.
+  let cents = ''; let ok = false;
+  for (let i = 0; i < 25 && !ok; i++) {
+    cents = await p.locator('.tuner-cents').innerText();
+    const n = Number(cents.match(/(\d+) cents/)?.[1]);
+    ok = /flat/.test(cents) && n >= 12 && n <= 28;
+    if (!ok) await p.waitForTimeout(200);
+  }
+  assert.ok(ok, `tuner says “${cents}”`);
   await b.close();
 });
 
-await step('Microphone: chord-tone check hears C, E♭, G, B♭ for Cm7', async () => {
-  const notes = [48, 51, 55, 58].flatMap((m) => [{ midi: m, sec: 0.9 }, { midi: null, sec: 0.25 }]);
-  const file = join(tmp, 'cm7.wav'); wav(file, [{ midi: null, sec: 0.6 }, ...notes, { midi: null, sec: 1.5 }]);
-  const { b, p } = await micPage(file, 'boxes');
-  await p.getByRole('button', { name: 'Chord grips' }).click();
-  await p.getByRole('button', { name: /Check my playing of Cm7/ }).click();
-  await p.getByRole('button', { name: 'Start microphone check' }).click();
-  await p.getByText('All 4 chord tones played').waitFor({ timeout: 20000 });
-  assert.equal(await p.locator('.tone-steps li.done').count(), 4);
-  const played = await p.evaluate(() => JSON.parse(localStorage.getItem('gl-playing-v1'))['C:m7']);
-  assert.equal(played.verified, 1);
-  await b.close();
-});
-
-await step('Microphone: the lesson play step hears A, B, C, D and Lesson complete reports it', async () => {
-  const notes = [57, 59, 60, 62].flatMap((m) => [{ midi: m, sec: 0.9 }, { midi: null, sec: 0.25 }]);
-  const file = join(tmp, 'letters.wav'); wav(file, [{ midi: null, sec: 0.6 }, ...notes, { midi: null, sec: 3 }]);
-  const { b, p } = await micPage(file, 'today');
-  await p.evaluate(() => {
-    const d = new Date(); const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    localStorage.setItem('gl-theory-course-v1', JSON.stringify({
-      version: 3, placement: { answers: [], done: true, source: 'self', known: [], intro: true }, course: 0, finished: ['letters'],
-      stats: { letters: { right: 4, total: 4 } }, mistakes: {}, lastDone: day, nudge: '', history: [{ day, lessonId: 'letters', right: 4, total: 4 }],
-      session: { day, lessonId: 'letters', stage: 'play', step: 0, picked: null, repeat: false, hadWarmup: false, play: [57, 59, 60, 62],
-        warmup: [], practice: [], results: { right: 4, total: 4, newRight: 4, newTotal: 4, fixed: [], open: [] } },
-    }));
-  });
-  await p.reload();
-  await p.getByRole('heading', { name: 'Play it on your guitar' }).waitFor();
-  assert.deepEqual(await p.locator('.play-notes li').allInnerTexts(), ['A', 'B', 'C', 'D']);
-  await p.getByRole('button', { name: 'Start listening' }).click();
-  await p.getByText('You played 4 of 4 notes.').waitFor({ timeout: 20000 });
-  await p.getByRole('button', { name: 'Continue' }).click();
-  await p.getByText('On your guitar: 4 of 4 notes.').waitFor();
-  await p.getByRole('heading', { name: 'You can now continue the note-letter sequence forwards and backwards from any letter.' }).waitFor();
-  await b.close();
-});
-
-await step('Microphone: a wrong note does not pass the check', async () => {
-  const file = join(tmp, 'wrong.wav'); wav(file, [{ midi: 49, sec: 2.5 }, { midi: null, sec: 0.5 }]); // C♯ instead of C
-  const { b, p } = await micPage(file, 'boxes');
-  await p.getByRole('button', { name: 'Chord grips' }).click();
-  await p.getByRole('button', { name: /Check my playing of Cm7/ }).click();
-  await p.getByRole('button', { name: 'Start microphone check' }).click();
-  await p.getByText(/Heard C♯ — not C yet/).waitFor();
-  await p.waitForTimeout(1500);
-  assert.equal(await p.locator('.tone-steps li.done').count(), 0);
-  await b.close();
-});
-
-await step('Microphone with real guitar recordings: tuner and Cdim7 chord-tone check', async () => {
+await step('Microphone with a real guitar recording: the tuner hears a low E', async () => {
   let ffmpeg = true; try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); } catch { ffmpeg = false; }
   if (!ffmpeg) { console.log('    (skipped: ffmpeg not installed)'); return; }
   const SAMPLES = fileURLToPath(new URL('../public/samples/guitar/', import.meta.url));
@@ -613,44 +565,29 @@ await step('Microphone with real guitar recordings: tuner and Cdim7 chord-tone c
     execFileSync('ffmpeg', args);
   };
   const e2 = join(tmp, 'real-e2.wav'); toWav(['E2.mp3', 'E2.mp3'], e2);
-  let { b, p } = await micPage(e2, 'tuner');
+  const { b, p } = await micPage(e2, 'tuner');
   await p.getByRole('button', { name: 'Start tuning' }).click();
   await p.locator('.tuner-note', { hasText: /^E/ }).waitFor();
   await b.close();
-  const dim = join(tmp, 'real-cdim7.wav'); toWav(['C3.mp3', 'Ds3.mp3', 'Fs3.mp3', 'A3.mp3', 'C3.mp3'], dim);
-  ({ b, p } = await micPage(dim, 'boxes'));
-  await p.getByRole('button', { name: 'Chord grips' }).click();
-  await p.getByRole('button', { name: 'dim7', exact: true }).click();
-  await p.getByRole('button', { name: /Check my playing of Cdim7/ }).click();
-  await p.getByRole('button', { name: 'Start microphone check' }).click();
-  await p.getByText('All 4 chord tones played').waitFor({ timeout: 25000 });
-  await b.close();
 });
 
-await step('Chord session: microphone check finishes the playing step', async () => {
-  // Start at the "Play" stage with a known chord (C major: C, E, G).
-  const file = join(tmp, 'c.wav');
-  wav(file, [{ midi: null, sec: 0.6 }, ...[48, 52, 55].flatMap((m) => [{ midi: m, sec: 0.9 }, { midi: null, sec: 0.25 }]), { midi: null, sec: 1.5 }]);
+await step('Chord session: "I played it" finishes the playing step; nothing asks for the microphone', async () => {
   const day = new Date(); const today = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
   const session = { day: today, stage: 'play', index: 0, correct: 8, lessonId: 'maj', reviewId: 'maj', picked: null, played: false,
     question: { levelId: 'maj', root: 'C', sym: '', prompt: 'Spell C', options: [{ label: 'C E G', correct: true }], explanation: ['x'] } };
-  const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${file}`] });
-  micBrowsers.push(b);
-  const ctx = await b.newContext();
-  await ctx.addInitScript((s) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true, })); localStorage.setItem('gl-daily-v1', JSON.stringify(s)); } }, session);
+  const ctx = await browser.newContext();
+  await ctx.addInitScript((s) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true })); localStorage.setItem('gl-daily-v1', JSON.stringify(s)); } }, session);
   const p = await ctx.newPage(); p.setDefaultTimeout(10000);
   p.on('pageerror', (e) => errors.push(e.message));
   await p.goto(`${BASE}#/session`);
   assert.ok(await p.getByRole('button', { name: 'Finish session' }).isDisabled(), 'finish needs playing first');
-  await p.getByRole('button', { name: 'Check my playing' }).click();
-  await p.getByRole('button', { name: 'Start microphone check' }).click();
-  await p.getByText('All 3 chord tones played').waitFor({ timeout: 20000 });
+  assert.equal(await p.getByText(/microphone/i).count(), 0);
+  await p.getByRole('button', { name: 'I played it' }).click();
   await p.getByRole('button', { name: 'Finish session' }).click();
   await p.getByText('Session complete').waitFor();
-  assert.equal((await p.evaluate(() => JSON.parse(localStorage.getItem('gl-playing-v1'))))['C:'].verified, 1);
-  await b.close();
+  assert.equal((await p.evaluate(() => JSON.parse(localStorage.getItem('gl-playing-v1'))))['C:'].count, 1);
+  await ctx.close();
 });
-
 await step('Journey: a new path shows the open step and the next locked one; the rest opens on request', async () => {
   const ctx = await browser.newContext();
   await ctx.addInitScript(() => { localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true })); });
@@ -756,8 +693,6 @@ await step('Accessibility: no WCAG 2 A/AA violations on any page, dark and light
       if (i === 0) { await q.getByText('Not quite.').waitFor(); await scan('wrong-answer feedback'); }
       await q.getByRole('button', { name: /^Continue/ }).click();
     }
-    await q.getByRole('heading', { name: 'Play it on your guitar' }).waitFor(); await scan('play step');
-    await q.getByRole('button', { name: 'Skip' }).click();
     await q.getByRole('heading', { name: 'Lesson complete' }).waitFor(); await scan('completion');
     await fresh.close();
   }
@@ -809,10 +744,11 @@ await step('A first visit through a direct link opens that tool, not the welcome
   await ctx.close();
 });
 
-await step('Settings on the web: no daily reminder (Android only); the play check switch is there', async () => {
+await step('Settings on the web: no daily reminder (Android only) and no microphone play check', async () => {
   await page.goto(`${BASE}#/today`);
   await page.locator('.sidebar').getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('radiogroup', { name: 'Play check after lessons' }).waitFor();
+  await page.getByRole('radiogroup', { name: 'Fretboard orientation' }).waitFor();
+  assert.equal(await page.getByText('Play check after lessons').count(), 0);
   assert.equal(await page.getByText('Daily reminder').count(), 0);
   await page.keyboard.press('Escape');
 });

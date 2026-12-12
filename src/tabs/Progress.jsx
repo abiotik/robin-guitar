@@ -182,8 +182,7 @@ export default function ProgressTab({ onNavigate }) {
 function PlayingCard() {
   const data = readData('gl-playing-v1', {});
   const count = Object.values(data).reduce((n, item) => n + (item.count || 0), 0);
-  const verified = Object.values(data).reduce((n, item) => n + (item.verified || 0), 0);
-  return <section className="plain-section"><h3>Playing practice</h3>{count ? <p><b>{count}</b> chords played · <b>{verified}</b> checked by microphone · <b>{Object.keys(data).length}</b> different chords</p> : <p>No chords played yet. Chords you play in a chord session appear here.</p>}<p className="muted small-text">Quiz scores measure recognition. This records hands-on practice from “Put it on the guitar”.</p></section>;
+  return <section className="plain-section"><h3>Playing practice</h3>{count ? <p><b>{count}</b> chords played · <b>{Object.keys(data).length}</b> different chords</p> : <p>No chords played yet. Chords you play in a chord session appear here.</p>}<p className="muted small-text">Quiz scores measure recognition. This records hands-on practice from “Put it on the guitar”.</p></section>;
 }
 function DataControls() {
   const [scope, setScope] = useState('drills');

@@ -16,7 +16,6 @@ import { COURSES } from '../theoryCourses.js';
 import { chooseCourse, endSession, loadProfile, saveProfile } from '../learner.js';
 import PracticeSuggestion, { usePracticePlan } from '../components/PracticeSuggestion.jsx';
 import { beginPlannedLesson } from '../practicePlan.js';
-import { useSettings } from '../settings.js';
 import { useFocusOnChange, useHotkeys } from '../hooks.js';
 import AchievementIcon from '../components/AchievementIcon.jsx';
 
@@ -82,7 +81,6 @@ export default function JourneyTab({ onNavigate }) {
     if (idx < 0 || !pathUnlocked(loadJourney(), path, idx)) return { mode: 'path' };
     return { mode: path[idx].kind === 'checkpoint' ? 'checkpoint' : 'session', item: path[idx] };
   });
-  const { settings } = useSettings();
   const plan = usePracticePlan();
   // A theory course can send the learner to one Journey level.
   const [focus] = useState(() => localStorage.getItem('gl-journey-focus'));
@@ -110,7 +108,7 @@ export default function JourneyTab({ onNavigate }) {
       return;
     }
     const p = loadProfile();
-    if (a.kind === 'lesson') saveProfile(beginPlannedLesson(p, a, { play: settings.playStep !== false }));
+    if (a.kind === 'lesson') saveProfile(beginPlannedLesson(p, a));
     else if (a.kind === 'course') saveProfile(chooseCourse(endSession(p), a.course));
     onNavigate(a.route || 'today');
   };

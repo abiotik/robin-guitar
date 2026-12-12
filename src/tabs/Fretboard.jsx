@@ -6,7 +6,6 @@ import { dn, rnd } from '../theory.js';
 import { playMelodic } from '../audio.js';
 import { recordResult, loadStats } from '../stats.js';
 import FretDiagram from '../components/FretDiagram.jsx';
-import PitchCoach from '../components/PitchCoach.jsx';
 import { NextButton } from '../components/Options.jsx';
 import { useFocusOnChange, useHotkeys } from '../hooks.js';
 import StatLine from '../components/StatLine.jsx';
@@ -153,12 +152,6 @@ export default function FretboardTab({ onNavigate }) {
         </QuizCard></div>
       ) : (
         <FindTheNote key={`${strings.join()}-${range}`} strings={strings} frets={frets} lo={lo} hi={hi} solfege={solfege} optLabel={optLabel} />
-      )}
-      {/* Right under the question, so "Use microphone" is close to Name / Find. */}
-      {mode === 'name' && (
-        <section className="card">
-          <PitchCoach targetMidi={quiz.q.midi} title="Play it on your guitar" hideName={!quiz.answered} />
-        </section>
       )}
 
       <LearningPlan stepIdx={stepIdx} strings={strings} optLabel={optLabel} onStep={(st) => changePlan({ strings: st.strings, range: st.range })} onNavigate={onNavigate}>

@@ -168,7 +168,6 @@ await step('Learn by touch: placement intro, check, lesson steps, a wrong answer
     if (i === 0) await noOverflow(p, 'wrong-answer feedback');
     await p.getByRole('button', { name: 'Continue' }).tap();
   }
-  await p.getByRole('button', { name: 'Skip' }).tap(); // optional play step
   await p.getByRole('heading', { name: 'Lesson complete' }).waitFor();
   await noOverflow(p, 'lesson completion');
   await p.getByRole('button', { name: 'Finish for today' }).tap();
@@ -190,15 +189,7 @@ await step('Chord session by touch: answer, practise the mistake, check playing 
   const q = await p.evaluate(() => JSON.parse(localStorage.getItem('gl-daily-v1')).question);
   await p.locator('.option').nth(q.options.findIndex((o) => o.correct)).tap();
   await p.locator('.explain .btn.primary').tap();
-  // the chord is random, so the mic file only matches a C major chord; otherwise self-report
-  const sym = await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('gl-daily-v1')).question; return `${s.root}:${s.sym}`; });
-  if (sym === 'C:') {
-    await p.getByRole('button', { name: 'Check my playing' }).tap();
-    await p.getByRole('button', { name: 'Start microphone check' }).tap();
-    await p.getByText('All 3 chord tones played').waitFor({ timeout: 20000 });
-  } else {
-    await p.getByRole('button', { name: 'I played it (no microphone)' }).tap();
-  }
+  await p.getByRole('button', { name: 'I played it' }).tap();
   await p.getByRole('button', { name: 'Finish session' }).tap();
   await p.getByText('Session complete').waitFor();
 });
@@ -249,18 +240,11 @@ await step('Android Back button goes to the previous page', async () => {
   await p.getByRole('heading', { name: 'Learn', exact: true }).waitFor();
 });
 
-await step('Tuner and chord-tone check with the microphone (touch)', async () => {
+await step('Tuner with the microphone (touch)', async () => {
   await p.goto(`${BASE}#/tuner`);
   await p.getByRole('button', { name: 'Start tuning' }).tap();
   await p.locator('.tuner-note').waitFor();
   await p.getByRole('button', { name: /Stop microphone/ }).tap();
-  await p.goto(`${BASE}#/boxes`);
-  await p.getByRole('button', { name: 'Chord grips' }).tap();
-  await p.getByRole('button', { name: 'maj7', exact: true }).tap();
-  await p.getByRole('button', { name: /Check my playing of Cmaj7/ }).tap();
-  await p.getByRole('button', { name: 'Start microphone check' }).tap();
-  await p.locator('.tone-steps li.done').nth(2).waitFor({ timeout: 20000 }); // C E G heard; B not in the file
-  assert.equal(await p.locator('.tone-steps li.done').count(), 3);
 });
 
 await step('Play-along by touch: play, guide follows, stop; chart editor with the phone keyboard', async () => {

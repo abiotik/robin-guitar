@@ -4,13 +4,12 @@ import { COURSES, PLACEMENT, lessonById } from '../theoryCourses.js';
 import { CHAPTERS, COURSE_INFO, LESSON_CHAPTER, LESSON_INFO, TOPICS, lessonSteps, noteLabels } from '../curriculum.js';
 import {
   answerPlacement, chooseCourse, continueSession, courseAccuracy, currentQuestion, dismissSuggestion,
-  endSession, finishPlacement, finishPlay, learnStep, lessonsKnown, lessonMastered, lessonScore, lessonsOf, loadProfile, morePractice, MORE_PRACTICE, needsWorkedExample, nextLessonId,
+  endSession, finishPlacement, learnStep, lessonsKnown, lessonMastered, lessonScore, lessonsOf, loadProfile, morePractice, MORE_PRACTICE, needsWorkedExample, nextLessonId,
   nextPlacementIndex, pickAnswer, practiceFor, recap, recommendedCourse, restartPlacement, saveProfile, sessionStages, startPractice, startSession,
   suggestion, topicResults, undoPlacement,
 } from '../learner.js';
 import { useSettings } from '../settings.js';
 import { solfegeText } from '../theory.js';
-import PlayStep from './PlayStep.jsx';
 import { recordLessonAnswer } from '../stats.js';
 import PracticeWeek from './PracticeWeek.jsx';
 import PracticeSuggestion, { usePracticePlan } from './PracticeSuggestion.jsx';
@@ -43,9 +42,6 @@ export default function Learn({ onNavigate }) {
   useEffect(() => { if (first.current) { first.current = false; return; } setP(loadProfile()); }, [version]);
   useEffect(() => () => stopAll(), []);
   const save = (next) => { setP(next); saveProfile(next); };
-  // The play step needs the setting on and a microphone the browser can use.
-  const { settings } = useSettings();
-  const play = settings.playStep !== false && micSupported();
 
   const go = {
     practice: () => {
@@ -74,11 +70,11 @@ export default function Learn({ onNavigate }) {
   // 3. A lesson just finished: what was learned and what comes next.
   if (p.session?.stage === 'done' && summaryOpen) {
     return <Completion p={p} onFinish={() => setSummaryOpen(false)} onMore={() => save(morePractice(p))}
-      onContinue={(id) => { setSummaryOpen(true); save(startSession(endSession(p), id, { warmup: false, play })); }}
+      onContinue={(id) => { setSummaryOpen(true); save(startSession(endSession(p), id, { warmup: false })); }}
       onNextCourse={(i) => { setSummaryOpen(true); save(chooseCourse(endSession(p), i)); }} />;
   }
   // 4. The course path with today's next action.
-  return <CourseHome p={p} play={play} save={(next) => { setPaused(false); save(next); }} go={go} onCourses={() => setView('courses')} onEvidence={() => setView('evidence')}
+  return <CourseHome p={p} save={(next) => { setPaused(false); save(next); }} go={go} onCourses={() => setView('courses')} onEvidence={() => setView('evidence')}
     onSummary={() => setSummaryOpen(true)} onResume={() => setPaused(false)} />;
 }
 
@@ -253,7 +249,7 @@ function startingPointLine(p) {
 }
 
 // ─── course home ────────────────────────────────────────────────────────
-function CourseHome({ p, play, save, go, onCourses, onEvidence, onSummary, onResume }) {
+function CourseHome({ p, save, go, onCourses, onEvidence, onSummary, onResume }) {
   const nt = useNt();
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
@@ -267,11 +263,11 @@ function CourseHome({ p, play, save, go, onCourses, onEvidence, onSummary, onRes
   const plan = usePracticePlan(p);
   const practice = practiceFor(p);
   const acc = courseAccuracy(p, p.course);
-  const start = (id) => save(startSession(endSession(p), id, { warmup: !doneToday, play }));
+  const start = (id) => save(startSession(endSession(p), id, { warmup: !doneToday }));
 
   const act = (action) => {
     if (action.kind === 'resume') onResume();
-    else if (action.kind === 'lesson') save(beginPlannedLesson(p, action, { play }));
+    else if (action.kind === 'lesson') save(beginPlannedLesson(p, action));
     else if (action.kind === 'course') save(chooseCourse(endSession(p), action.course));
     else if (action.kind === 'track') { queueTrack(action); go.navigate('journey'); }
     else go.navigate(action.route || 'today');
@@ -369,23 +365,14 @@ function RecapLine({ p }) {
 }
 
 // ─── session: warm-up, lesson steps, practice ──────────────────────────
-const STAGES = [['warmup', 'Warm-up'], ['learn', 'Lesson'], ['practice', 'Practice'], ['play', 'Play']];
-const micSupported = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
-const FLAT_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
-// Labels for the play step: the lesson's own labels for its example notes,
-// plain note names for chord roots.
-function playLabels(lesson, targets) {
-  const own = noteLabels(lesson);
-  return targets.map((m, i) => (lesson.notes?.[i] === m ? own[i] : FLAT_NAMES[m % 12]));
-}
+const STAGES = [['warmup', 'Warm-up'], ['learn', 'Lesson'], ['practice', 'Practice']];
 function Session({ p, save, onLibrary, onPause }) {
-  const nt = useNt();
   const s = p.session;
   const lesson = lessonById(s.lessonId);
   const course = COURSES[lesson.course];
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); window.scrollTo?.(0, 0); }, [s.stage]);
-  const order = ['warmup', 'learn', 'practice', 'play', 'done'];
+  const order = ['warmup', 'learn', 'practice', 'done'];
   const real = sessionStages(s);
   const stages = STAGES.filter(([id]) => real.includes(id));
   return <div className="theory-path learn">
@@ -400,10 +387,8 @@ function Session({ p, save, onLibrary, onPause }) {
       })}
     </ol>
     {s.stage === 'learn' ? <LessonSteps p={p} save={save} onLibrary={onLibrary} />
-      : s.stage === 'play' ? <PlayStep key={s.lessonId} targets={s.play} labels={playLabels(lesson, s.play).map(nt)} onDone={(r) => save(finishPlay(p, r))} />
-        : <QuestionCard p={p} save={save} />}
-    {/* The play step has its own Skip; a second exit there would mean almost the same. */}
-    {s.stage !== 'play' && <button className="btn ghost learn-pause" onClick={onPause}>Stop for now · your place is saved</button>}
+      : <QuestionCard p={p} save={save} />}
+    <button className="btn ghost learn-pause" onClick={onPause}>Stop for now · your place is saved</button>
   </div>;
 }
 
@@ -526,7 +511,6 @@ function Completion({ p, onFinish, onMore, onContinue, onNextCourse }) {
     <section className="card learn-hero completion">
       <p className="learn-step"><Check aria-hidden="true" /> {lesson.title}</p>
       <h2>{mastered ? 'You can now' : 'You’ve practised how to'} {nt(LESSON_INFO[lesson.id].outcome.replace(/^./, (c) => c.toLowerCase()))}</h2>
-      {r.played && <p>On your guitar: {r.played.hit} of {r.played.total} notes.</p>}
       <p>You answered {r.total} question{r.total === 1 ? '' : 's'}, {r.right} right first time.
         {r.first ? ` In the practice on this lesson: ${r.first.right} of ${r.first.total}, then ${score.right} of ${score.total} in the extra round.`
           : !mastered && score.total !== r.total ? ` In the practice on this lesson, ${score.right} of ${score.total} were right first time.` : ''}

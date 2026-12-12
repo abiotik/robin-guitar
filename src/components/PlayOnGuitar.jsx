@@ -1,11 +1,10 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { Mic, Check, Volume2 } from 'lucide-react';
+import { Check, Volume2 } from 'lucide-react';
 import { SolfegeContext } from '../App.jsx';
 import { SHAPE_FAMILIES, gripFor, dchord, ddeg, CHORD_BY_SYM, scalePositions } from '../theory.js';
 import { playChord } from '../audio.js';
 import { recordPlaying } from '../storage.js';
 import FretDiagram from './FretDiagram.jsx';
-import ToneCheck from './ToneCheck.jsx';
 import { useKeepAwake } from '../keepAwake.js';
 
 // Triad shapes on the D–G–B strings (offsets from the root on the D string).
@@ -25,13 +24,12 @@ export function gripForChord(root, sym) {
 }
 
 // "Put it on the guitar": a grip (or the chord tones on the neck), a
-// microphone check that hears each chord tone, and a self-report fallback.
+// and an "I played it" button. Nothing listens to the guitar.
 export default function PlayOnGuitar({ root, sym, onPlayed }) {
   const solfege = useContext(SolfegeContext);
-  const [played, setPlayed] = useState(null); // null | 'self' | 'mic'
-  const [checking, setChecking] = useState(false);
+  const [played, setPlayed] = useState(false);
   useKeepAwake(true); // the player reads this grip with both hands on the guitar
-  useEffect(() => { setPlayed(null); setChecking(false); }, [root, sym]);
+  useEffect(() => { setPlayed(false); }, [root, sym]);
 
   const grip = gripForChord(root, sym);
   const dots = grip
@@ -41,11 +39,11 @@ export default function PlayOnGuitar({ root, sym, onPlayed }) {
   const lo = grip ? Math.max(0, Math.min(...frets) - 1) : 0;
   const hi = grip ? Math.max(lo + 4, Math.max(...frets) + 1) : 12;
 
-  const save = (how) => {
-    if (played === 'mic' || (played === 'self' && how === 'self')) return;
-    recordPlaying(root, sym, { verified: how === 'mic', upgrade: played === 'self' });
-    setPlayed(how);
-    onPlayed?.(how);
+  const save = () => {
+    if (played) return;
+    recordPlaying(root, sym);
+    setPlayed(true);
+    onPlayed?.();
   };
 
   return (
@@ -56,13 +54,11 @@ export default function PlayOnGuitar({ root, sym, onPlayed }) {
       <FretDiagram dots={dots} from={lo} to={hi} mutedStrings={grip ? grip.frets.flatMap((f, s) => (f === null ? [s] : [])) : []} compact />
       <div className="row">
         {grip && <button className="btn" onClick={() => playChord(grip.midis)}><Volume2 /> Hear this grip</button>}
-        {!checking && played !== 'mic' && <button className="btn primary" onClick={() => setChecking(true)}><Mic /> Check my playing</button>}
-        <button className="btn" disabled={!!played} onClick={() => save('self')}>
-          {played ? <><Check /> {played === 'mic' ? 'Checked by microphone' : 'Saved as played'}</> : 'I played it (no microphone)'}
+        <button className="btn primary" disabled={played} onClick={save}>
+          {played ? <><Check /> Saved as played</> : 'I played it'}
         </button>
       </div>
-      {checking && <ToneCheck key={root + sym} root={root} sym={sym} onComplete={() => save('mic')} />}
-      <p className="muted small-text">Playing practice is tracked separately from quiz mastery. The microphone check counts as verified practice.</p>
+      <p className="muted small-text">Playing practice is tracked separately from quiz mastery.</p>
     </section>
   );
 }

@@ -105,12 +105,12 @@ export function resetProgress(scope) {
   keys.forEach(key => localStorage.removeItem(key));
   window.dispatchEvent(new Event('gl-data-change'));
 }
-// upgrade: the same practice was self-reported first, then checked by microphone
-export function recordPlaying(root, sym, { verified = false, upgrade = false } = {}) {
+// "I played it". `verified` only keeps counts from older versions' microphone check.
+export function recordPlaying(root, sym) {
   const data = readData('gl-playing-v1', {});
   const id = `${root}:${sym}`;
   const prev = data[id] || { count: 0 };
-  const count = upgrade && prev.count > 0 ? prev.count : prev.count + 1;
-  data[id] = { count, date: localDay(), verified: Math.min(count, (prev.verified || 0) + (verified ? 1 : 0)) };
+  const count = prev.count + 1;
+  data[id] = { count, date: localDay(), verified: Math.min(count, prev.verified || 0) };
   writeData('gl-playing-v1', data);
 }
