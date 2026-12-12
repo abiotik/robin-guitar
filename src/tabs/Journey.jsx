@@ -11,6 +11,7 @@ import { getStreak } from '../practice.js';
 import { chordMidis, scaleMidis, SCALES } from '../theory.js';
 import PlayOnGuitar from '../components/PlayOnGuitar.jsx';
 import { playChord, playMelodic, stopAll } from '../audio.js';
+import { cueFinish } from '../feedback.js';
 import Options, { NextButton } from '../components/Options.jsx';
 import { COURSES } from '../theoryCourses.js';
 import { chooseCourse, endSession, loadProfile, saveProfile } from '../learner.js';
@@ -303,7 +304,7 @@ function MasterySession({ cfg, solfege, lvl, onExit, onToast }) {
     else if (retrying) setRetry(null);
     const res = recordAnswer(q.levelId || lvl.id, opt.correct);
     setPoints(levelState(loadJourney(), lvl.id).points);
-    if (res.justCompleted && (q.levelId || lvl.id) === lvl.id) { setDone(true); setCelebrate(true); }
+    if (res.justCompleted && (q.levelId || lvl.id) === lvl.id) { setDone(true); setCelebrate(true); setTimeout(cueFinish, 350); }
     onToast(checkAchievements());
     if (cfg.reveal) cfg.reveal(q);
   };

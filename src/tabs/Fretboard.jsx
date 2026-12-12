@@ -4,6 +4,7 @@ import { SettingsContext } from '../settings.js';
 import { useQuiz, QuizCard } from '../QuizShell.jsx';
 import { dn, rnd } from '../theory.js';
 import { playMelodic } from '../audio.js';
+import { cueCorrect } from '../feedback.js';
 import { recordResult, loadStats } from '../stats.js';
 import FretDiagram from '../components/FretDiagram.jsx';
 import { NextButton } from '../components/Options.jsx';
@@ -252,6 +253,7 @@ function FindTheNote({ strings, frets: allowed, lo, hi, solfege, optLabel }) {
     setPicked({ s, fret });
     setStats(recordResult('fretboard-find', q.frets.includes(fret)));
     playMelodic([TUNING[s] + fret], 0.4, 0.9);
+    if (q.frets.includes(fret)) setTimeout(cueCorrect, 450); // after the note itself
   };
   const dots = picked
     ? [

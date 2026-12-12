@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Sound on right answers (off by default)
+- **Settings › Sound on right answers:** Off or On. When it's on, a right answer plays a soft two-note tone, and finishing a lesson, a Practice level or the chord session plays a short rising phrase. Turning it on plays the tone once so you know what it sounds like.
+- The sounds are made with the app's own audio engine (no sound files) on a quiet voice of their own, so Stop and other playback don't cut them off. If audio can't start, nothing plays. Older saved settings load with the sound off.
+
 ### Ear training fixes
 - Interval answers come only from the intervals you're practising: always the 4 closest to the one played (all of them if your set has fewer than 4). A new learner no longer sees a 4th, tritone or 5th next to a major 3rd, so nothing can be guessed by elimination.
 - You can answer while the sound is still playing. **Replay** is still there.

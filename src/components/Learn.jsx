@@ -17,6 +17,7 @@ import { beginPlannedLesson, queueTrack } from '../practicePlan.js';
 import { reminderSupported } from '../reminder.js';
 import { ReminderSetting } from './SettingsDialog.jsx';
 import { playChord, stopAll } from '../audio.js';
+import { cueFinish } from '../feedback.js';
 import { useDataVersion, useFocusOnChange, useHotkeys } from '../hooks.js';
 import Options, { NextButton } from './Options.jsx';
 
@@ -41,7 +42,11 @@ export default function Learn({ onNavigate }) {
   // Restored backups and resets elsewhere reload the profile.
   useEffect(() => { if (first.current) { first.current = false; return; } setP(loadProfile()); }, [version]);
   useEffect(() => () => stopAll(), []);
-  const save = (next) => { setP(next); saveProfile(next); };
+  const save = (next) => {
+    // Optional rising phrase when a lesson finishes (off unless turned on in Settings).
+    if (next.session?.stage === 'done' && p.session?.stage !== 'done') cueFinish();
+    setP(next); saveProfile(next);
+  };
 
   const go = {
     practice: () => {

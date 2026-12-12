@@ -706,6 +706,24 @@ await step('Settings on the web: no daily reminder (Android only) and no microph
   await page.keyboard.press('Escape');
 });
 
+await step('Settings: sound on right answers starts off and stays on after a reload', async () => {
+  await page.goto(`${BASE}#/today`);
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('gl-settings-v1') || '{}'); delete s.answerSound; localStorage.setItem('gl-settings-v1', JSON.stringify({ ...s, welcomed: true })); });
+  await page.reload();
+  const open = async () => { await page.locator('.sidebar').getByRole('button', { name: 'Settings' }).click(); };
+  await open();
+  const group = page.getByRole('radiogroup', { name: 'Sound on right answers' });
+  assert.equal(await group.getByRole('radio', { name: 'Off' }).getAttribute('aria-checked'), 'true', 'off by default');
+  await group.getByRole('radio', { name: 'On' }).click();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('gl-settings-v1')).answerSound), true);
+  await page.reload();
+  await open();
+  assert.equal(await group.getByRole('radio', { name: 'On' }).getAttribute('aria-checked'), 'true', 'kept after reload');
+  await group.getByRole('radio', { name: 'Off' }).click();
+  await page.keyboard.press('Escape');
+});
+
 await step('Desktop: the phone settings icon stays hidden', async () => {
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const r of ['today', 'tuner', 'metronome']) {

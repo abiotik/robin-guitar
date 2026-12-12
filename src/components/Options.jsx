@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Check, X } from 'lucide-react';
 import { singleKeysOff, useHotkeys } from '../hooks.js';
+import { cueCorrect } from '../feedback.js';
 
 // Shared multiple-choice answers for every quiz in the app.
 // options: [{ label, correct }] · picked: index | null · onPick(index)
@@ -8,8 +9,14 @@ import { singleKeysOff, useHotkeys } from '../hooks.js';
 // locked: answers wait (e.g. until the sound has played).
 export default function Options({ options, picked, onPick, onNext, layout = 'auto', showResult = true, hotkeys = true, locked = false }) {
   const answered = picked !== null && picked !== undefined;
+  // Optional soft tone for a right answer (off unless turned on in Settings).
+  const choose = (i) => {
+    if (answered || locked) return;
+    if (showResult && options[i]?.correct) cueCorrect();
+    onPick(i);
+  };
   const map = {};
-  options.slice(0, 9).forEach((_, i) => { map[String(i + 1)] = () => { if (!answered && !locked) onPick(i); }; });
+  options.slice(0, 9).forEach((_, i) => { map[String(i + 1)] = () => choose(i); });
   if (onNext) {
     const go = () => { if (answered) onNext(); };
     map.Enter = go; map[' '] = go; map.ArrowRight = go;
@@ -35,7 +42,7 @@ export default function Options({ options, picked, onPick, onNext, layout = 'aut
             className={`option ${state}`}
             disabled={answered || locked}
             aria-keyshortcuts={i < 9 && !singleKeysOff() ? String(i + 1) : undefined}
-            onClick={() => onPick(i)}
+            onClick={() => choose(i)}
           >
             {i < 9 && <kbd className="opt-key" aria-hidden="true">{i + 1}</kbd>}
             <span className="opt-label">{o.label}</span>

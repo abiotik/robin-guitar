@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS = {
   singleKeys: true, // one-key shortcuts (1–9, R, T, + and -); WCAG 2.1.4 lets people turn them off
   weeklyGoal: 4, // flexible active days per week; independent of the consecutive-day streak
   reminder: { on: false, time: '19:00' }, // Android daily reminder (reminder.js)
+  answerSound: false, // soft tone on right answers and a short phrase on finishing (feedback.js)
 };
 
 // Saved learning progress means this person already chose a starting point

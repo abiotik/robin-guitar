@@ -176,6 +176,31 @@ export async function playMelodic(midis, gap = 0.5, dur = 0.45, voice = 'guitar'
   } catch { notifyFallback(voice); return false; }
 }
 
+// Optional feedback cues (Settings → Sound on right answers). A quiet sine
+// voice of its own, so Stop and other playback never cut it off or clash with
+// it. Plays nothing when audio cannot start; never throws.
+let cueSynth = null;
+const CUES = {
+  correct: [{ midi: 84, at: 0, dur: 0.12 }, { midi: 88, at: 0.08, dur: 0.22 }], // C6 → E6
+  finish: [72, 76, 79, 84].map((midi, i) => ({ midi, at: i * 0.11, dur: i === 3 ? 0.5 : 0.16 })), // C E G C rising
+};
+export async function playCue(kind) {
+  const notes = CUES[kind];
+  if (!notes) return false;
+  try {
+    await loadTone();
+    await Tone.start();
+    if (Tone.getContext().state !== 'running') return false;
+    if (!cueSynth) {
+      cueSynth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'sine' }, envelope: { attack: 0.01, decay: 0.18, sustain: 0.15, release: 0.35 } }).toDestination();
+      cueSynth.volume.value = -20;
+    }
+    const start = Tone.now() + 0.02;
+    for (const n of notes) cueSynth.triggerAttackRelease(mtof(n.midi), n.dur, start + n.at, 0.6);
+    return true;
+  } catch { return false; }
+}
+
 export function stopAll() {
   generation++;
   pendingTimers.forEach(clearTimeout); pendingTimers.clear();

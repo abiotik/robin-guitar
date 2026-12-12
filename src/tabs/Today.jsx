@@ -5,6 +5,7 @@ import { LEVELS, CHORD_PATH, loadJourney, levelState, nextPathStep, makeQuestion
 import { localDay, readData, writeData } from '../storage.js';
 import { cadenceFor, dchord, dn, majorScale } from '../theory.js';
 import { playProgression, stopAll } from '../audio.js';
+import { cueFinish } from '../feedback.js';
 import { getStreak } from '../practice.js';
 import PlayOnGuitar from '../components/PlayOnGuitar.jsx';
 import Options, { NextButton } from '../components/Options.jsx';
@@ -108,7 +109,7 @@ function JazzPractice({ onNavigate }) {
       if (ok && alive.current) setBacking(kind);
     } catch { if (alive.current) setError('Could not start playback. Try again.'); }
   };
-  const complete = () => { stop(); setSession({ ...session, stage: 'done' }); };
+  const complete = () => { stop(); setSession({ ...session, stage: 'done' }); cueFinish(); };
   const streak = getStreak();
   const explanationFor = (s) => (s.question.explanations?.[s.picked]) || s.question.explanation;
 

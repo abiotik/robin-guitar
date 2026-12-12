@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useSettings } from '../settings.js';
 import { DEFAULT_REMINDER, applyReminder, reminderSupported } from '../reminder.js';
+import { playCue } from '../audio.js';
 
 const VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
 
@@ -68,6 +69,11 @@ export default function SettingsDialog({ open, onClose }) {
         <div className="setting">
           <div><b>Fretboard orientation</b><small>Mirror every neck diagram for left-handed players.</small></div>
           <Seg label="Fretboard orientation" value={settings.leftHanded} onChange={(v) => update({ leftHanded: v })} options={[[false, 'Right-handed'], [true, 'Left-handed']]} />
+        </div>
+        <div className="setting">
+          <div><b>Sound on right answers</b><small>A soft tone when you get one right, and a short rising phrase when you finish a lesson.</small></div>
+          <Seg label="Sound on right answers" value={settings.answerSound === true}
+            onChange={(v) => { update({ answerSound: v }); if (v) playCue('correct').catch(() => {}); }} options={[[false, 'Off'], [true, 'On']]} />
         </div>
         {reminderSupported() && <ReminderSetting />}
         <div className="setting">

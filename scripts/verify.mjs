@@ -789,3 +789,33 @@ for (const key of theory.DRILL_ROOTS) for (const c of theory.jazzBlues(key).flat
   storage.resetProgress('all');
   console.log('PASS: weekly practice view, rest days and once-a-day completion; backups keep them.');
 }
+{
+  // Sound feedback is off unless the learner turns it on, and the choice is kept.
+  // React and the audio engine are stubbed: this checks the stored setting only.
+  const cues = [];
+  const stubs = { react: { createContext: () => ({}), useContext() {}, useEffect() {}, useState() {} }, './audio.js': { playCue: async (kind) => { cues.push(kind); return true; } } };
+  const loadWith = async (path) => {
+    const result = await build({ entryPoints: [path], bundle: true, platform: 'node', format: 'cjs', write: false, external: ['react', './audio.js'] });
+    const mod = { exports: {} };
+    vm.runInNewContext(result.outputFiles[0].text, { module: mod, exports: mod.exports, require: (n) => stubs[n], localStorage, window, Event, Date, console, Math, Map, Set });
+    return mod.exports;
+  };
+  const settings = await loadWith('src/settings.js'), feedback = await loadWith('src/feedback.js');
+  values.delete('gl-settings-v1');
+  assert.equal(settings.DEFAULT_SETTINGS.answerSound, false);
+  assert.equal(settings.loadSettings().answerSound, false, 'a new learner hears no feedback sounds');
+  assert.equal(feedback.answerSoundOn(), false);
+  feedback.cueCorrect(); feedback.cueFinish();
+  assert.deepEqual(cues, [], 'silent while the setting is off');
+  values.set('gl-settings-v1', JSON.stringify({ theme: 'dark', welcomed: true }));
+  assert.equal(settings.loadSettings().answerSound, false, 'settings saved before this option still load, with sound off');
+  values.set('gl-settings-v1', JSON.stringify({ ...settings.loadSettings(), answerSound: true }));
+  assert.equal(settings.loadSettings().answerSound, true, 'turning it on is kept');
+  assert.equal(feedback.answerSoundOn(), true);
+  feedback.cueCorrect(); feedback.cueFinish();
+  assert.deepEqual(cues, ['correct', 'finish']);
+  values.set('gl-settings-v1', 'not json');
+  assert.equal(feedback.answerSoundOn(), false, 'unreadable settings never turn sound on');
+  values.delete('gl-settings-v1');
+  console.log('PASS: sound on right answers is off by default, kept once turned on, and old settings still load.');
+}
