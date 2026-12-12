@@ -41,13 +41,21 @@ const { PLACEMENT } = await import('../src/theoryCourses.js');
 
 await step('First launch: welcome screen only; "new to theory" and "choose what I know" open a course', async () => {
   await page.goto(BASE);
-  await page.getByRole('heading', { name: 'Where should we start?' }).waitFor();
+  // The first minute: E minor, one question, then the starting choices.
+  await page.getByRole('heading', { name: 'Try one chord first' }).waitFor();
   assert.equal(await page.locator('.bottom-nav, .sidebar').count(), 0, 'no app navigation on the welcome screen');
+  await page.getByRole('button', { name: '2', exact: true }).click();
+  await page.getByText('Not quite. Count the dots marked 1.').waitFor();
+  await page.getByRole('button', { name: '3', exact: true }).click();
+  await page.getByText(/Yes, three/).waitFor();
+  await page.getByRole('button', { name: /Find my first lesson/ }).click();
+  await page.getByRole('heading', { name: 'Where should we start?' }).waitFor();
   await page.getByRole('button', { name: /I’m new to music theory/ }).click();
   await page.getByRole('heading', { name: 'Up next: The seven note letters' }).waitFor();
   assert.equal((await profile()).course, 0);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
+  await page.getByRole('button', { name: 'Skip to the starting choices' }).click();
   await page.getByRole('button', { name: /Choose what I know/ }).click();
   await page.getByText('Notes and pitch', { exact: true }).click();
   await page.getByText('Scales and intervals', { exact: true }).click();
@@ -59,6 +67,7 @@ await step('First launch: welcome screen only; "new to theory" and "choose what 
 
 await step('Uncertain learner: the check stops early, explains its evidence, and Practice follows the course', async () => {
   await page.goto(BASE);
+  await page.getByRole('button', { name: 'Skip to the starting choices' }).click();
   await page.getByRole('button', { name: /Find my starting point/ }).click();
   await page.getByText('Topic 1 of 5 · Note names · question 1 of up to 10').waitFor();
   await page.keyboard.press(String(PLACEMENT[0].answer + 1)); // keyboard answer
@@ -670,10 +679,12 @@ await step('Accessibility: no WCAG 2 A/AA violations on any page, dark and light
     const q = await fresh.newPage();
     const scan = async (where) => {
       await q.addScriptTag({ content: axe });
-      const v = await q.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => `${x.id} (${x.nodes[0].target.join(' ')})`));
+      const v = await q.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => `${x.id} (${x.nodes[0].target.join(' ')}) ${x.nodes[0].any[0]?.message || ''}`));
       found.push(...v.map((x) => `${theme} ${where}: ${x}`));
     };
-    await q.goto(`${BASE}#/today`); await q.getByRole('heading', { name: 'Where should we start?' }).waitFor(); await scan('welcome');
+    await q.goto(`${BASE}#/today`); await q.getByRole('heading', { name: 'Try one chord first' }).waitFor(); await scan('first chord');
+    await q.getByRole('button', { name: '3', exact: true }).click(); await scan('first chord answered');
+    await q.getByRole('button', { name: /Find my first lesson/ }).click(); await q.getByRole('heading', { name: 'Where should we start?' }).waitFor(); await scan('welcome');
     await q.getByRole('button', { name: /Choose what I know/ }).click(); await q.getByRole('heading', { name: 'What do you already know?' }).waitFor(); await scan('topics');
     // Every Learn state: question, evidence, course home, lesson step, wrong-answer feedback, completion.
     await q.getByRole('button', { name: /Back/ }).click();
@@ -721,7 +732,7 @@ await step('Intro: full on the first launch (a tap skips it), a short one on lat
   await p.goto(BASE);
   await p.locator('#startup-splash').click(); // a tap anywhere skips
   await p.locator('#startup-splash').waitFor({ state: 'detached' });
-  await p.getByRole('heading', { name: 'Where should we start?' }).waitFor();
+  await p.getByRole('heading', { name: 'Try one chord first' }).waitFor();
   const p2 = await ctx.newPage(); // a later launch: a new tab, same storage
   await p2.goto(BASE);
   const t0 = Date.now();
@@ -740,7 +751,7 @@ await step('A first visit through a direct link opens that tool, not the welcome
   await p.goto(`${BASE}#/tuner`);
   await p.getByRole('heading', { name: 'Tuner', level: 1 }).waitFor();
   await p.locator('.sidebar').getByRole('button', { name: 'Learn' }).click();
-  await p.getByRole('heading', { name: 'Where should we start?' }).waitFor();
+  await p.getByRole('heading', { name: 'Try one chord first' }).waitFor();
   await ctx.close();
 });
 

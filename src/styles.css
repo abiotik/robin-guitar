@@ -1210,3 +1210,15 @@ html { scrollbar-color: var(--border-strong) transparent; }
 @media (prefers-reduced-motion: reduce) {
   .fret-diagram .dot-in, .finder-spelling .chip-in { animation: none; }
 }
+
+/* First launch: the E minor moment before the starting choices. */
+.welcome-try { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin: 0 0 24px; padding: 16px; border-radius: var(--radius); background: var(--surface2); }
+.welcome-try .fret-diagram { width: 100%; }
+.welcome-question { border: 0; padding: 0; margin: 0 0 8px; }
+.welcome-question legend { font-weight: 600; font-size: 18px; margin-bottom: 12px; padding: 0; }
+.welcome-answers { display: flex; gap: 12px; }
+.welcome-answers .btn { min-width: 64px; font-size: 20px; font-weight: 600; }
+.welcome-answers .btn.right { border-color: var(--green); background: var(--green-dim); color: var(--green); opacity: 1; }
+.welcome-answers .btn.wrong { border-color: var(--border-strong); }
+.welcome-feedback { min-height: 48px; margin: 0 0 16px; display: flex; gap: 8px; align-items: flex-start; }
+.welcome-feedback svg { flex-shrink: 0; color: var(--green); margin-top: 2px; }
