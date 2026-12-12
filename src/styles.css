@@ -1082,3 +1082,20 @@ html { scrollbar-color: var(--border-strong) transparent; }
 .welcome-answers .btn.wrong { border-color: var(--border-strong); }
 .welcome-feedback { min-height: 48px; margin: 0 0 16px; display: flex; gap: 8px; align-items: flex-start; }
 .welcome-feedback svg { flex-shrink: 0; color: var(--green); margin-top: 2px; }
+
+/* ─── Fretboard notes on a phone on its side: the question and neck on the
+   left, all twelve answers on the right, so nothing needs scrolling. ─── */
+@media (max-height: 500px) and (min-width: 600px) {
+  .fret-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
+  .fret-top .fret-step-bar, .fret-top .fret-mode { margin: 0; }
+  .fret-top .fret-step-bar p { flex-direction: row; gap: 8px; align-items: baseline; }
+  .fretboard-name .quiz-card { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 20px; align-items: start; padding: 16px; }
+  .fretboard-name .quiz-card > * { grid-column: 1; }
+  .fretboard-name .quiz-card > .options { grid-column: 2; grid-row: 1 / span 4; margin: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .fretboard-name .options-notes .option { padding: 8px 4px; min-width: 0; justify-content: center; font-size: 15px; }
+  .fretboard-name .options-notes .opt-key { display: none; }
+  .fretboard-name .quiz-card .quiz-head { flex-wrap: nowrap; align-items: center; margin-bottom: 8px; }
+  .fretboard-name .neck-scroll .fret-diagram { min-width: 0; }
+  .fretboard-name .neck-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
+  .fretboard-name .explain { margin-top: 8px; }
+}

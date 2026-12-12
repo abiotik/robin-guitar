@@ -138,16 +138,18 @@ export default function FretboardTab({ onNavigate }) {
     <div>
       <h1>Fretboard notes</h1>
       <p className="sub quiz-intro">Learn the neck one string at a time, starting from the dotted frets.</p>
-      <StepBar stepIdx={stepIdx} onStep={(st) => changePlan({ strings: st.strings, range: st.range })} />
-      <div className="seg fret-mode" aria-label="Mode">
-        <button className={mode === 'name' ? 'active' : ''} aria-pressed={mode === 'name'} onClick={() => setMode('name')}>Name the note</button>
-        <button className={mode === 'find' ? 'active' : ''} aria-pressed={mode === 'find'} onClick={() => setMode('find')}>Find the note</button>
+      <div className="fret-top">
+        <StepBar stepIdx={stepIdx} onStep={(st) => changePlan({ strings: st.strings, range: st.range })} />
+        <div className="seg fret-mode" aria-label="Mode">
+          <button className={mode === 'name' ? 'active' : ''} aria-pressed={mode === 'name'} onClick={() => setMode('name')}>Name the note</button>
+          <button className={mode === 'find' ? 'active' : ''} aria-pressed={mode === 'find'} onClick={() => setMode('find')}>Find the note</button>
+        </div>
       </div>
 
       {mode === 'name' ? (
         <div className="fretboard-name"><QuizCard quiz={quiz} layout="notes">
           <ScrollNeck focusFret={quiz.q.fret} maxFret={Math.max(12, hi)}>
-            <FretDiagram dots={[{ string: quiz.q.s, fret: quiz.q.fret, highlight: true, label: '?' }]} from={0} to={Math.max(12, hi)} fretWidth={48}
+            <FretDiagram dots={[{ string: quiz.q.s, fret: quiz.q.fret, mark: 'ask', label: '?' }]} from={0} to={Math.max(12, hi)} fretWidth={48}
               label={`String ${stringName(quiz.q.s, solfege)}, fret ${quiz.q.fret}`} />
           </ScrollNeck>
         </QuizCard></div>
@@ -257,8 +259,8 @@ function FindTheNote({ strings, frets: allowed, lo, hi, solfege, optLabel }) {
   };
   const dots = picked
     ? [
-      ...q.frets.map((f) => ({ string: q.s, fret: f, isRoot: true, label: dn(PC_OPTIONS[q.pc].sharp, solfege) })),
-      ...(correct ? [] : [{ string: picked.s, fret: picked.fret, highlight: true, label: '✕' }]),
+      ...q.frets.map((f) => ({ string: q.s, fret: f, mark: 'right', label: dn(PC_OPTIONS[q.pc].sharp, solfege) })),
+      ...(correct ? [] : [{ string: picked.s, fret: picked.fret, mark: 'wrong', label: '✕' }]),
     ]
     : [];
   return (

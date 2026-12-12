@@ -3,7 +3,9 @@ import { SettingsContext } from '../settings.js';
 import { dn } from '../theory.js';
 
 // Horizontal fretboard diagram (high E on top, as a player looks down).
-// dots: [{ string 0(lowE)..5(highE), fret, label, isRoot, dim, highlight, spec, active }]
+// dots: [{ string 0(lowE)..5(highE), fret, label, isRoot, dim, mark, spec, active }]
+// mark: quiz marks, the same colours as the answer buttons: 'ask' (the note asked about,
+// neutral ink), 'right' (green) and 'wrong' (red). They never use a chord-tone colour.
 // active: the note sounding now, drawn with a ring.
 // spec: the note's degree ('1', 'b3', '5', 'b7', '9'…). Root, 3rds, 5ths and 7ths
 // get their fixed chord-tone colour; other degrees stay neutral.
@@ -26,15 +28,21 @@ export function revealDelays(dots) {
 
 // Chord-tone colour for a degree spec: '1' → root, 'b3'/'3' → 3, 'b5'/'#5' → 5, 'bb7'/'b7'/'7' → 7.
 const TONE = { 1: 'var(--tone-root)', 3: 'var(--tone-3)', 5: 'var(--tone-5)', 7: 'var(--tone-7)' };
+const MARK = {
+  ask: ['var(--text)', 'var(--bg)'],
+  right: ['var(--green)', 'var(--red-contrast)'],
+  wrong: ['var(--red)', 'var(--red-contrast)'],
+};
 function toneFill(d) {
+  if (d.mark) return MARK[d.mark][0];
   if (d.spec != null) {
     const n = Number(String(d.spec).replace(/[^0-9]/g, ''));
     if (TONE[n]) return TONE[n];
   }
   if (d.isRoot) return TONE[1];
-  if (d.highlight) return TONE[7];
   return null;
 }
+const inkFor = (d, tone) => (d.mark ? MARK[d.mark][1] : tone ? 'var(--tone-ink)' : 'var(--text)');
 
 // A drawn cross (muted string, wrong tap): a shape, not a text glyph.
 function Cross({ x, y, size, color }) {
@@ -118,10 +126,10 @@ export default function FretDiagram({
             {d.active && <circle cx={X(dotX(d.fret))} cy={stringY(d.string)} r={r + 4.5} fill="none" stroke="var(--text)" strokeWidth="3" />}
             <circle cx={X(dotX(d.fret))} cy={stringY(d.string)} r={d.isRoot ? r + 0.8 : r}
               fill={tone || 'var(--dot)'} stroke={tone || 'var(--dot-stroke)'} strokeWidth="1.4" />
-            {d.label === '✕' ? <Cross x={X(dotX(d.fret))} y={stringY(d.string)} size={5} color={tone ? 'var(--tone-ink)' : 'var(--text)'} />
+            {d.label === '✕' ? <Cross x={X(dotX(d.fret))} y={stringY(d.string)} size={5} color={inkFor(d, tone)} />
               : d.label && (
               <text x={X(dotX(d.fret))} y={stringY(d.string) + 3.8} fontSize="12" fontWeight="600" textAnchor="middle"
-                fill={tone ? 'var(--tone-ink)' : 'var(--text)'}>{d.label}</text>
+                fill={inkFor(d, tone)}>{d.label}</text>
             )}
           </g>
         );

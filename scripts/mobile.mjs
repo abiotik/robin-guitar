@@ -132,6 +132,16 @@ await step('Pixel 7 landscape: pages fit and bottom bar stays usable', async () 
   await p.goto(`${BASE}#/metronome`);
   const top = await p.getByRole('button', { name: /^Start/ }).evaluate((b) => b.getBoundingClientRect().bottom);
   assert.ok(top <= (await p.evaluate(() => window.innerHeight)), `Metronome Start is on the first screen (${Math.round(top)}px)`);
+  // Fretboard notes sideways: the neck and all twelve answers on the first screen, side by side.
+  await p.goto(`${BASE}#/fretboard`); await p.locator('.fretboard-name .options .option').first().waitFor();
+  const fb = await p.evaluate(() => {
+    const neck = document.querySelector('.fretboard-name .neck-scroll').getBoundingClientRect();
+    const opts = [...document.querySelectorAll('.fretboard-name .options .option')].map((e) => e.getBoundingClientRect());
+    return { neckRight: neck.right, optLeft: Math.min(...opts.map((o) => o.left)), bottom: Math.max(...opts.map((o) => o.bottom)), minH: Math.min(...opts.map((o) => o.height)), vh: innerHeight };
+  });
+  assert.ok(fb.optLeft >= fb.neckRight, `answers sit beside the neck (${Math.round(fb.optLeft)} < ${Math.round(fb.neckRight)})`);
+  assert.ok(fb.bottom <= fb.vh, `all twelve answers are on the first screen (${Math.round(fb.bottom)} > ${fb.vh})`);
+  assert.ok(fb.minH >= 48, `answer buttons stay 48px tall (${fb.minH})`);
   await ctx.close();
 });
 

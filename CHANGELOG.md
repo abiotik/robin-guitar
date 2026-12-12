@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fretboard notes on a phone held sideways
+- The neck and the question sit on the left and all twelve answers on the right (4 across, 3 down), so you can answer without scrolling. The step and the Name/Find switch share one line above. Upright phones and computers look the same as before.
+
+### One look for quiz marks
+- On the fretboard, the note being asked about is now a plain dark (light in dark mode) dot with a question mark, the right answer is green and a wrong tap is red, the same colours as the answer buttons. They used to borrow the chord colours (the "?" and a wrong tap looked like a 7th, the right answer like a root), which could be read as music theory. Chord diagrams keep their colours.
+
 ### Tidy-up
 - Removed about 60 style rules left over from Play-along and the old microphone steps, and the Play-along mention in the design rules.
 - A right or wrong answer now draws its thicker edge inside the box, so the box never changes size when it's marked (this could nudge a tight note answer by 2 px on small phones).
