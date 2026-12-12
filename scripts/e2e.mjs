@@ -578,6 +578,51 @@ await step('A broken saved session shows a recovery screen instead of a blank ap
   await ctx.close();
 });
 
+await step('Progress: week-by-week charts only after two weeks, readable at 375 and 1280 in both themes', async () => {
+  const axe = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
+  const ago = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const profileWith = (history) => ({ version: 3, placement: { answers: [], done: true, source: 'self', known: [], intro: false }, course: 0, finished: ['letters'], stats: {}, mistakes: {}, session: null, lastDone: history.at(-1).day, nudge: '', history });
+  const today = ago(0), lastWeek = ago(7);
+  for (const [theme, width] of [['dark', 375], ['light', 375], ['dark', 1280], ['light', 1280]]) {
+    const ctx = await browser.newContext({ viewport: { width, height: 900 } });
+    const p = await ctx.newPage();
+    const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+    await p.goto(BASE);
+    // One week of practice: a single quiet line, no chart.
+    await p.evaluate(({ theme, today, prof }) => {
+      localStorage.clear();
+      localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true, theme }));
+      localStorage.setItem('gl-stats-v1', JSON.stringify({ _days: { [today]: 6 } }));
+      localStorage.setItem('gl-theory-course-v1', JSON.stringify(prof));
+    }, { theme, today, prof: profileWith([{ day: today, lessonId: 'letters', right: 3, total: 4 }]) });
+    await p.goto(`${BASE}#/progress`); await p.reload();
+    await p.getByRole('heading', { name: 'Progress', exact: true }).waitFor();
+    await p.getByText('Week-by-week charts appear here once you’ve practised in two different weeks.').waitFor();
+    assert.equal(await p.locator('.trend').count(), 0, 'no chart with one week');
+    // Two weeks: both charts, with the numbers spoken.
+    await p.evaluate(({ today, lastWeek, prof }) => {
+      localStorage.setItem('gl-stats-v1', JSON.stringify({ _days: { [lastWeek]: 4, [today]: 6 } }));
+      localStorage.setItem('gl-theory-course-v1', JSON.stringify(prof));
+    }, { today, lastWeek, prof: profileWith([{ day: lastWeek, lessonId: 'letters', right: 1, total: 2 }, { day: today, lessonId: 'letters', right: 3, total: 4 }]) });
+    await p.reload();
+    await p.getByRole('heading', { name: 'Week by week' }).waitFor();
+    assert.equal(await p.locator('.trend').count(), 2);
+    const right = await p.getByRole('img', { name: /Right in finished lessons, week by week/ }).getAttribute('aria-label');
+    assert.match(right, /50% right, 1 of 2; .*75% right, 3 of 4\.$/);
+    const answered = await p.getByRole('img', { name: /Questions answered, week by week/ }).getAttribute('aria-label');
+    assert.match(answered, /4 answered; .*6 answered\.$/);
+    assert.equal(await p.getByText('6 this week. Lessons and drills.').count(), 1);
+    // Nothing spills out of the card at this width.
+    const overflow = await p.evaluate(() => [...document.querySelectorAll('.trend-bars')].some((el) => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > document.documentElement.clientWidth));
+    assert.equal(overflow, false, `charts fit at ${width}px`);
+    await p.addScriptTag({ content: axe });
+    const v = await p.evaluate(async () => (await window.axe.run(document.querySelector('[aria-labelledby="trends-title"]'), { runOnly: ['wcag2a', 'wcag2aa', 'wcag2aaa'] })).violations.map((x) => `${x.id} (${x.nodes[0].target.join(' ')})`));
+    assert.deepEqual(v, [], `${theme} ${width}px`);
+    assert.deepEqual(errs, []);
+    await ctx.close();
+  }
+});
+
 await step('Accessibility: no WCAG 2 A/AA violations on any page, dark and light', async () => {
   const axe = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
   const found = [];

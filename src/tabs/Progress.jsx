@@ -3,6 +3,7 @@ import { ArrowRight, Flame } from 'lucide-react';
 import AchievementIcon from '../components/AchievementIcon.jsx';
 import PracticeWeek, { PracticeRhythm } from '../components/PracticeWeek.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import TrendCharts from '../components/TrendCharts.jsx';
 
 const RESET_SCOPES = {
   drills: { option: 'Drill scores only', title: 'Reset drill scores?', verb: 'Reset drill scores' },
@@ -149,6 +150,8 @@ export default function ProgressTab({ onNavigate }) {
           </div>
         </> : <p className="muted">No answers yet. Daily counts appear here after your first lesson or drill question.</p>}
       </div>
+
+      <TrendCharts days={days} history={profile.history} />
 
       <div className="card">
         <h3 style={{ marginTop: 0 }}>By drill</h3>

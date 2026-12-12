@@ -819,3 +819,45 @@ for (const key of theory.DRILL_ROOTS) for (const c of theory.jazzBlues(key).flat
   values.delete('gl-settings-v1');
   console.log('PASS: sound on right answers is off by default, kept once turned on, and old settings still load.');
 }
+{
+  // Week-by-week trends on Progress: built from stored daily answer counts and lesson scores only.
+  const trends = await load('src/trends.js');
+  const today = '2026-12-10'; // a Thursday
+  assert.equal(trends.weekStart(today), '2026-12-07', 'weeks start on Monday');
+  assert.equal(trends.weekStart('2026-12-06'), '2026-11-30', 'Sunday belongs to the week before');
+  assert.equal(trends.weekStart('2026-12-07'), '2026-12-07');
+  const none = trends.weeklyTrends({}, today);
+  assert.equal(none.weeks.length, trends.TREND_WEEKS);
+  assert.equal(none.weeks.at(-1).start, '2026-12-07'); assert.equal(none.weeks[0].start, '2026-10-19');
+  assert.equal(none.practised, 0); assert.equal(none.show, false, 'no practice: no charts');
+  // One week only, however busy: no charts yet.
+  const one = trends.weeklyTrends({ days: { '2026-12-07': 10, '2026-12-09': 5 }, history: [{ day: '2026-12-08', lessonId: 'a', right: 3, total: 4 }] }, today);
+  assert.equal(one.practised, 1); assert.equal(one.show, false);
+  assert.equal(one.weeks.at(-1).answered, 15); assert.equal(one.weeks.at(-1).pct, 75);
+  // Two weeks: charts appear, with sums per week and percentages from lesson scores.
+  const two = trends.weeklyTrends({
+    days: { '2026-12-06': 4, '2026-11-30': 6, '2026-12-08': 12, '2026-12-11': 99, '2026-01-05': 50, bad: 3, '2026-12-09': -2, '2026-12-10': 'x' },
+    history: [
+      { day: '2026-12-01', lessonId: 'a', right: 2, total: 4 }, { day: '2026-12-03', lessonId: 'b', right: 4, total: 4 },
+      { day: '2026-12-09', lessonId: 'c', right: 9, total: 10 }, { day: '2026-12-09', lessonId: 'd', right: 0, total: 0 },
+      { day: '2026-12-12', lessonId: 'e', right: 1, total: 1 }, null,
+    ],
+  }, today);
+  const by = Object.fromEntries(two.weeks.map((w) => [w.start, w]));
+  assert.equal(by['2026-11-30'].answered, 10, 'Mon 30 Nov + Sun 6 Dec');
+  assert.equal(by['2026-12-07'].answered, 12, 'future days, bad keys and bad counts are ignored');
+  assert.deepEqual([by['2026-11-30'].right, by['2026-11-30'].total, by['2026-11-30'].pct], [6, 8, 75]);
+  assert.deepEqual([by['2026-12-07'].right, by['2026-12-07'].total, by['2026-12-07'].pct], [9, 10, 90]);
+  assert.equal(by['2026-11-23'].pct, null, 'a week without lessons has no percentage, not 0%');
+  assert.equal(two.weeks.reduce((n, w) => n + w.answered, 0), 22, 'weeks older than the window are left out');
+  assert.equal(two.practised, 2); assert.equal(two.show, true); assert.equal(two.showAnswered, true); assert.equal(two.showAccuracy, true);
+  // Each chart needs its own two weeks: answers in two weeks, lessons in one.
+  const mixed = trends.weeklyTrends({ days: { '2026-11-24': 3, '2026-12-08': 5 }, history: [{ day: '2026-12-08', lessonId: 'a', right: 1, total: 2 }] }, today);
+  assert.equal(mixed.show, true); assert.equal(mixed.showAnswered, true); assert.equal(mixed.showAccuracy, false);
+  // Practice in two weeks but each series in only one: still no chart.
+  const split = trends.weeklyTrends({ days: { '2026-11-24': 3 }, history: [{ day: '2026-12-08', lessonId: 'a', right: 1, total: 2 }] }, today);
+  assert.equal(split.practised, 2); assert.equal(split.show, false);
+  // Unexpected shapes never crash.
+  assert.equal(trends.weeklyTrends({ days: null, history: 'x' }, today).show, false);
+  console.log('PASS: Progress trends: weekly sums from Monday, percentages from lesson scores, charts only with 2 weeks of practice.');
+}

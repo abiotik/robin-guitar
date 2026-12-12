@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Progress: week by week
+- Two small bar charts for the last 8 weeks (Monday to Sunday): **Right in finished lessons** (the percentage of practice answers right in lessons finished that week) and **Questions answered** (lessons and drills).
+- They're built only from what the app already saves: the daily answer counts and the scores of your last 30 finished lessons. Nothing new is stored. The app doesn't keep practice minutes or dated drill scores, so those aren't charted.
+- The charts appear once you've practised in two different weeks. Each chart also needs two weeks of its own data. Until then, Progress shows one short line (or nothing at all before your first answer). A week without finished lessons shows a dash, not 0%.
+- Every number is written above its bar, and screen readers hear the whole series. The charts use the theme colours, so they work in light and dark, and they fit on a 375px phone.
+
 ### Sound on right answers (off by default)
 - **Settings › Sound on right answers:** Off or On. When it's on, a right answer plays a soft two-note tone, and finishing a lesson, a Practice level or the chord session plays a short rising phrase. Turning it on plays the tone once so you know what it sounds like.
 - The sounds are made with the app's own audio engine (no sound files) on a quiet voice of their own, so Stop and other playback don't cut them off. If audio can't start, nothing plays. Older saved settings load with the sound off.
