@@ -1,7 +1,7 @@
 {
   "name": "guitar-learner",
   "version": "4.2.7",
-  "description": "Free, open-source jazz guitar practice app: daily sessions, theory, ear training, fretboard drills, play-along backing tracks, metronome and tuner.",
+  "description": "Free, open-source jazz guitar practice app: daily sessions, theory, ear training, fretboard drills, metronome and tuner.",
   "author": "Tigran Tsaturyan",
   "license": "MIT",
   "type": "module",

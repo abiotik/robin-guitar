@@ -4,17 +4,25 @@ import { useEffect, useRef, useState } from 'react';
 // Hash URLs work from file:// (Electron), Capacitor and static hosting.
 const readHash = () => window.location.hash.replace(/^#\/?/, '').split(/[?/]/)[0];
 
-export function useHashRoute(valid, fallback) {
+// moved: { oldId: newId } for pages that no longer exist, so old links and
+// bookmarks land on a real page instead of a blank screen.
+export function useHashRoute(valid, fallback, moved = {}) {
+  const resolve = (id) => (Object.hasOwn(moved, id) ? moved[id] : id);
   const initial = () => {
-    const h = readHash();
+    const h = resolve(readHash());
     if (valid.includes(h)) return h;
     let last = null;
-    try { last = localStorage.getItem('gl-tab'); } catch { /* ignore */ }
+    try { last = resolve(localStorage.getItem('gl-tab')); } catch { /* ignore */ }
     return valid.includes(last) ? last : fallback;
   };
   const [route, setRoute] = useState(initial);
   useEffect(() => {
-    const onHash = () => { const h = readHash(); if (valid.includes(h)) setRoute(h); };
+    const onHash = () => {
+      const raw = readHash(); const h = resolve(raw);
+      if (!valid.includes(h)) return;
+      if (raw !== h) window.history.replaceState(null, '', `#/${h}`);
+      setRoute(h);
+    };
     window.addEventListener('hashchange', onHash);
     if (readHash() !== route) window.history.replaceState(null, '', `#/${route}`);
     return () => window.removeEventListener('hashchange', onHash);
@@ -58,7 +66,6 @@ const CLICK_INPUTS = new Set(['checkbox', 'radio', 'range', 'button', 'submit', 
 // Elements that got focus from a tap or click rather than Tab. (Chromium
 // starts matching :focus-visible on any key press, so it can't tell these apart.)
 const pointerFocused = new WeakSet();
-export const focusedByPointer = (el) => pointerFocused.has(el);
 let pointerAt = 0;
 if (typeof window !== 'undefined') {
   window.addEventListener('pointerdown', () => { pointerAt = Date.now(); }, true);
@@ -132,7 +139,7 @@ export function useTransportRunning(initial = false) {
 // True at the phone breakpoint used in styles.css (max-width: 700px).
 export const PHONE_QUERY = '(max-width: 700px)';
 // query: another media query for a page that wants the phone layout in more
-// cases (Play-along also uses it on a phone held sideways).
+// cases.
 export function usePhone(query = PHONE_QUERY) {
   const mq = () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(query) : null);
   const [phone, setPhone] = useState(() => !!mq()?.matches);

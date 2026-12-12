@@ -24,7 +24,7 @@ const server = createServer(async (req, res) => {
   } catch { res.writeHead(404); res.end(); }
 }).listen(0);
 const BASE = `http://localhost:${server.address().port}/`;
-const ROUTES = ['today', 'journey', 'theory', 'reference', 'boxes', 'chords', 'drill', 'ear', 'fretboard', '251', 'prog', 'metronome', 'tuner', 'progress'];
+const ROUTES = ['today', 'journey', 'theory', 'reference', 'boxes', 'chords', 'drill', 'ear', 'fretboard', '251', 'metronome', 'tuner', 'progress'];
 
 // a short guitar-like tone sequence for the simulated microphone
 function wav(path, midis) {
@@ -123,7 +123,7 @@ await step('Galaxy S8: a right or wrong note answer keeps its box size; the resu
 
 await step('Pixel 7 landscape: pages fit and bottom bar stays usable', async () => {
   const { ctx, p } = await androidPage('Pixel 7 landscape');
-  for (const r of ['today', 'prog', 'tuner', 'fretboard']) {
+  for (const r of ['today', 'metronome', 'tuner', 'fretboard']) {
     await p.goto(`${BASE}#/${r}`); await p.getByRole('heading', { level: 1 }).waitFor(); await noOverflow(p, `landscape #/${r}`);
   }
   // Sideways on a stand: an 80px icon rail, the title near the top, Start next to the tempo.
@@ -210,10 +210,11 @@ await step('Bottom bar: the learning hubs and the tuner, five items that fit a 3
   assert.ok(Math.max(...spread.widths) - Math.min(...spread.widths) <= 1, `uneven items ${spread.widths}`);
   await items.filter({ hasText: 'Tuner' }).tap();
   await p.getByRole('heading', { name: 'Tuner' }).waitFor();
-  // Play-along and the metronome lead the More sheet.
+  // The metronome leads the More sheet.
   await items.filter({ hasText: 'More' }).tap();
   const sheetItems = await p.locator('.more-sheet .nav button').allInnerTexts();
-  assert.deepEqual(sheetItems.slice(0, 2), ['Play-along', 'Metronome']);
+  assert.deepEqual(sheetItems.slice(0, 1), ['Metronome']);
+  assert.ok(!sheetItems.includes('Play-along'), 'Play-along was removed');
   for (const inBar of ['Learn', 'Practice', 'Library', 'Tuner']) assert.ok(!sheetItems.includes(inBar), `the sheet repeats ${inBar} from the bottom bar`);
   // Pages that Practice and Library already link to are not repeated either.
   for (const linked of ['Chord session', 'Chord drill', 'Ear training', 'Fretboard notes', 'ii–V–I', 'Scales & chords', 'Boxes & grips']) assert.ok(!sheetItems.includes(linked), `the sheet repeats ${linked}`);
@@ -247,21 +248,6 @@ await step('Tuner with the microphone (touch)', async () => {
   await p.getByRole('button', { name: /Stop microphone/ }).tap();
 });
 
-await step('Play-along by touch: play, guide follows, stop; chart editor with the phone keyboard', async () => {
-  await p.goto(`${BASE}#/prog`);
-  await p.locator('.transport').getByRole('button', { name: /Play/ }).tap();
-  await p.locator('.bar-cell.now').waitFor({ timeout: 12000 });
-  await p.locator('.guide-chord').waitFor();
-  await p.locator('.transport').getByRole('button', { name: /Stop/ }).tap();
-  // Phones: chart editing and band options live in a sheet; Play and tempo stay pinned.
-  await p.getByRole('button', { name: 'Tune, key and band' }).tap();
-  await p.getByRole('dialog', { name: 'Tune, key and band' }).getByRole('button', { name: 'New chart' }).tap();
-  await p.getByPlaceholder('My tune').tap(); await p.keyboard.type('Phone tune');
-  await p.locator('textarea.chart-text').tap(); await p.keyboard.type('| Dm7 G7 | Cmaj7 |');
-  await p.getByRole('button', { name: 'Save chart' }).tap();
-  await p.getByText('Phone tune in C').waitFor();
-});
-
 await step('Key sheet: Boxes & grips and Scales & chords open on one Key button, the grid sits in a sheet', async () => {
   for (const [route, from, to] of [['boxes', 'A', 'D'], ['reference', 'C', 'G']]) {
     await p.goto(`${BASE}#/${route}`);
@@ -291,7 +277,7 @@ await step('Backups on Android: export falls back to a clear message; copy and p
   await p.getByRole('button', { name: 'Copy backup text' }).tap();
   await p.getByText('Backup copied to the clipboard').waitFor();
   const text = await p.evaluate(() => navigator.clipboard.readText());
-  assert.ok(JSON.parse(text).data['gl-charts-v1'].charts.length >= 1, 'charts are in the backup');
+  assert.equal(JSON.parse(text).app, 'Guitar Learner', 'the copied text is a backup');
   await p.getByRole('button', { name: 'Restore from text' }).tap();
   await p.getByLabel('Backup text').fill(text);
   await p.getByRole('button', { name: 'Check backup' }).tap();

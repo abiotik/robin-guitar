@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Play-along removed
+- The Play-along page, its chord-chart editor and the "Use it on your guitar" card at the end of a course are gone. Old links to Play-along open Practice, and its saved settings are ignored. Chord charts you saved earlier stay in your backups.
+
 ### Daily reminder (Android app, off by default)
 - **Settings › Daily reminder:** Off or On, and a time (7:00 PM by default). Android asks for notification permission only when you turn it on. If you refuse, the switch goes back to Off and says where to allow notifications.
 - You get one notification a day, and none on a day you've already practised. It says "Today’s lesson: Half steps and whole steps (5 min)." Tapping it opens Learn.

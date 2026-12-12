@@ -56,7 +56,7 @@ export const SCALES = [
   { name: 'Bebop major', d: ['1', '2', '3', '4', '5', '#5', '6', '7'] },
   { name: 'Whole tone', d: ['1', '2', '3', '#4', '#5', 'b7'] },
   { name: 'Phrygian dominant', d: ['1', 'b2', '3', '4', '5', 'b6', 'b7'] },
-  // added in 4.1 for the play-along scale guide (kept at the end: indices above are stable)
+  // added in 4.1 (kept at the end: indices above are stable)
   { name: 'Lydian dominant', d: ['1', '2', '3', '#4', '5', '6', 'b7'] },
   { name: 'Altered', d: ['1', 'b2', '#2', '3', '#4', '#5', 'b7'] },
   { name: 'Diminished (whole-half)', d: ['1', '2', 'b3', '4', 'b5', 'b6', 'bb7', '7'] },
@@ -214,7 +214,7 @@ export function scaleMidis(root, degrees, baseOct = 3) {
   return out;
 }
 
-// ─── Progressions ───────────────────────────────────────────────────────
+// ─── Chord progressions ─────────────────────────────────────────────────
 // Chart roots never use double accidentals: B𝄫 is written A, F𝄪 is written G.
 const SIMPLE_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 export const readableRoot = (note) => (note.length > 2 ? SIMPLE_NAMES[pc(note)] : note);
@@ -238,149 +238,6 @@ export function jazzBlues(root) {
     [c('2', 'm7'), c('5', '7')],
   ];
 }
-
-const ch = (root, sym) => ({ root, sym });
-
-// 12-bar minor blues: i7 – iv7 with the bVI7–V7 cadence in bars 9–10
-export function minorBlues(root) {
-  const c = (deg, sym) => ({ root: readableRoot(noteForDegree(root, deg)), sym, deg });
-  return [
-    [c('1', 'm7')], [c('4', 'm7')], [c('1', 'm7')], [c('1', 'm7')],
-    [c('4', 'm7')], [c('4', 'm7')], [c('1', 'm7')], [c('1', 'm7')],
-    [c('b6', '7')], [c('5', '7')], [c('1', 'm7')], [c('1', 'm7'), c('5', '7')],
-  ];
-}
-
-// Bird blues (Charlie Parker "Blues for Alice" changes):
-// a 12-bar blues re-harmonised as a chain of descending ii–Vs.
-export function birdBlues(root) {
-  const c = (deg, sym) => ({ root: readableRoot(noteForDegree(root, deg)), sym, deg });
-  return [
-    [c('1', 'maj7')],
-    [c('7', 'm7b5'), c('3', '7')],
-    [c('6', 'm7'), c('2', '7')],
-    [c('5', 'm7'), c('1', '7')],
-    [c('4', '7')],
-    [c('4', 'm7'), c('b7', '7')],
-    [c('3', 'm7'), c('6', '7')],
-    [c('b3', 'm7'), c('b6', '7')],
-    [c('2', 'm7')],
-    [c('5', '7')],
-    [c('1', 'maj7'), c('6', '7')],
-    [c('2', 'm7'), c('5', '7')],
-  ];
-}
-
-// Roman-numeral label for a generated chord, e.g. ('b6','7') -> '♭VI7'
-const RN = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V', 6: 'VI', 7: 'VII' };
-export function rnLabel(deg, sym) {
-  const m = String(deg).match(/^([#b]*)(\d)$/);
-  if (!m) return '';
-  return m[1].replace(/#/g, '♯').replace(/b/g, '♭') + RN[m[2]] + csym(sym);
-}
-
-export const STANDARDS = [
-  {
-    name: 'Blue Bossa',
-    root: 'C',
-    key: 'C minor',
-    tempo: 140,
-    bars: [
-      [ch('C', 'm7')], [ch('C', 'm7')], [ch('F', 'm7')], [ch('F', 'm7')],
-      [ch('D', 'm7b5')], [ch('G', '7')], [ch('C', 'm7')], [ch('C', 'm7')],
-      [ch('Eb', 'm7')], [ch('Ab', '7')], [ch('Db', 'maj7')], [ch('Db', 'maj7')],
-      [ch('D', 'm7b5')], [ch('G', '7')], [ch('C', 'm7')], [ch('D', 'm7b5'), ch('G', '7')],
-    ],
-  },
-  {
-    name: 'Autumn Leaves',
-    root: 'G',
-    key: 'G minor',
-    tempo: 120,
-    bars: [
-      [ch('C', 'm7')], [ch('F', '7')], [ch('Bb', 'maj7')], [ch('Eb', 'maj7')],
-      [ch('A', 'm7b5')], [ch('D', '7')], [ch('G', 'm7')], [ch('G', 'm7')],
-      [ch('C', 'm7')], [ch('F', '7')], [ch('Bb', 'maj7')], [ch('Eb', 'maj7')],
-      [ch('A', 'm7b5')], [ch('D', '7')], [ch('G', 'm7')], [ch('G', 'm7')],
-      [ch('A', 'm7b5')], [ch('D', '7')], [ch('G', 'm7')], [ch('G', 'm7')],
-      [ch('C', 'm7')], [ch('F', '7')], [ch('Bb', 'maj7')], [ch('Bb', 'maj7')],
-      [ch('A', 'm7b5')], [ch('D', '7')], [ch('G', 'm7'), ch('C', '7')], [ch('F', 'm7'), ch('Bb', '7')],
-      [ch('Eb', 'maj7')], [ch('A', 'm7b5'), ch('D', '7')], [ch('G', 'm7')], [ch('G', 'm7')],
-    ],
-  },
-  {
-    name: "Take the 'A' Train",
-    root: 'C',
-    key: 'C major',
-    tempo: 160,
-    bars: [
-      [ch('C', 'maj7')], [ch('C', 'maj7')], [ch('D', '7')], [ch('D', '7')],
-      [ch('D', 'm7')], [ch('G', '7')], [ch('C', 'maj7')], [ch('D', 'm7'), ch('G', '7')],
-      [ch('C', 'maj7')], [ch('C', 'maj7')], [ch('D', '7')], [ch('D', '7')],
-      [ch('D', 'm7')], [ch('G', '7')], [ch('C', 'maj7')], [ch('C', 'maj7')],
-      [ch('F', 'maj7')], [ch('F', 'maj7')], [ch('F', 'maj7')], [ch('F', 'maj7')],
-      [ch('D', '7')], [ch('D', '7')], [ch('D', 'm7')], [ch('G', '7')],
-      [ch('C', 'maj7')], [ch('C', 'maj7')], [ch('D', '7')], [ch('D', '7')],
-      [ch('D', 'm7')], [ch('G', '7')], [ch('C', 'maj7')], [ch('D', 'm7'), ch('G', '7')],
-    ],
-  },
-  {
-    name: 'So What',
-    root: 'D',
-    key: 'D dorian (modal)',
-    tempo: 136,
-    bars: [
-      ...Array(16).fill([ch('D', 'm7')]),
-      ...Array(8).fill([ch('Eb', 'm7')]),
-      ...Array(8).fill([ch('D', 'm7')]),
-    ],
-  },
-  {
-    name: 'All of Me',
-    root: 'C',
-    key: 'C major',
-    tempo: 140,
-    bars: [
-      [ch('C', 'maj7')], [ch('C', 'maj7')], [ch('E', '7')], [ch('E', '7')],
-      [ch('A', '7')], [ch('A', '7')], [ch('D', 'm7')], [ch('D', 'm7')],
-      [ch('E', '7')], [ch('E', '7')], [ch('A', 'm7')], [ch('A', 'm7')],
-      [ch('D', '7')], [ch('D', '7')], [ch('D', 'm7')], [ch('G', '7')],
-      [ch('C', 'maj7')], [ch('C', 'maj7')], [ch('E', '7')], [ch('E', '7')],
-      [ch('A', '7')], [ch('A', '7')], [ch('D', 'm7')], [ch('D', 'm7')],
-      [ch('F', 'maj7')], [ch('F', 'm6')], [ch('C', 'maj7')], [ch('A', '7')],
-      [ch('D', 'm7')], [ch('G', '7')], [ch('C', '6')], [ch('D', 'm7'), ch('G', '7')],
-    ],
-  },
-  {
-    name: 'Fly Me to the Moon (A)',
-    root: 'C',
-    key: 'C major',
-    tempo: 130,
-    bars: [
-      [ch('A', 'm7')], [ch('D', 'm7')], [ch('G', '7')], [ch('C', 'maj7')],
-      [ch('F', 'maj7')], [ch('B', 'm7b5')], [ch('E', '7')], [ch('A', 'm7'), ch('A', '7')],
-      [ch('D', 'm7')], [ch('G', '7')], [ch('C', 'maj7'), ch('A', 'm7')], [ch('D', 'm7'), ch('G', '7')],
-      [ch('C', 'maj7')], [ch('B', 'm7b5'), ch('E', '7')], [ch('A', 'm7')], [ch('D', 'm7'), ch('G', '7')],
-    ],
-  },
-];
-
-// Transpose a spelled note from one key to another, keeping correct letter
-// names (Bb in F → Eb in Bb). Falls back to a simpler enharmonic spelling
-// if the strict spelling would need a double accidental.
-export function transposeNote(note, fromKey, toKey) {
-  const steps = (LETTERS.indexOf(toKey[0]) - LETTERS.indexOf(fromKey[0]) + 7) % 7;
-  const semis = (pc(toKey) - pc(fromKey) + 12) % 12;
-  const letter = LETTERS[(LETTERS.indexOf(note[0]) + steps) % 7];
-  const target = (pc(note) + semis) % 12;
-  let diff = (((target - LETTER_PC[letter]) % 12) + 12) % 12;
-  if (diff > 6) diff -= 12;
-  if (Math.abs(diff) <= 1) return letter + acc(diff);
-  const SIMPLE = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
-  return SIMPLE[target];
-}
-export const transposeBars = (bars, fromKey, toKey) => (fromKey === toKey ? bars
-  : bars.map((bar) => bar.map((c) => ({ ...c, root: transposeNote(c.root, fromKey, toKey) }))));
 
 // ─── Small utilities used by drills ─────────────────────────────────────
 export const rnd = (arr) => arr[Math.floor(Math.random() * arr.length)];

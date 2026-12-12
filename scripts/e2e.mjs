@@ -282,59 +282,6 @@ await step('Metronome: Space starts and stops, beats light up', async () => {
   await page.getByRole('button', { name: /Start/ }).waitFor();
 });
 
-await step('Play-along: count-in then the bar highlight moves', async () => {
-  await page.goto(`${BASE}#/prog`);
-  await page.locator('.transport').getByRole('button', { name: /Play/ }).click();
-  await page.locator('.bar-cell.now').waitFor({ timeout: 10000 });
-  await page.locator('.transport').getByRole('button', { name: /Stop/ }).click();
-  await page.waitForFunction(() => !document.querySelector('.bar-cell.now'));
-});
-
-await step('Play-along by keyboard: Enter or Space picks a bar and steps through its chords; after a click Space still plays', async () => {
-  await page.goto(`${BASE}#/prog`); await page.reload();
-  await page.getByLabel('Tune').selectOption({ label: 'Jazz Blues' });
-  const cells = page.locator('.chart-grid .bar-cell');
-  const multi = await cells.evaluateAll((els) => els.findIndex((e) => e.querySelectorAll('.chords span').length > 1));
-  assert.ok(multi > 0, 'the default chart has a two-chord bar');
-  await cells.nth(multi - 1).focus();
-  await page.keyboard.press('Tab');
-  await page.keyboard.press(' ');
-  const cur = () => page.locator('.bar-cell.sel .cur').textContent();
-  const first = await cur();
-  await page.keyboard.press('Enter');
-  const second = await cur();
-  assert.notEqual(first, second, 'Enter again shows the second chord');
-  assert.ok((await cells.nth(multi).getAttribute('aria-label')).endsWith(`showing ${second}`), 'the bar names the chord it shows');
-  assert.equal(await page.locator('.transport').getByRole('button', { name: /Stop/ }).count(), 0, 'keyboard Space on a bar does not start the band');
-  await cells.nth(0).click();
-  await page.keyboard.press(' ');
-  await page.locator('.transport').getByRole('button', { name: /Stop/ }).waitFor();
-  await page.keyboard.press(' ');
-  await page.locator('.transport').getByRole('button', { name: /Play/ }).waitFor();
-});
-
-await step('Play-along: tempo is exact on the first play after a tempo change', async () => {
-  // v3 played the first chart after any tempo change at bpm²/previous bpm.
-  await page.goto(`${BASE}#/prog`);
-  await page.getByLabel('Tempo').focus();
-  await page.keyboard.press('End'); // 300 bpm → one bar = 0.8 s
-  await page.getByRole('button', { name: 'Count-in' }).click(); // count-in off
-  await page.locator('.transport').getByRole('button', { name: /Play/ }).click();
-  const gap = await page.evaluate(() => new Promise((resolve) => {
-    const seen = [];
-    const obs = new MutationObserver(() => {
-      const now = document.querySelector('.bar-cell.now');
-      const idx = now ? [...document.querySelectorAll('.bar-cell')].indexOf(now) : -1;
-      if (idx >= 0 && seen[seen.length - 1]?.idx !== idx) seen.push({ idx, t: performance.now() });
-      if (seen.length === 4) { obs.disconnect(); resolve((seen[3].t - seen[1].t) / 2); }
-    });
-    obs.observe(document.querySelector('.chart-grid'), { subtree: true, attributes: true });
-  }));
-  await page.locator('.transport').getByRole('button', { name: /Stop/ }).click();
-  assert.ok(Math.abs(gap - 800) < 100, `bar length ${Math.round(gap)} ms, expected ≈800 ms`);
-  await page.getByRole('button', { name: 'Count-in' }).click();
-});
-
 await step('Fretboard: string-by-string plan, landmarks and hints', async () => {
   await page.goto(`${BASE}#/fretboard`);
   await page.getByRole('heading', { name: 'Learn the neck string by string' }).waitFor();
@@ -419,7 +366,7 @@ await step('Phone layout: bottom navigation and More sheet', async () => {
   // Every page stays reachable on a phone: the bottom bar, the More sheet,
   // the Practice tools and the Library links.
   const reach = new Set(['today', 'journey', 'theory', 'tuner']);
-  const names = { 'Play-along': 'prog', Metronome: 'metronome', Progress: 'progress', 'Chord session': 'session', 'Chord drill': 'drill',
+  const names = { Metronome: 'metronome', Progress: 'progress', 'Chord session': 'session', 'Chord drill': 'drill',
     'Ear training': 'ear', 'Fretboard notes': 'fretboard', 'ii–V–I': '251', 'Scales & chords': 'reference', 'Boxes & grips': 'boxes' };
   await p.locator('.bottom-nav').getByRole('button', { name: 'More' }).tap();
   for (const t of await p.locator('.more-sheet .nav button').allInnerTexts()) reach.add(names[t.trim()]);
@@ -428,7 +375,7 @@ await step('Phone layout: bottom navigation and More sheet', async () => {
     await p.goto(`${BASE}#/${hub}`); await p.locator('.tool-card').first().waitFor();
     for (const t of await p.locator('.tool-card b').allInnerTexts()) if (names[t.trim()]) reach.add(names[t.trim()]);
   }
-  for (const id of ['today', 'journey', 'theory', 'progress', 'session', 'drill', 'ear', 'fretboard', '251', 'reference', 'boxes', 'prog', 'metronome', 'tuner'])
+  for (const id of ['today', 'journey', 'theory', 'progress', 'session', 'drill', 'ear', 'fretboard', '251', 'reference', 'boxes', 'metronome', 'tuner'])
     assert.ok(reach.has(id), `${id} is not reachable on a phone`);
   await p.locator('.bottom-nav').getByRole('button', { name: 'Practice' }).tap();
   await p.locator('.tool-card', { hasText: 'Ear training' }).tap();
@@ -438,61 +385,6 @@ await step('Phone layout: bottom navigation and More sheet', async () => {
 
 
 // ─── v4.1 features ──────────────────────────────────────────────────────
-await step('Chart editor: errors, save, play with the scale guide, edit, delete', async () => {
-  await page.evaluate(() => localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true })));
-  await page.goto(`${BASE}#/prog`); await page.reload();
-  await page.getByRole('button', { name: 'New chart' }).click();
-  await page.getByPlaceholder('My tune').fill('Test changes');
-  const text = page.locator('textarea.chart-text');
-  await text.fill('| Dm7 G7 | Cmaj7 X | ');
-  assert.equal(await page.locator('.chart-errors').count(), 0, 'no error while the field is still being typed in');
-  await page.keyboard.press('Tab'); // leaving the field shows the error
-  await page.locator('.chart-errors').getByText(/Bar 2/).waitFor();
-  await page.getByRole('button', { name: 'Save chart' }).click(); // Save stays enabled, refuses and returns to the field
-  assert.equal(await page.evaluate(() => document.activeElement.className), 'chart-text', 'focus returns to the chords');
-  assert.equal(await page.getByText('Test changes in C').count(), 0, 'nothing saved with errors');
-  await text.fill('| Dm7 G7 | Cmaj7 | % | A7b9 |');
-  await page.locator('.chart-notes').getByText(/A7b9 played as A7/).waitFor();
-  assert.equal(await page.locator('.chart-grid.preview .bar-cell').count(), 4);
-  await page.getByRole('button', { name: 'Save chart' }).click();
-  await page.getByText('Test changes in C').waitFor();
-  // scale guide follows the selected bar
-  await page.locator('.chart-grid .bar-cell').nth(3).click();
-  await page.locator('.guide-chord', { hasText: 'A7' }).waitFor();
-  await page.locator('.guide-scale', { hasText: 'Phrygian dominant' }).waitFor(); // A7 resolves to Dm7 (bar 1 on repeat)
-  await page.locator('.chart-grid .bar-cell').nth(0).locator('.chords span').nth(1).click();
-  await page.locator('.guide-chord', { hasText: 'G7' }).waitFor();
-  // transpose and play; the guide follows playback
-  await page.getByLabel('Key').selectOption('Bb');
-  await page.locator('.chart-grid .bar-cell').first().getByText('Cm7').waitFor();
-  await page.getByRole('button', { name: 'Count-in' }).click();
-  await page.locator('.transport').getByRole('button', { name: /Play/ }).click();
-  await page.locator('.bar-cell.now').waitFor({ timeout: 10000 });
-  await page.locator('.guide-chord', { hasText: /Cm7|F7|B♭maj7|G7/ }).waitFor();
-  await page.locator('.transport').getByRole('button', { name: /Stop/ }).click();
-  await page.getByRole('button', { name: 'Count-in' }).click();
-  // edit + delete
-  await page.getByRole('button', { name: 'Edit chart' }).click();
-  await page.getByRole('button', { name: 'Delete chart' }).click();
-  await page.getByRole('button', { name: /^Delete$/ }).click();
-  await page.getByText('Jazz Blues in F').waitFor();
-  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('gl-charts-v1')).charts.length), 0);
-});
-
-await step('Chart editor: copy a standard to my charts keeps every chord', async () => {
-  await page.getByLabel('Tune').selectOption({ label: 'Autumn Leaves' });
-  await page.getByLabel('Key').selectOption('Eb');
-  const before = await page.locator('.chart-grid .bar-cell .chords').allInnerTexts();
-  await page.getByRole('button', { name: 'Copy to my charts' }).click();
-  await page.getByRole('button', { name: 'Save chart' }).click();
-  await page.getByText('Autumn Leaves (my copy) in E♭').waitFor();
-  const after = await page.locator('.chart-grid .bar-cell .chords').allInnerTexts();
-  assert.deepEqual(after, before);
-  await page.getByRole('button', { name: 'Edit chart' }).click();
-  await page.getByRole('button', { name: 'Delete chart' }).click();
-  await page.getByRole('button', { name: /^Delete$/ }).click();
-});
-
 await step('Number fields accept typed values (tuner A4 = 442)', async () => {
   await page.goto(`${BASE}#/tuner`);
   const a4 = page.getByLabel('Reference A4 in hertz');
@@ -660,51 +552,6 @@ await step('A broken saved session shows a recovery screen instead of a blank ap
   await ctx.close();
 });
 
-await step('Finishing a course offers its "Use it" piece, which opens in Play-along with the guide', async () => {
-  const axe = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  await ctx.addInitScript(() => localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true })));
-  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
-  const scan = async (where) => {
-    await p.addScriptTag({ content: axe });
-    const v = await p.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => `${x.id} (${x.nodes[0].target.join(' ')})`));
-    assert.deepEqual(v, [], `${where}: ${v.join('; ')}`);
-  };
-  await p.goto(`${BASE}#/today`);
-  await p.getByRole('button', { name: /Start the check/ }).click();
-  for (let i = 0; i < 4; i++) await p.getByRole('button', { name: 'I’m not sure yet' }).click();
-  await p.getByRole('button', { name: 'Start Notes and pitch' }).click(); await p.getByRole('heading', { name: /Up next/ }).waitFor();
-  // Three of the four lessons already finished: the next one ends the course.
-  await p.evaluate(() => {
-    const t = JSON.parse(localStorage.getItem('gl-theory-course-v1'));
-    localStorage.setItem('gl-theory-course-v1', JSON.stringify({ ...t, finished: ['letters', 'half-steps', 'accidentals'], session: null }));
-  });
-  await p.reload();
-  await p.getByRole('button', { name: /Start today’s practice/ }).click();
-  for (let i = 0; i < 40; i++) {
-    const s = await p.evaluate(() => JSON.parse(localStorage.getItem('gl-theory-course-v1')).session);
-    if (s.stage === 'done') break;
-    if (s.stage === 'learn') { await p.getByRole('button', { name: /^Next|Start practice/ }).first().click(); continue; }
-    await p.locator('.option').nth(s[s.stage][0].answer).click();
-    await p.getByRole('button', { name: /^Continue/ }).click();
-  }
-  await p.getByRole('heading', { name: 'Lesson complete' }).waitFor();
-  await p.getByRole('heading', { name: 'Use it on your guitar' }).waitFor();
-  assert.match(await p.locator('.use-it').innerText(), /Letter walk, 8 bars in C/);
-  await scan('course finished');
-  await p.getByRole('button', { name: 'Play it in Play-along' }).click();
-  await p.waitForURL(/#\/prog$/);
-  await p.getByText('Letter walk in C').waitFor();
-  assert.match(await p.locator('.piece-try').innerText(), /^Try this: Find C on the 3rd fret/);
-  assert.ok(await p.getByRole('region', { name: 'Scale guide', exact: true }).isVisible(), 'guide is on');
-  await scan('piece in Play-along');
-  // The hand-off is read once: a reload keeps the piece only as the last tune chosen.
-  await p.locator('select').first().selectOption('piece:guide-tone-line');
-  await p.reload(); await p.getByText('Guide-tone line in C').waitFor();
-  assert.equal(await p.locator('.chart-grid .bar, .chart-grid > *').count() >= 12, true);
-  await ctx.close();
-});
-
 await step('Accessibility: no WCAG 2 A/AA violations on any page, dark and light', async () => {
   const axe = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
   const found = [];
@@ -712,7 +559,7 @@ await step('Accessibility: no WCAG 2 A/AA violations on any page, dark and light
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     await ctx.addInitScript((t) => localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true, theme: t })), theme);
     const p = await ctx.newPage();
-    for (const r of ['today', 'journey', 'theory', 'reference', 'boxes', 'drill', 'ear', 'fretboard', '251', 'prog', 'metronome', 'tuner', 'progress']) {
+    for (const r of ['today', 'journey', 'theory', 'reference', 'boxes', 'drill', 'ear', 'fretboard', '251', 'metronome', 'tuner', 'progress']) {
       await p.goto(`${BASE}#/${r}`); await p.reload(); await p.getByRole('heading', { level: 1 }).waitFor();
       await p.addScriptTag({ content: axe });
       const v = await p.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => `${x.id} (${x.nodes[0].target.join(' ')})`));
@@ -801,6 +648,29 @@ await step('A first visit through a direct link opens that tool, not the welcome
   await ctx.close();
 });
 
+await step('Old Play-along links and a saved Play-along page open Practice', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await ctx.addInitScript(() => {
+    sessionStorage.setItem('robin-started', '1');
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true }));
+    localStorage.setItem('gl-tab', 'prog'); // the last page in an older version
+    localStorage.setItem('gl-prog-v1', JSON.stringify({ songId: 'piece:letter-walk', key: 'C', tempo: 90 }));
+  });
+  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${BASE}#/prog`);
+  await p.getByRole('heading', { name: 'Practice', level: 1 }).waitFor();
+  assert.match(p.url(), /#\/journey$/);
+  await p.goto(BASE); await p.reload();
+  await p.getByRole('heading', { level: 1 }).waitFor();
+  assert.notEqual(await p.evaluate(() => localStorage.getItem('gl-tab')), 'prog');
+  assert.equal(await p.getByText('Play-along').count(), 0, 'no Play-along anywhere');
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
 await step('Settings on the web: no daily reminder (Android only) and no microphone play check', async () => {
   await page.goto(`${BASE}#/today`);
   await page.locator('.sidebar').getByRole('button', { name: 'Settings' }).click();
@@ -812,7 +682,7 @@ await step('Settings on the web: no daily reminder (Android only) and no microph
 
 await step('Desktop: the phone settings icon stays hidden', async () => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  for (const r of ['today', 'tuner', 'prog']) {
+  for (const r of ['today', 'tuner', 'metronome']) {
     await page.goto(`${BASE}#/${r}`); await page.getByRole('heading', { level: 1 }).waitFor();
     assert.equal(await page.locator('.page-settings').isVisible(), false, `#/${r}`);
   }

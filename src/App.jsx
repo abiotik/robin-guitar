@@ -1,6 +1,6 @@
 import React, { Suspense, createContext, lazy, useEffect, useRef, useState } from 'react';
 import {
-  GraduationCap, Dumbbell, BookOpen, Layers, LayoutGrid, Target, Ear, Repeat, ListMusic, Guitar, Timer, BarChart3,
+  GraduationCap, Dumbbell, BookOpen, Layers, LayoutGrid, Target, Ear, Repeat, Guitar, Timer, BarChart3,
   Settings as SettingsIcon, Gauge, MoreHorizontal, X, Music2,
   Info, Search,
 } from 'lucide-react';
@@ -16,7 +16,6 @@ const ChordFinderTab = page(() => import('./tabs/ChordFinder.jsx'));
 const DrillTab = page(() => import('./tabs/Drill.jsx'));
 const EarTab = page(() => import('./tabs/EarTraining.jsx'));
 const TwoFiveOneTab = page(() => import('./tabs/TwoFiveOne.jsx'));
-const ProgressionsTab = page(() => import('./tabs/Progressions.jsx'));
 const FretboardTab = page(() => import('./tabs/Fretboard.jsx'));
 const MetronomeTab = page(() => import('./tabs/Metronome.jsx'));
 const TunerTab = page(() => import('./tabs/Tuner.jsx'));
@@ -51,7 +50,6 @@ const TABS = [
   { id: 'reference', label: 'Scales & chords', icon: Layers, comp: ReferenceTab, parent: 'theory' },
   { id: 'boxes', label: 'Boxes & grips', icon: LayoutGrid, comp: BoxesTab, parent: 'theory' },
   { id: 'chords', label: 'Find a chord', icon: Search, comp: ChordFinderTab, parent: 'theory' },
-  { id: 'prog', label: 'Play-along', icon: ListMusic, comp: ProgressionsTab },
   { id: 'metronome', label: 'Metronome', icon: Timer, comp: MetronomeTab },
   { id: 'tuner', label: 'Tuner', icon: Gauge, comp: TunerTab },
 ];
@@ -59,20 +57,23 @@ const byId = (id) => TABS.find((t) => t.id === id);
 // Desktop sidebar: one learning home, two hubs, progress, and the tools.
 const SIDEBAR = [
   { label: null, items: ['today', 'journey', 'theory', 'progress'] },
-  { label: 'Tools', items: ['prog', 'metronome', 'tuner'] },
+  { label: 'Tools', items: ['metronome', 'tuner'] },
 ];
 // Phone "More" sheet: only pages nothing else on the phone links to. The
 // practice tools open from Practice and the reference pages from Library
 // (both in the bottom bar), so they are not repeated here.
 const SHEET = [
-  { label: 'Tools', items: ['prog', 'metronome'] },
+  { label: 'Tools', items: ['metronome'] },
   { label: 'You', items: ['progress'] },
 ];
 // Phone bottom bar: the three learning hubs and the tuner. Practice tools
-// (Fretboard, Chord drill …) open from the Practice hub; Play-along and the
-// metronome lead the More sheet.
+// (Fretboard, Chord drill …) open from the Practice hub; the metronome
+// leads the More sheet.
 const BOTTOM = ['today', 'journey', 'theory', 'tuner'];
 const SHORT = {};
+// Pages that were removed: old links and the last saved page open these instead.
+// Play-along (#/prog) was removed in 4.2.8.
+const MOVED = { prog: 'journey' };
 
 // While a page chunk loads: nothing for 300 ms (no flicker), then a quiet line.
 function PageLoading() {
@@ -83,7 +84,7 @@ function PageLoading() {
 
 export default function App() {
   const { settings, update } = useSettingsState();
-  const [tab, navigateRaw] = useHashRoute(TABS.map((t) => t.id), 'today');
+  const [tab, navigateRaw] = useHashRoute(TABS.map((t) => t.id), 'today', MOVED);
   const hub = byId(tab)?.parent || tab; // highlighted in the navigation
   // A first visit through a direct link to a tool (#/tuner) opens that tool;
   // the starting choices wait until the learner opens Learn.
@@ -120,7 +121,7 @@ export default function App() {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, [navigateRaw]);
-  // Metronome, play-along and backing tracks: hands are on the guitar.
+  // Metronome and backing tracks: hands are on the guitar.
   useKeepAwake(useTransportRunning());
 
   // Instrument samples: a status after 150 ms, so fast loads show nothing.

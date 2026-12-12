@@ -11,7 +11,7 @@ async function load(path) {
  const mod={exports:{}};vm.runInNewContext(result.outputFiles[0].text,{module:mod,exports:mod.exports,require:()=>{},localStorage,window,Event,Date,console,Float32Array,Math,Map,Set});return mod.exports;
 }
 process.env.TZ='Asia/Yerevan';
-const storage=await load('src/storage.js'), journey=await load('src/journey.js'), pitch=await load('src/pitch.js'), theory=await load('src/theory.js'), practice=await load('src/practice.js'), charts=await load('src/charts.js'), guide=await load('src/guide.js');
+const storage=await load('src/storage.js'), journey=await load('src/journey.js'), pitch=await load('src/pitch.js'), theory=await load('src/theory.js'), practice=await load('src/practice.js'), charts=await load('src/charts.js');
 assert.equal(storage.localDay(new Date('2026-11-30T21:00:00Z')), '2026-12-01');
 journey.recordAnswer('maj',true);
 for(let i=0;i<200;i++) {
@@ -52,10 +52,6 @@ for(const [,name,map] of audio.matchAll(/const (\w+)_URLS = \{([\s\S]*?)\n\};/g)
 console.log('PASS: question generation, concept credit, review scheduling, backup round-trip, invalid backups, rollback, scoped resets, pitch detection, silence/noise rejection, instrument assets, tuner targets.');
 
 // ─── v4 regression checks ───────────────────────────────────────────────
-// theory: transposition keeps correct letter names
-assert.equal(theory.transposeNote('Bb','F','Bb'),'Eb');
-assert.equal(theory.transposeNote('F#','D','Eb'),'G');
-for(const key of theory.ROOTS) for(const st of theory.STANDARDS) for(const c of theory.transposeBars(st.bars,st.root,key).flat()) assert.match(c.root,/^[A-G](#|b)?$/,`${st.name} in ${key}: ${c.root}`);
 // theory: every movable grip sounds exactly the degrees it is labelled with
 for(const fam of theory.SHAPE_FAMILIES) for(const [sym,shape] of Object.entries(fam.shapes)) for(const root of theory.DRILL_ROOTS){
  const g=theory.gripFor(shape,fam.anchor,root);const degs=shape.degs.filter(Boolean);
@@ -96,74 +92,32 @@ assert.doesNotMatch(audio,/\bD5: 'D5\.mp3'/);
 const daily={day:storage.localDay(),stage:'review',index:0,correct:0,lessonId:'maj',reviewId:'maj',picked:null,question:{levelId:'maj',root:'C',sym:'',prompt:'Spell C',options:[{label:'C E G',correct:true},{label:'C Eb G',correct:false}],explanation:['x'],explanations:[['a'],['b']]}};
 const withDaily=JSON.parse(storage.exportBackup());withDaily.data['gl-daily-v1']=daily;storage.importBackup(JSON.stringify(withDaily));
 daily.question.explanations=[['a']];withDaily.data['gl-daily-v1']=daily;assert.throws(()=>storage.importBackup(JSON.stringify(withDaily)),'mismatched explanations rejected');
-console.log('PASS: transposition, grip spellings, scale diagnosis, double-flat wording, practice days, nylon tuning map, daily backups.');
+console.log('PASS: grip spellings, scale diagnosis, double-flat wording, practice days, nylon tuning map, daily backups.');
 
 // values created inside the vm sandbox have their own Array prototype: compare as JSON
 const eq=(a,b,m)=>assert.equal(JSON.stringify(a),JSON.stringify(b),m);
-// ─── v4.1: chord charts ─────────────────────────────────────────────────
+// ─── Chord symbols (Find a chord) ───────────────────────────────────────
 {
- const P=charts.parseChart;
- const syms=(t)=>P(t).bars.map(b=>b.map(c=>c.root+'|'+c.sym).join(' '));
- eq(syms('| Dm7 G7 | Cmaj7 | % |'),['D|m7 G|7','C|maj7','C|maj7']);
- eq(syms('Dm7 G7\nCmaj7'),['D|m7 G|7','C|maj7'],'line breaks end bars');
- eq(syms('| C / / G7 |'),['C| C| C| G|7'],'beat slashes keep 4 beats');
- eq(syms('| C / G7 / |'),['C| G|7'],'2+2 beats collapse to two chords');
- eq(syms('| C / / / |'),['C|'],'one chord for the whole bar');
- eq(syms('| Bb-7 Eb7 | AbΔ | Gø C7b9 | F-6 |'),['Bb|m7 Eb|7','Ab|maj7','G|m7b5 C|7','F|m6']);
- eq(syms('| e♭m7 | F#o7 | Bbm(maj7) | C/E |'),['Eb|m7','F#|dim7','Bb|mMaj7','C|']);
- eq(syms('| C69 | Cadd9 | C7alt | Cmaj7#11 | C7sus4 |'),['C|6','C|','C|7','C|maj7','C|7']);
- for (const sym of Object.keys(theory.CHORD_BY_SYM)) assert.equal(P(`| C${sym} |`).bars[0][0].sym, sym, `round trip C${sym}`);
- const simplified=P('| C7b9 | C/E |');assert.equal(simplified.notes.length,2,'simplifications are reported');
- for (const bad of ['| H7 |','| C D E |','| / C |','| % |','| Cxyz# |','']) assert.ok(P(bad).errors.length, `error expected for ${JSON.stringify(bad)}`);
- assert.match(P('| C D E |').errors[0].message,/Bar 1 has 3 chords/);
- assert.match(P('| C | Q7 |').errors[0].message,/Bar 2/);
- assert.ok(P('| C '.repeat(200)).errors.some(e=>/up to 128 bars/.test(e.message)));
- assert.ok(P('x'.repeat(5000)).errors.length,'text length limit');
- // chartText → parseChart round trip for every built-in tune in every key
- for (const st of theory.STANDARDS) for (const key of theory.DRILL_ROOTS) {
-  const bars=theory.transposeBars(st.bars,st.root,key); const back=P(charts.chartText(bars));
-  assert.equal(back.errors.length,0,`${st.name} in ${key}`); eq(back.bars.map(b=>b.map(c=>c.root+c.sym)),bars.map(b=>b.map(c=>c.root+c.sym)));
- }
- for (const gen of [theory.jazzBlues,theory.birdBlues,theory.minorBlues]) for (const key of theory.ROOTS) {
-  const bars=gen(key).map(b=>b.map(({root,sym})=>({root,sym})));eq(P(charts.chartText(bars)).bars,bars);
- }
- // storage: save, load, delete; backups keep charts; resets never delete charts
+ const C=(t)=>{const r=charts.parseChord(t);return r.error?'error':r.root+'|'+r.sym;};
+ eq(['Dm7','G7','Cmaj7','Bb-7','AbΔ','Gø','F-6','e♭m7','F#o7','Bbm(maj7)','C/E','C69','Cadd9','C7alt','Cmaj7#11','C7sus4','Bbb7','F##m7'].map(C),
+  ['D|m7','G|7','C|maj7','Bb|m7','Ab|maj7','G|m7b5','F|m6','Eb|m7','F#|dim7','Bb|mMaj7','C|','C|6','C|','C|7','C|maj7','C|7','A|7','G|m7']);
+ for (const sym of Object.keys(theory.CHORD_BY_SYM)) assert.equal(charts.parseChord(`C${sym}`).sym, sym, `round trip C${sym}`);
+ assert.ok(charts.parseChord('C7b9').note,'simplifications are reported');
+ for (const bad of ['H7','Cxyz#','']) assert.ok(charts.parseChord(bad).error, `error expected for ${JSON.stringify(bad)}`);
+ // Saved chord charts from older versions stay in backups and are never cleared by resets.
  values.clear();
- const c=charts.saveChart({id:'c1',name:'Test',text:'| Dm7 G7 | Cmaj7 |',key:'C',tempo:120});
- assert.equal(charts.loadCharts().length,1);assert.ok(c.updated);
+ values.set('gl-charts-v1',JSON.stringify({charts:[{id:'c1',name:'Test',text:'| Dm7 G7 | Cmaj7 |',key:'C',tempo:120}]}));
  const withCharts=storage.exportBackup();assert.ok(JSON.parse(withCharts).data['gl-charts-v1'].charts.length===1);
- storage.resetProgress('all');assert.equal(charts.loadCharts().length,1,'reset all keeps charts');
- charts.deleteChart('c1');assert.equal(charts.loadCharts().length,0);
- storage.importBackup(withCharts);assert.equal(charts.loadCharts().length,1,'backup restores charts');
- const old=JSON.parse(withCharts);delete old.data['gl-charts-v1'];storage.importBackup(JSON.stringify(old));assert.equal(charts.loadCharts().length,1,'pre-4.1 backup keeps current charts');
+ storage.resetProgress('all');assert.ok(values.has('gl-charts-v1'),'reset all keeps charts');
+ values.delete('gl-charts-v1');
+ storage.importBackup(withCharts);assert.equal(JSON.parse(values.get('gl-charts-v1')).charts.length,1,'backup restores charts');
+ const old=JSON.parse(withCharts);delete old.data['gl-charts-v1'];storage.importBackup(JSON.stringify(old));assert.equal(JSON.parse(values.get('gl-charts-v1')).charts.length,1,'backups without charts keep current charts');
  const evil=JSON.parse(withCharts);evil.data['gl-charts-v1'].charts[0].tempo=9999;assert.throws(()=>storage.importBackup(JSON.stringify(evil)),/Invalid chord charts/);
- const evil2=JSON.parse(withCharts);evil2.data['gl-charts-v1'].charts[0].text='x'.repeat(5000);assert.throws(()=>storage.importBackup(JSON.stringify(evil2)));
- values.set('gl-charts-v1',JSON.stringify({charts:[{id:'x',name:'ok',text:'|C|',key:'C',tempo:100},{id:5,name:'bad'}]}));assert.equal(charts.loadCharts().length,1,'invalid stored charts are skipped');
 }
 
-// ─── v4.1: scale guide ──────────────────────────────────────────────────
-{
- const scaleSet=(root,name)=>new Set(theory.scaleNotes(root,theory.SCALES.find(s=>s.name===name).d).map(theory.pc));
- for (const c of theory.ALL_CHORDS) for (const root of theory.DRILL_ROOTS) for (const next of [null,{root:theory.noteForDegree(root,'4'),sym:'m7'},{root:theory.noteForDegree(root,'4'),sym:'maj7'},{root:theory.noteForDegree(root,'2'),sym:'7'}]) {
-  const g=guide.scaleForChord({root,sym:c.sym},next);
-  const set=scaleSet(root,g.scale);
-  for (const t of guide.chordTones({root,sym:c.sym})) assert.ok(set.has(t.pc),`${root}${c.sym}: ${g.scale} lacks ${t.spec}`);
-  // The alternative must hold every chord tone too. The one deliberate exception:
-  // the altered scale on a dominant chord replaces the natural 5th with ♭5/♯5.
-  if (g.alt) { const a=scaleSet(root,g.alt); for (const t of guide.chordTones({root,sym:c.sym})) if(!(g.alt==='Altered'&&['7','9','11','13'].includes(c.sym)&&t.spec==='5')) assert.ok(a.has(t.pc),`${root}${c.sym}: alt ${g.alt} lacks ${t.spec}`); }
- }
- assert.equal(guide.scaleForChord({root:'B',sym:'m7b5'},null).alt,'Locrian ♮2','half-diminished alternative keeps the ♭5');
- const ab=theory.STANDARDS.find(s=>s.name==='Autumn Leaves').bars;
- assert.equal(guide.guideAt(ab,5,0).scale,'Phrygian dominant','D7 → Gm7 is a minor resolution');
- assert.equal(guide.guideAt(ab,1,0).scale,'Mixolydian','F7 → Bbmaj7 resolves to major');
- assert.equal(guide.guideAt(ab,31,0).next.bi,0,'last chord looks ahead to bar 1');
- const two=[[{root:'D',sym:'m7'},{root:'G',sym:'7'}],[{root:'C',sym:'maj7'}]];
- assert.equal(guide.guideAt(two,0,1).chord.root,'G');assert.equal(guide.guideAt(two,0,1).next.root,'C');
- assert.equal(guide.guideAt(two,9,0),null);
- // new scales are spelled with one letter per degree
- for (const name of ['Lydian dominant','Altered','Diminished (whole-half)']) for (const r of theory.DRILL_ROOTS) {
-  const notes=theory.scaleNotes(r,theory.SCALES.find(s=>s.name===name).d);assert.equal(new Set(notes.map(theory.pc)).size,notes.length,`${r} ${name} has no duplicate pitches`);
- }
+// new scales are spelled with one letter per degree
+for (const name of ['Lydian dominant','Altered','Diminished (whole-half)']) for (const r of theory.DRILL_ROOTS) {
+ const notes=theory.scaleNotes(r,theory.SCALES.find(s=>s.name===name).d);assert.equal(new Set(notes.map(theory.pc)).size,notes.length,`${r} ${name} has no duplicate pitches`);
 }
 
 // ─── v4.1: walking bass for 1, 2 and 4 chords per bar ───────────────────
@@ -181,12 +135,10 @@ for (const bars of [[[{root:'C',sym:'maj7'}]],[[{root:'D',sym:'m7'},{root:'G',sy
  d=storage.readData('gl-playing-v1',{})['C:maj7'];assert.equal(d.count,3);assert.equal(d.verified,1,'older counts are kept');
  const b=JSON.parse(storage.exportBackup());b.data['gl-playing-v1']['C:maj7'].verified=5;assert.throws(()=>storage.importBackup(JSON.stringify(b)),/playing history/);
 }
-console.log('PASS: chord-chart parser and storage, scale guide (all chords × roots), walking bass, playing history.');
+console.log('PASS: chord symbols, saved charts kept in backups, scale spellings, walking bass, playing history.');
 
 // ─── v4.1: chart roots never show double accidentals ────────────────────
-for (const gen of [theory.jazzBlues,theory.birdBlues,theory.minorBlues]) for (const key of theory.DRILL_ROOTS) for (const c of gen(key).flat()) assert.ok(c.root.length<=2,`${key}: ${c.root}`);
-assert.equal(charts.guessKey(charts.parseChart('| Dm7 G7 | Cmaj7 | A7 |').bars),'C');assert.equal(charts.guessKey(charts.parseChart('| Cm7 | F7 | Bb7 |').bars),'Bb');assert.equal(charts.guessKey([]),null);
-assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join(' '),'A G');
+for (const key of theory.DRILL_ROOTS) for (const c of theory.jazzBlues(key).flat()) assert.ok(c.root.length<=2,`${key}: ${c.root}`);
 
 // ─── Real instrument samples: each file sounds the note its name says ───
 // Decodes every MP3 with ffmpeg (skipped when ffmpeg is not installed) and
@@ -819,22 +771,4 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
   b.data['gl-practice-v1'].rest = { bad: true }; assert.throws(() => storage.importBackup(JSON.stringify(b)));
   storage.resetProgress('all');
   console.log('PASS: weekly practice view, rest days and once-a-day completion; backups keep them.');
-}
-
-// ─── "Use it" pieces: one per course, short, playable, with a guide ───
-{
-  const pieces = await load('src/pieces.js');
-  const tc = await load('src/theoryCourses.js');
-  assert.equal(pieces.PIECES.length, tc.COURSES.length, 'one piece per course');
-  for (const [i, p] of pieces.PIECES.entries()) {
-    assert.equal(pieces.pieceForCourse(i), p);
-    assert.ok(p.bars.length >= 8 && p.bars.length <= 12, `${p.name}: 8–12 bars`);
-    assert.ok(p.why && p.try && p.tempo >= 60 && p.tempo <= 120, `${p.name}: text and an easy tempo`);
-    for (const [b, bar] of p.bars.entries()) {
-      for (const c of bar) assert.ok(charts.isPlayableSym(c.sym), `${p.name} bar ${b + 1}: ${c.root}${c.sym} cannot be played`);
-      for (const ci of bar.keys()) assert.ok(guide.guideAt(p.bars, b, ci), `${p.name} bar ${b + 1}: no scale guide`);
-    }
-  }
-  assert.equal(pieces.pieceForCourse(99), null);
-  console.log('PASS: every course has a short, playable "Use it" piece with a scale guide on every chord.');
 }

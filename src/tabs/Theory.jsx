@@ -207,7 +207,7 @@ function LessonBlues() {
           </div>
         ))}
       </div>
-      <p>The same skeleton transposes to any key. The Play-along page generates it in all 12 keys and plays it with a rhythm section.</p>
+      <p>The same skeleton works in any key: learn it as degrees (I7, IV7, V7) and you can play it anywhere on the neck.</p>
     </div>
   );
 }

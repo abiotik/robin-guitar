@@ -4,7 +4,7 @@
 
 [**Download for Android (APK)**](https://github.com/abiotik/robin-guitar/releases/download/android-v4.2.6-test/Robin-Guitar-4.2.6.apk) · [Open in the browser](https://abiotik.github.io/robin-guitar/) · [All releases](https://github.com/abiotik/robin-guitar/releases)
 
-A few minutes a day add up to a much stronger understanding of your guitar. Robin teaches note names, intervals, scales, chords and harmony in short lessons, then drills them until you recall them without thinking. You can practise without picking up the guitar: on the bus, between tasks or in a quiet moment. When the guitar is in your hands, the tuner, metronome and play-along are one tap away.
+A few minutes a day add up to a much stronger understanding of your guitar. Robin teaches note names, intervals, scales, chords and harmony in short lessons, then drills them until you recall them without thinking. You can practise without picking up the guitar: on the bus, between tasks or in a quiet moment. When the guitar is in your hands, the tuner and metronome are one tap away.
 
 No account, no subscription, no ads. Everything works offline once installed.
 
@@ -16,7 +16,7 @@ The phone app has five places in the bottom bar: **Learn**, **Practice**, **Libr
 - **Practice.** Drills that follow your course: chords, scales, ear training, the fretboard and ii–V–I. **Fretboard notes** teaches the neck one string at a time and quizzes you on it.
 - **Library.** Theory chapters and a reference for scales, chords and shapes.
 - **Tuner.** Uses the phone's microphone. Sits beside the reading when the phone is held sideways on a stand.
-- **More.** Play-along backing tracks with drums and walking bass, a metronome, Progress and Settings.
+- **More.** A metronome, Progress and Settings.
 
 Mistakes come back: a wrong answer shows both notes with an explanation, a similar question returns shortly after, and concepts you keep missing return in later warm-ups. Streaks count the days you practise. Progress from earlier versions and backups carries over.
 
