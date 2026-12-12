@@ -9,6 +9,7 @@ import { loadCharts, parseChart, saveChart, deleteChart, newChartId, chartText }
 import ChartEditor from '../components/ChartEditor.jsx';
 import ScaleGuide from '../components/ScaleGuide.jsx';
 import Sheet from '../components/Sheet.jsx';
+import { PIECES, peekQueuedPiece, clearQueuedPiece } from '../pieces.js';
 
 const FORMS = [
   { id: 'blues', name: 'Jazz Blues', gen: jazzBlues, blurb: 'The 12-bar with ii–Vs and the ♯IV°7 passing chord.' },
@@ -18,9 +19,15 @@ const FORMS = [
 const BUILT_IN = [
   ...FORMS.map((f) => ({ ...f, id: `form:${f.id}`, kind: 'form', defaultKey: 'F', tempo: 120 })),
   ...STANDARDS.map((s) => ({ ...s, id: `std:${s.name}`, kind: 'standard', defaultKey: s.root, blurb: `Original key: ${s.key}.` })),
+  ...PIECES.map((p) => ({ ...p, id: `piece:${p.id}`, kind: 'piece', defaultKey: p.root, blurb: p.why })),
 ];
 const PREF_KEY = 'gl-prog-v1';
 const readPrefs = () => { try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch { return {}; } };
+// A piece opened from a finished course starts in its own key and tempo, with the guide on.
+function startPrefs() {
+  const piece = BUILT_IN.find((x) => x.id === peekQueuedPiece());
+  return piece ? { ...readPrefs(), songId: piece.id, key: piece.defaultKey, tempo: piece.tempo, guide: true } : readPrefs();
+}
 // Keys offered in the key menu: the 13 common keys, plus a chart's own key if it is unusual.
 const keyList = (extra) => (extra && !ROOTS.includes(extra) ? [...ROOTS, extra] : ROOTS);
 
@@ -28,22 +35,23 @@ export default function ProgressionsTab() {
   const solfege = useContext(SolfegeContext);
   const dataVersion = useDataVersion();
   const charts = useMemo(() => loadCharts(), [dataVersion]); // eslint-disable-line react-hooks/exhaustive-deps
-  const prefs = useRef(readPrefs()).current;
+  const prefs = useRef(null);
+  if (!prefs.current) prefs.current = startPrefs();
 
   const songs = useMemo(() => [
     ...BUILT_IN,
     ...charts.map((c) => ({ id: `user:${c.id}`, kind: 'user', chart: c, name: c.name, defaultKey: c.key, tempo: c.tempo, blurb: 'Your chart.' })),
   ], [charts]);
-  const [songId, setSongId] = useState(() => (typeof prefs.songId === 'string' ? prefs.songId : BUILT_IN[0].id));
+  const [songId, setSongId] = useState(() => (typeof prefs.current.songId === 'string' ? prefs.current.songId : BUILT_IN[0].id));
   const song = songs.find((s) => s.id === songId) || songs[0];
-  const [key, setKey] = useState(() => prefs.key || song.defaultKey);
-  const [tempo, setTempo] = useState(() => prefs.tempo || song.tempo);
-  const [loop, setLoop] = useState(prefs.loop ?? true);
-  const [countIn, setCountIn] = useState(prefs.countIn ?? true);
-  const [comp, setComp] = useState(prefs.comp || 'guitar');
-  const [drums, setDrums] = useState(prefs.drums ?? true);
-  const [bassOn, setBassOn] = useState(prefs.bass ?? true);
-  const [guideOn, setGuideOn] = useState(prefs.guide ?? true);
+  const [key, setKey] = useState(() => prefs.current.key || song.defaultKey);
+  const [tempo, setTempo] = useState(() => prefs.current.tempo || song.tempo);
+  const [loop, setLoop] = useState(prefs.current.loop ?? true);
+  const [countIn, setCountIn] = useState(prefs.current.countIn ?? true);
+  const [comp, setComp] = useState(prefs.current.comp || 'guitar');
+  const [drums, setDrums] = useState(prefs.current.drums ?? true);
+  const [bassOn, setBassOn] = useState(prefs.current.bass ?? true);
+  const [guideOn, setGuideOn] = useState(prefs.current.guide ?? true);
   const [now, setNow] = useState(null); // { bar, chord } while playing
   const [sel, setSel] = useState({ bar: 0, chord: 0 }); // chosen bar while stopped
   const [count, setCount] = useState(null);
@@ -57,14 +65,15 @@ export default function ProgressionsTab() {
   const lastBar = useRef(-1);
 
   useEffect(() => () => { mounted.current = false; stopAll(); }, []);
+  useEffect(() => { clearQueuedPiece(); }, []);
   useEffect(() => {
     try { localStorage.setItem(PREF_KEY, JSON.stringify({ songId, key, tempo, loop, countIn, comp, drums, bass: bassOn, guide: guideOn })); } catch { /* ignore */ }
   }, [songId, key, tempo, loop, countIn, comp, drums, bassOn, guideOn]);
   useEffect(() => { if (!playing) { setNow(null); setCount(null); } }, [playing]);
 
   const parsed = useMemo(() => (song.kind === 'user' ? parseChart(song.chart.text) : null), [song]);
-  const sourceBars = song.kind === 'form' ? song.gen(key) : song.kind === 'standard' ? song.bars : parsed.bars;
-  const sourceKey = song.kind === 'standard' ? song.root : song.kind === 'user' ? song.chart.key : key;
+  const sourceBars = song.kind === 'form' ? song.gen(key) : song.kind === 'user' ? parsed.bars : song.bars;
+  const sourceKey = song.kind === 'user' ? song.chart.key : song.kind === 'form' ? key : song.root;
   const bars = useMemo(() => (song.kind === 'form' ? sourceBars : transposeBars(sourceBars, sourceKey, key)), [song, key, sourceBars, sourceKey]);
   const chartError = parsed?.errors.length ? parsed.errors[0].message : '';
   const pos = now || sel;
@@ -126,6 +135,7 @@ export default function ProgressionsTab() {
         <select value={song.id} onChange={(e) => selectSong(e.target.value)}>
           <optgroup label="Blues forms">{BUILT_IN.filter((s) => s.kind === 'form').map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
           <optgroup label="Standards">{BUILT_IN.filter((s) => s.kind === 'standard').map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
+          <optgroup label="Use what you learned">{BUILT_IN.filter((s) => s.kind === 'piece').map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
           {charts.length > 0 && <optgroup label="My charts">{songs.filter((s) => s.kind === 'user').map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>}
         </select>
       </label>
@@ -168,6 +178,7 @@ export default function ProgressionsTab() {
     {phone
       ? (!playing && bars.length > 0 && <p className="muted small-text">Tap a bar to see what to play over it.</p>)
       : <p className="muted small-text">{song.blurb}{!playing && bars.length > 0 ? ' Tap or click a bar to see what to play over it. With a keyboard, press Enter again to step through a bar’s chords.' : ''}</p>}
+    {song.kind === 'piece' && <p className="piece-try"><b>Try this:</b> {song.try}</p>}
     {chartError && <p className="banner warn" role="alert">This chart has an error: {chartError} Edit the chart to fix it.</p>}
   </>;
   const grid = (

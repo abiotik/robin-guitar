@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Check, CircleDot, Circle, Dumbbell, RotateCcw, Volume2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, CircleDot, Circle, Dumbbell, ListMusic, RotateCcw, Volume2 } from 'lucide-react';
 import { COURSES, PLACEMENT, lessonById } from '../theoryCourses.js';
 import { CHAPTERS, COURSE_INFO, LESSON_CHAPTER, LESSON_INFO, TOPICS, lessonSteps, noteLabels } from '../curriculum.js';
 import {
@@ -17,6 +17,7 @@ import { beginPlannedLesson, queueTrack } from '../practicePlan.js';
 import { reminderSupported } from '../reminder.js';
 import { ReminderSetting } from './SettingsDialog.jsx';
 import { playChord, stopAll } from '../audio.js';
+import { pieceForCourse, queuePiece } from '../pieces.js';
 import { useDataVersion, useFocusOnChange, useHotkeys } from '../hooks.js';
 import Options, { NextButton } from './Options.jsx';
 
@@ -71,7 +72,8 @@ export default function Learn({ onNavigate }) {
   if (p.session?.stage === 'done' && summaryOpen) {
     return <Completion p={p} onFinish={() => setSummaryOpen(false)} onMore={() => save(morePractice(p))}
       onContinue={(id) => { setSummaryOpen(true); save(startSession(endSession(p), id, { warmup: false })); }}
-      onNextCourse={(i) => { setSummaryOpen(true); save(chooseCourse(endSession(p), i)); }} />;
+      onNextCourse={(i) => { setSummaryOpen(true); save(chooseCourse(endSession(p), i)); }}
+      onUseIt={(course) => { queuePiece(course); onNavigate('prog'); }} />;
   }
   // 4. The course path with today's next action.
   return <CourseHome p={p} save={(next) => { setPaused(false); save(next); }} go={go} onCourses={() => setView('courses')} onEvidence={() => setView('evidence')}
@@ -492,7 +494,7 @@ function QuestionCard({ p, save }) {
 }
 
 // ─── completion ──────────────────────────────────────────────────────────
-function Completion({ p, onFinish, onMore, onContinue, onNextCourse }) {
+function Completion({ p, onFinish, onMore, onContinue, onNextCourse, onUseIt }) {
   const nt = useNt();
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); window.scrollTo?.(0, 0); }, []);
@@ -503,6 +505,7 @@ function Completion({ p, onFinish, onMore, onContinue, onNextCourse }) {
   const next = nextId && lessonById(nextId);
   const courseFinished = !nextId;
   const nextCourse = courseFinished && lesson.course < COURSES.length - 1 ? lesson.course + 1 : null;
+  const piece = courseFinished ? pieceForCourse(lesson.course) : null;
   const mastered = lessonMastered(s);
   const score = lessonScore(s);
   const reviewSoon = Object.entries(p.mistakes).filter(([, n]) => n > 0).map(([id]) => lessonById(id).title);
@@ -522,6 +525,11 @@ function Completion({ p, onFinish, onMore, onContinue, onNextCourse }) {
         {next && <button className="btn" onClick={() => onContinue(nextId)}>Continue learning <ArrowRight aria-hidden="true" /></button>}
         {nextCourse !== null && <button className="btn" onClick={() => onNextCourse(nextCourse)}>Start {COURSES[nextCourse].title} <ArrowRight aria-hidden="true" /></button>}
       </div>
+      {piece && <div className="use-it">
+        <h3 className="learn-sub">Use it on your guitar</h3>
+        <p><b>{piece.name}</b>, {piece.bars.length} bars in {nt(piece.root)}. {piece.why}</p>
+        <button className="btn" onClick={() => onUseIt(lesson.course)}><ListMusic aria-hidden="true" /> Play it in Play-along</button>
+      </div>}
       {r.fixed.length > 0 && <><h3 className="learn-sub">Mistakes you corrected</h3>
         <ul className="learn-list">{r.fixed.map((x) => <li key={x}>{x}</li>)}</ul></>}
       {r.open.length > 0 && <><h3 className="learn-sub">Still to practise</h3>

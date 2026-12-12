@@ -820,3 +820,21 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
   storage.resetProgress('all');
   console.log('PASS: weekly practice view, rest days and once-a-day completion; backups keep them.');
 }
+
+// ─── "Use it" pieces: one per course, short, playable, with a guide ───
+{
+  const pieces = await load('src/pieces.js');
+  const tc = await load('src/theoryCourses.js');
+  assert.equal(pieces.PIECES.length, tc.COURSES.length, 'one piece per course');
+  for (const [i, p] of pieces.PIECES.entries()) {
+    assert.equal(pieces.pieceForCourse(i), p);
+    assert.ok(p.bars.length >= 8 && p.bars.length <= 12, `${p.name}: 8–12 bars`);
+    assert.ok(p.why && p.try && p.tempo >= 60 && p.tempo <= 120, `${p.name}: text and an easy tempo`);
+    for (const [b, bar] of p.bars.entries()) {
+      for (const c of bar) assert.ok(charts.isPlayableSym(c.sym), `${p.name} bar ${b + 1}: ${c.root}${c.sym} cannot be played`);
+      for (const ci of bar.keys()) assert.ok(guide.guideAt(p.bars, b, ci), `${p.name} bar ${b + 1}: no scale guide`);
+    }
+  }
+  assert.equal(pieces.pieceForCourse(99), null);
+  console.log('PASS: every course has a short, playable "Use it" piece with a scale guide on every chord.');
+}

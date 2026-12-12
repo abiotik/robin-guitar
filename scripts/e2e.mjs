@@ -27,6 +27,7 @@ const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gestur
 const errors = [];
 const results = [];
 async function step(name, fn) {
+  if (process.env.ONLY && !name.includes(process.env.ONLY)) return; // ONLY="part of a step name" runs just that step
   const t0 = Date.now(); try { await fn(); results.push(`  ✓ ${name}`); console.log(`  ✓ ${name} (${Date.now() - t0} ms)`); }
   catch (e) { if (process.env.FAIL_SHOTS) await page.screenshot({ path: `${process.env.FAIL_SHOTS}/${results.length}.png`, fullPage: true }).catch(() => {}); results.push(`  ✗ ${name}: ${e.message.split("\n")[0]}`); console.log(`  ✗ ${name}: ${e.message.split("\n").slice(0,3).join(" | ")}`); process.exitCode = 1; }
 }
@@ -656,6 +657,51 @@ await step('A broken saved session shows a recovery screen instead of a blank ap
   assert.ok(await p.locator('.sidebar').isVisible(), 'navigation still works');
   await p.getByRole('button', { name: 'End this chord session' }).click();
   await p.getByRole('button', { name: /Start a chord session/ }).waitFor();
+  await ctx.close();
+});
+
+await step('Finishing a course offers its "Use it" piece, which opens in Play-along with the guide', async () => {
+  const axe = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await ctx.addInitScript(() => localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true })));
+  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  const scan = async (where) => {
+    await p.addScriptTag({ content: axe });
+    const v = await p.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => `${x.id} (${x.nodes[0].target.join(' ')})`));
+    assert.deepEqual(v, [], `${where}: ${v.join('; ')}`);
+  };
+  await p.goto(`${BASE}#/today`);
+  await p.getByRole('button', { name: /Start the check/ }).click();
+  for (let i = 0; i < 4; i++) await p.getByRole('button', { name: 'I’m not sure yet' }).click();
+  await p.getByRole('button', { name: 'Start Notes and pitch' }).click(); await p.getByRole('heading', { name: /Up next/ }).waitFor();
+  // Three of the four lessons already finished: the next one ends the course.
+  await p.evaluate(() => {
+    const t = JSON.parse(localStorage.getItem('gl-theory-course-v1'));
+    localStorage.setItem('gl-theory-course-v1', JSON.stringify({ ...t, finished: ['letters', 'half-steps', 'accidentals'], session: null }));
+  });
+  await p.reload();
+  await p.getByRole('button', { name: /Start today’s practice/ }).click();
+  for (let i = 0; i < 40; i++) {
+    const s = await p.evaluate(() => JSON.parse(localStorage.getItem('gl-theory-course-v1')).session);
+    if (s.stage === 'done') break;
+    if (s.stage === 'learn') { await p.getByRole('button', { name: /^Next|Start practice/ }).first().click(); continue; }
+    await p.locator('.option').nth(s[s.stage][0].answer).click();
+    await p.getByRole('button', { name: /^Continue/ }).click();
+  }
+  await p.getByRole('heading', { name: 'Lesson complete' }).waitFor();
+  await p.getByRole('heading', { name: 'Use it on your guitar' }).waitFor();
+  assert.match(await p.locator('.use-it').innerText(), /Letter walk, 8 bars in C/);
+  await scan('course finished');
+  await p.getByRole('button', { name: 'Play it in Play-along' }).click();
+  await p.waitForURL(/#\/prog$/);
+  await p.getByText('Letter walk in C').waitFor();
+  assert.match(await p.locator('.piece-try').innerText(), /^Try this: Find C on the 3rd fret/);
+  assert.ok(await p.getByRole('region', { name: 'Scale guide', exact: true }).isVisible(), 'guide is on');
+  await scan('piece in Play-along');
+  // The hand-off is read once: a reload keeps the piece only as the last tune chosen.
+  await p.locator('select').first().selectOption('piece:guide-tone-line');
+  await p.reload(); await p.getByText('Guide-tone line in C').waitFor();
+  assert.equal(await p.locator('.chart-grid .bar, .chart-grid > *').count() >= 12, true);
   await ctx.close();
 });
 
