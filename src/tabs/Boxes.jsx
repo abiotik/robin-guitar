@@ -184,6 +184,7 @@ function ChordGrips({ solfege }) {
                 mutedStrings={muted}
                 compact
                 fretWidth={64}
+                reveal={root + sym}
               />
             </div>
           );

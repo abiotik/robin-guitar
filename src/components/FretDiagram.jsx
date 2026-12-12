@@ -9,8 +9,20 @@ import { dn } from '../theory.js';
 // get their fixed chord-tone colour; other degrees stay neutral.
 // from/to: fret window to display. mutedStrings: indices drawn with a cross.
 // Mirrors automatically when the left-handed setting is on.
+// reveal: any key (for example root + type + shape). When set, the dots pop in two at a
+// time from the lowest string up, and play again whenever the key changes. Skipped when
+// the system asks for reduced motion (see .dot-in in styles.css).
 const INLAYS = [3, 5, 7, 9, 15, 17, 19, 21];
 const NAMES = ['low E', 'A', 'D', 'G', 'B', 'high E'];
+export const REVEAL_STEP = 90; // ms between pairs: a six-note chord is in place in under half a second
+
+// Delay (ms) for each dot: low strings first, two at a time, the way a chord is read and strummed.
+export function revealDelays(dots) {
+  const order = dots.map((d, i) => i).sort((a, b) => dots[a].string - dots[b].string || dots[a].fret - dots[b].fret);
+  const delays = [];
+  order.forEach((i, rank) => { delays[i] = Math.floor(rank / 2) * REVEAL_STEP; });
+  return delays;
+}
 
 // Chord-tone colour for a degree spec: '1' → root, 'b3'/'3' → 3, 'b5'/'#5' → 5, 'bb7'/'b7'/'7' → 7.
 const TONE = { 1: 'var(--tone-root)', 3: 'var(--tone-3)', 5: 'var(--tone-5)', 7: 'var(--tone-7)' };
@@ -31,7 +43,7 @@ function Cross({ x, y, size, color }) {
 
 export default function FretDiagram({
   dots, from = 0, to = 15, mutedStrings = [], stringLabels: labelsProp,
-  fretWidth = 54, compact = false, label, onFretClick, hitString = null,
+  fretWidth = 54, compact = false, label, onFretClick, hitString = null, reveal,
 }) {
   const { settings } = useContext(SettingsContext);
   const lefty = !!settings?.leftHanded;
@@ -48,6 +60,7 @@ export default function FretDiagram({
   const dotX = (f) => (f === 0 ? pad.l - 15 : fretX(f) - fretWidth / 2); // between wires
   const r = compact ? 11 : 12;
   const visible = dots.filter((d) => d.fret >= (showOpen ? 0 : from + 1) && d.fret <= to);
+  const delays = reveal != null ? revealDelays(visible) : null;
   const X = (x) => (lefty ? w - x : x); // mirror horizontally for left-handed view
   // One active string gets a 48-unit tap row (48px at phone scale); all strings share the row height.
   const hitH = hitString == null ? rowH : 48;
@@ -96,11 +109,12 @@ export default function FretDiagram({
         return <rect key={`c${s}-${f}`} className="fret-hit" x={Math.min(X(cx - fretWidth / 2), X(cx + fretWidth / 2))} y={stringY(s) - hitH / 2} width={f === 0 ? 40 : fretWidth} height={hitH}
           onClick={() => onFretClick(s, f)} />;
       }))}
-      {/* note dots */}
+      {/* note dots; with reveal, a new key remounts the group so the pop-in plays again */}
+      <g key={reveal ?? 'dots'}>
       {visible.map((d, i) => {
         const tone = toneFill(d);
         return (
-          <g key={i} opacity={d.dim && !d.active ? 0.22 : 1}>
+          <g key={i} opacity={d.dim && !d.active ? 0.22 : 1} className={delays ? 'dot-in' : undefined} style={delays ? { animationDelay: `${delays[i]}ms` } : undefined}>
             {d.active && <circle cx={X(dotX(d.fret))} cy={stringY(d.string)} r={r + 4.5} fill="none" stroke="var(--text)" strokeWidth="3" />}
             <circle cx={X(dotX(d.fret))} cy={stringY(d.string)} r={d.isRoot ? r + 0.8 : r}
               fill={tone || 'var(--dot)'} stroke={tone || 'var(--dot-stroke)'} strokeWidth="1.4" />
@@ -112,6 +126,7 @@ export default function FretDiagram({
           </g>
         );
       })}
+      </g>
     </svg>
   );
 }

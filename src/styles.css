@@ -1200,3 +1200,13 @@ html { scrollbar-color: var(--border-strong) transparent; }
   .finder-more { flex: 1; min-width: 150px; }
   .finder-more select { width: 100%; }
 }
+
+/* Chord dots pop in two at a time (FretDiagram reveal). Quick, never blocking: the
+   chord is readable in under half a second, and reduced motion shows it at once. */
+.fret-diagram .dot-in { transform-box: fill-box; transform-origin: center; animation: dot-in 200ms cubic-bezier(.2, .9, .3, 1.25) both; }
+@keyframes dot-in { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+.finder-spelling .chip-in { animation: chip-in 420ms ease-out both; }
+@keyframes chip-in { 0% { box-shadow: 0 0 0 0 var(--accent); } 35% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .fret-diagram .dot-in, .finder-spelling .chip-in { animation: none; }
+}

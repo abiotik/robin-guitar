@@ -51,7 +51,7 @@ export default function PlayOnGuitar({ root, sym, onPlayed }) {
       <span className="eyebrow">Put it on the guitar</span>
       <h3>{dchord(root, sym, solfege)} · {grip ? 'play this grip' : 'find the chord tones'}</h3>
       <p className="muted">{grip ? 'Play only the marked strings. Say each degree as you play it, then strum the chord four times slowly.' : 'Find each marked chord tone on the neck, then build a comfortable voicing.'}</p>
-      <FretDiagram dots={dots} from={lo} to={hi} mutedStrings={grip ? grip.frets.flatMap((f, s) => (f === null ? [s] : [])) : []} compact />
+      <FretDiagram dots={dots} from={lo} to={hi} mutedStrings={grip ? grip.frets.flatMap((f, s) => (f === null ? [s] : [])) : []} compact reveal={grip ? root + sym : undefined} />
       <div className="row">
         {grip && <button className="btn" onClick={() => playChord(grip.midis)}><Volume2 /> Hear this grip</button>}
         <button className="btn primary" disabled={played} onClick={save}>

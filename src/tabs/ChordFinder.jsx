@@ -7,7 +7,7 @@ import { soundingMidis, voicingsFor } from '../chordFinder.js';
 import { playChord, playMelodic, stopAll } from '../audio.js';
 import { useSettings } from '../settings.js';
 import { recordPlaying } from '../storage.js';
-import FretDiagram from '../components/FretDiagram.jsx';
+import FretDiagram, { revealDelays } from '../components/FretDiagram.jsx';
 import KeyPicker from '../components/KeyPicker.jsx';
 import { usePhone } from '../hooks.js';
 
@@ -77,6 +77,10 @@ export default function ChordFinder() {
     active: sounding === s || sounding === 6,
     label: labels === 'deg' ? ddeg(v.degs[s]) : dn(chordNotes(root, sym)[CHORD_BY_SYM[sym].d.indexOf(v.degs[s])], solfege),
   })).filter(Boolean);
+  // Dots pop in two at a time; each note chip lights up as its first dot lands.
+  const revealKey = `${root}${sym}:${Math.min(shape, list.length - 1)}`;
+  const dotDelay = revealDelays(dots);
+  const chipDelay = (spec) => Math.min(...dots.map((d, i) => (d.spec === spec ? dotDelay[i] : Infinity)));
   const muted = v.frets.map((f, s) => (f === null ? s : null)).filter((s) => s !== null);
   const title = dchord(root, sym, solfege);
   const spelled = CHORD_BY_SYM[sym].d.map((spec, i) => ({ spec, note: dn(chordNotes(root, sym)[i], solfege), played: v.degs.includes(spec) }));
@@ -119,8 +123,8 @@ export default function ChordFinder() {
           <h2 id="finder-title">{title}</h2>
           <p className="finder-name">{CHORD_BY_SYM[sym].name}</p>
         </div>
-        <p className="finder-spelling" aria-label={`Notes in ${title}: ${spelled.map((x) => `${ddeg(x.spec)} ${x.note}`).join(', ')}`}>
-          {spelled.map((x) => <span key={x.spec} className={x.played ? '' : 'left-out'} aria-hidden="true"><b>{x.note}</b><small>{ddeg(x.spec)}</small></span>)}
+        <p className="finder-spelling" key={revealKey} aria-label={`Notes in ${title}: ${spelled.map((x) => `${ddeg(x.spec)} ${x.note}`).join(', ')}`}>
+          {spelled.map((x) => <span key={x.spec} className={x.played ? 'chip-in' : 'left-out'} style={x.played ? { animationDelay: `${chipDelay(x.spec) + 60}ms` } : undefined} aria-hidden="true"><b>{x.note}</b><small>{ddeg(x.spec)}</small></span>)}
         </p>
       </div>
 
@@ -131,7 +135,7 @@ export default function ChordFinder() {
       </div>
 
       <div className="finder-neck">
-        <FretDiagram dots={dots} from={v.from} to={v.to} mutedStrings={muted} fretWidth={phone ? 64 : 104}
+        <FretDiagram dots={dots} from={v.from} to={v.to} mutedStrings={muted} fretWidth={phone ? 64 : 104} reveal={revealKey}
           label={`${title}, ${v.name}. ${where}.`} />
       </div>
       <p className="muted small-text finder-desc">{v.desc}{left.length ? ` Leaves out the ${left.map((x) => ddeg(x.spec)).join(' and ')}.` : ''}</p>
