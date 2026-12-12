@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 4.2.9
+
 ### Fretboard notes on a phone held sideways
 - The neck and the question sit on the left and all twelve answers on the right (4 across, 3 down), so you can answer without scrolling. The step and the Name/Find switch share one line above. Upright phones and computers look the same as before.
 
