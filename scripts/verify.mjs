@@ -752,12 +752,31 @@ assert.equal(charts.parseChart('| Bbb7 | F##m7 |').bars.map(b=>b[0].root).join('
 // ─── Prompt 6: ear choices, Do Ré Mi in lessons, play-step note order ───
 {
   const sol = (t) => theory.solfegeText(t, true);
+  const T = await import('../src/theoryCourses.js');
+  const C = await import('../src/curriculum.js');
   assert.equal(sol('C♯ and D♭ sit on the same fret.'), 'Do♯ and Ré♭ sit on the same fret.');
   assert.equal(sol('A note has a name. A sharp raises a note.'), 'A note has a name. A sharp raises a note.', 'the article A stays');
   assert.equal(sol('Before A comes G. In A major: Dm7 – G7 – Cmaj7.'), 'Before La comes Sol. In La major: Rém7 – Sol7 – Domaj7.');
   assert.equal(sol('Each Dimmed Fret Bdim'), 'Each Dimmed Fret Sidim', 'words that start with A–G stay');
   assert.equal(sol(sol('E–F and B–C')), 'Mi–Fa and Si–Do', 'converting twice changes nothing');
   assert.equal(theory.solfegeText('C and D', false), 'C and D');
+  assert.equal(sol('A major third is 4 half steps. A minor third spans 3. A major scale has seven notes.'), 'A major third is 4 half steps. A minor third spans 3. A major scale has seven notes.', 'the article A before a general noun stays');
+  assert.equal(sol('What changes when an A major triad becomes A minor?'), 'What changes when a La major triad becomes La minor?', 'an A becomes a La');
+  assert.equal(sol('Which note of the A chord does it reach? A falls to G♯, so this is A diminished.'), 'Which note of the La chord does it reach? La falls to Sol♯, so this is La diminished.');
+  assert.equal(sol('In A major: A B C♯ D E.'), 'In La major: La Si Do♯ Ré Mi.');
+  // Every capital A left in solfège lesson text is the article.
+  {
+    const texts = new Set();
+    const walk = (v, d = 0) => { if (d > 6 || v == null) return; if (typeof v === 'string') texts.add(v); else if (typeof v === 'object') Object.values(v).forEach((x) => walk(x, d + 1)); };
+    walk(T.COURSES); walk(C.LESSON_INFO); walk(T.PLACEMENT);
+    for (const l of T.ALL_LESSONS) for (let s = 1; s < 60; s++) walk(T.generate(l.id, T.makeRng(String(s))));
+    const article = /^A (?:(?:major|minor|perfect|diminished|half|whole|dominant|common jazz|chord) )?[a-z]+/;
+    for (const t of texts) {
+      const out = sol(t);
+      for (const m of out.matchAll(/(?<![A-Za-zÀ-ɏ])A(?![A-Za-zÀ-ɏ♯♭#])/g)) assert.ok(article.test(out.slice(m.index)) && /(?:^|[.?!:]\s+)$/.test(out.slice(0, m.index)), `a note A left as a letter: ${out.slice(m.index - 20, m.index + 20)}`);
+      assert.ok(!/\ban (?:Do|Ré|Mi|Fa|Sol|La|Si)\b/.test(out), `"an" before a solfège name: ${out}`);
+    }
+  }
   // The first play step: rising notes on one string in ascending frets.
   const scale = [60, 62, 64, 65, 67, 69, 71];
   const a = theory.placeNotes(scale);

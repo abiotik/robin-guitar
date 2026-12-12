@@ -93,7 +93,7 @@ export default function TunerTab() {
           <h2 className="h-inline">Strings</h2>
           <label className="row tight">Tuning
             <select value={tuningIdx} onChange={(e) => { setTuningIdx(Number(e.target.value)); setLocked(null); }}>
-              {TUNINGS.map((t, i) => <option key={t.name} value={i}>{t.name}</option>)}
+              {TUNINGS.map((t, i) => <option key={t.name} value={i}>{nn(t.name)}</option>)}
             </select>
           </label>
         </div>

@@ -904,6 +904,10 @@ html { scrollbar-color: var(--border-strong) transparent; }
   .tuner-dial svg { width: min(100%, 300px); }
   .tuner-readout { margin-bottom: 8px; }
 }
+/* A laptop screen: a smaller dial, so the row of six strings is in view too. */
+@media (min-width: 701px) and (min-height: 501px) and (max-height: 860px) {
+  .tuner-dial svg { width: min(100%, 270px); }
+}
 
 /* ─── Key picker and sheets (UX review, phase 2) ─── */
 .key-row { margin-bottom: 12px; }

@@ -132,19 +132,23 @@ export function dn(note, solfege = false) {
 // the setting is on, at display time, so switching mid-lesson changes nothing
 // that is saved. A note name is a letter A–G, an optional ♯/♭, and an optional
 // chord suffix, with no other letter touching it ("Each", "Dimmed" stay).
-// A lone "A" before a lowercase word is the article ("A note", "A sharp"),
-// unless the word is one that follows a note ("A major", "A is", "A and").
-const AFTER_NOTE_A = new Set(['major', 'minor', 'and', 'is', 'comes', 'after', 'to', 'on', 'or', 'at', 'string', 'sits', 'sounds', 'becomes', 'are', 'was', 'as', 'with', 'then']);
+// A capital "A" with nothing after it is the article only where a sentence
+// starts and a general noun follows, maybe after a describing word: "A note
+// has", "A major third is", "A half step". Anywhere else it is the note: "In A
+// major", "the A chord", "A falls to G♯", "this is A diminished". Solfège names
+// all start with a consonant, so "an A" becomes "a La".
+const ARTICLE_ADJ = '(?:(?:major|minor|perfect|diminished|augmented|dominant|half|whole|common|jazz|chord) )*';
+const ARTICLE_NOUN = '(?:second|third|fourth|fifth|sixth|seventh|ninth|eleventh|thirteenth|octave|interval|triad|chord|scale|step|note|key|progression|flat|sharp|chart|song|tone|string|fret)s?';
+const ARTICLE_A = new RegExp(`^ ${ARTICLE_ADJ}${ARTICLE_NOUN}(?![A-Za-z\u00C0-\u024F])`);
+const SENTENCE_START = /(?:^|[.?!:;]\s+|\n\s*|["“(]\s*)$/;
 const NOTE_IN_TEXT = /(?<![A-Za-z\u00C0-\u024F])([A-G])([♯♭#]{0,2})(?=(?:maj|m|dim|aug|sus|add|ø|°|\+)?(?![A-Za-z\u00C0-\u024F]))/g;
+const SOLFEGE_AFTER_AN = /\b([Aa])n (?=(?:Do|Ré|Mi|Fa|Sol|La|Si)(?![a-z]))/g;
 export function solfegeText(text, solfege) {
   if (!solfege || typeof text !== 'string') return text;
   return text.replace(NOTE_IN_TEXT, (m, letter, acc, at, all) => {
-    if (letter === 'A' && !acc) {
-      const word = /^ ([a-z]+)/.exec(all.slice(at + 1));
-      if (word && !AFTER_NOTE_A.has(word[1])) return m;
-    }
+    if (letter === 'A' && !acc && SENTENCE_START.test(all.slice(0, at)) && ARTICLE_A.test(all.slice(at + 1))) return m;
     return SOLFEGE[letter] + acc;
-  });
+  }).replace(SOLFEGE_AFTER_AN, '$1 ');
 }
 // display a chord symbol suffix (m7b5 -> m7♭5)
 export const csym = (sym) => sym.replace('b5', '♭5');
