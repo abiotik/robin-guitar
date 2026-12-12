@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Tidy-up
+- Removed about 60 style rules left over from Play-along and the old microphone steps, and the Play-along mention in the design rules.
+- A right or wrong answer now draws its thicker edge inside the box, so the box never changes size when it's marked (this could nudge a tight note answer by 2 px on small phones).
+
 ### Learn and Practice: one clear next step
 - **Learn:** the daily card says "Today · about 5 minutes" above the lesson name, and on a phone the musical example now sits between the task and its Start button. "Change rhythm" is a quiet link instead of a boxed button.
 - **Done for today:** once today's lesson is finished, the card has no main button. "See today's summary" stays, and the next lesson and a drill are offered as quiet links under "If you want to keep going". The separate wide "Continue learning" button is gone.

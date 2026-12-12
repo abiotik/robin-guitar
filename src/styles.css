@@ -141,7 +141,7 @@ h1:focus { outline: none; }
 }
 .brand { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 16px; padding: 4px 12px 16px; letter-spacing: 0.01em; }
 .brand small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; letter-spacing: 0.02em; }
-.brand-inline { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+
 .nav { display: flex; flex-direction: column; gap: 12px; flex: 1; }
 .nav-group { display: flex; flex-direction: column; gap: 8px; }
 .nav-group-label { font-size: 14px; color: var(--muted); font-weight: 600; padding: 2px 12px 4px; }
@@ -354,23 +354,6 @@ input[type='text'] { background: var(--surface2); border: 1px solid var(--border
 .btn.danger { background: var(--red); border-color: var(--red); color: var(--red-contrast); }
 input[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
 
-/* ─── Microphone chord-tone check ─── */
-.tone-check { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 8px; }
-.tone-check h3 { margin-top: 8px; }
-.tone-steps { list-style: none; padding: 0; margin: 12px 0; display: flex; gap: 8px; flex-wrap: wrap; }
-.tone-steps li {
-  display: flex; flex-direction: column; align-items: center; min-width: 58px; padding: 8px 12px; border-radius: var(--radius-s);
-  border: 1px solid var(--border); background: var(--surface2); font-size: 12px; color: var(--muted); position: relative;
-}
-.tone-steps li b { font-size: 16px; color: var(--text); }
-.tone-steps li.current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.tone-steps li.current b { color: var(--accent); }
-.tone-steps li.done { border-color: var(--green); background: var(--green-dim); color: var(--green); }
-.tone-steps li.done b { color: var(--green); }
-.tone-steps li svg { position: absolute; top: 4px; right: 4px; width: 12px; height: 12px; }
-.tone-status { min-height: 48px; display: flex; flex-direction: column; justify-content: center; gap: 2px; margin-bottom: 12px; font-size: 16px; }
-.tone-status .ok { color: var(--green); font-weight: 600; }
-.tone-status .bad { color: var(--red); }
 
 /* ─── Metronome ─── */
 .metro-top { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
@@ -412,13 +395,6 @@ input[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: var(--
 .string-btn.locked { box-shadow: inset 0 0 0 2px var(--border-strong); }
 .tuner-mode { margin: 8px 0; gap: 8px; }
 
-/* ─── Pitch check ─── */
-.pitch-coach h3 { margin-top: 0; }
-.pitch-reading { display: flex; align-items: center; gap: 20px; padding: 16px 0; min-height: 76px; }
-.pitch-reading strong { font-size: 28px; color: var(--accent); }
-.pitch-reading.ok strong, .pitch-reading.ok span { color: var(--green); }
-.rhythm-check { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 8px; }
-.rhythm-check summary { cursor: pointer; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
 
 /* ─── Progress ─── */
 .day-bars { display: flex; align-items: flex-end; gap: 4px; height: 96px; margin-top: 12px; position: relative; }
@@ -502,8 +478,7 @@ input[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: var(--
 
 /* ─── Today ─── */
 .daily-hero { padding: 28px; max-width: 760px; }
-.explore-title { margin-top: 32px; }
-.next-step { max-width: 760px; }
+
 details > summary { cursor: pointer; padding: 12px 0; font-weight: 600; min-height: 48px; }
 .daily-hero h2 { font-size: 28px; margin: 8px 0; }
 .daily-hero > p { max-width: 560px; color: var(--muted); }
@@ -521,14 +496,6 @@ details > summary { cursor: pointer; padding: 12px 0; font-weight: 600; min-heig
 .session-steps svg { width: 16px; height: 16px; }
 .step-n { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid currentColor; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
 .playing-card h3 { margin: 4px 0; font-size: 20px; }
-.quick-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 28px; max-width: 760px; }
-.link-card {
-  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; text-align: left;
-  padding: 16px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer;
-}
-.link-card:hover { border-color: var(--border-strong); }
-.link-card svg { grid-row: span 2; width: 20px; height: 20px; color: var(--muted); margin-top: 2px; }
-.link-card small { color: var(--muted); font-size: 12px; }
 
 /* ─── Dialog ─── */
 .dialog {
@@ -588,13 +555,7 @@ details > summary { cursor: pointer; padding: 12px 0; font-weight: 600; min-heig
   .icon-btn.page-settings[data-tip] { display: inline-flex; position: absolute; top: 8px; right: 4px; z-index: 5; }
   .main h1 { padding-right: 52px; }
   .sidebar { display: none; }
-  .mobile-header {
-    /* 56px bar below the status bar: the safe-area padding is added, not taken from the 56px. */
-    position: fixed; top: 0; left: 0; right: 0; height: calc(56px + env(safe-area-inset-top)); z-index: 60;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;
-    padding: 0 12px 0 16px; padding-top: env(safe-area-inset-top);
-  }
+  
   .bottom-nav {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 66; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
     background: var(--surface);
@@ -628,13 +589,11 @@ details > summary { cursor: pointer; padding: 12px 0; font-weight: 600; min-heig
   .bpm-big span { font-size: 56px; }
   .string-row { grid-template-columns: repeat(3, 1fr); }
   .toasts { left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); }
-  .quick-links { grid-template-columns: 1fr; }
+  
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media print { .sidebar, .bottom-nav, .page-settings { display: none !important; } }
-.card > .tone-check:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
-.next-step { max-width: 760px; }
-.next-step h2 { margin: 4px 0; font-size: 24px; }
+
 .path-details > summary { cursor: pointer; font-weight: 600; margin: 8px 0 12px; }
 details.card > summary { cursor: pointer; font-weight: 600; }
 .neck-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
@@ -646,21 +605,13 @@ details.card > summary { cursor: pointer; font-weight: 600; }
 @media (max-width: 700px) { .guide-neck .fret-diagram { min-width: 0; } .guide-neck.whole .fret-diagram { min-width: 780px; } }
 
 .theory-path { max-width: 760px; }
-.theory-lesson h2 { margin-top: 0.7em; }
-.theory-lesson p { max-width: 62ch; }
-.lesson-example { display: grid; gap: 12px; margin: 20px 0; padding: 16px; background: var(--surface2); border-radius: var(--radius-s); }
-.lesson-example small, .course-outline small { color: var(--muted); display: block; }
+
 .warm-up { margin: 16px 0; padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--accent-dim); }
 .warm-up p { margin: 4px 0; }
-.course-outline summary { cursor: pointer; font-weight: 600; }
-.course-outline ol { padding-left: 28px; }
-.course-outline li { padding: 8px 0; }
-.course-outline li::marker { color: var(--muted); }
-.course-outline .chip, .course-outline button { margin-top: 4px; }
+
 .scale-hint { margin: 12px 0; }
 .scale-hint summary { cursor: pointer; color: var(--accent); }
 .scale-hint ol { display: flex; flex-wrap: wrap; gap: 8px 28px; padding-left: 24px; }
-
 
 /* Fretboard: step bar above the drill, the plan and its settings below */
 .fret-step-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin: 0 0 16px; max-width: 760px; }
@@ -668,7 +619,7 @@ details.card > summary { cursor: pointer; font-weight: 600; }
 .fret-step-bar p { margin: 0; display: flex; flex-direction: column; }
 .fret-mode { margin-bottom: 16px; }
 .fret-plan h2 { margin-top: 0; font-size: 20px; }
-.fret-step-row { gap: 8px; align-items: center; }
+
 .fret-steps { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .fret-tips ul { padding-left: 20px; margin: 8px 0 0; }
 .fret-tips li { margin-bottom: 8px; line-height: 1.45; }
@@ -704,11 +655,12 @@ details.card > summary { cursor: pointer; font-weight: 600; }
 .welcome .btn { min-height: 48px; padding: 12px 20px; font-size: 16px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-
 /* Answer states name the choice in words; colour and icon support them. */
 .opt-tag { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-size: 14px; font-weight: 600; }
 .opt-tag .opt-icon { width: 16px; height: 16px; }
-.option.correct, .option.wrong { border-width: 2px; }
+/* A 2px edge drawn inside, so a marked answer never changes size. */
+.option.correct { box-shadow: inset 0 0 0 1px var(--green); }
+.option.wrong { box-shadow: inset 0 0 0 1px var(--red); }
 .opt-tag.good { color: var(--good-text); }
 .opt-tag.bad { color: var(--bad-text); }
 .opt-tag.opt-badge { position: absolute; top: 4px; right: 4px; }
@@ -911,18 +863,7 @@ html { scrollbar-color: var(--border-strong) transparent; }
 /* Learn: "Yesterday / Today" line under the title. */
 .recap-line { margin: 0 0 16px; font-size: 16px; line-height: 1.5; color: var(--muted); max-width: 70ch; }
 .recap-line b { color: var(--text); font-weight: 600; }
-/* Lesson play step: the notes to play, a 30-second bar. */
-.play-notes { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 12px 0; }
-.play-notes li { min-width: 64px; min-height: 56px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 8px 12px;
-  border: 1px solid var(--border-strong); border-radius: var(--radius-s); font-size: 22px; font-weight: 600; background: var(--surface2); }
-.play-notes li.now { box-shadow: inset 0 0 0 2px var(--accent); }
-.play-notes li.done { border-color: var(--good-text); color: var(--good-text); }
-.play-notes li svg { width: 20px; height: 20px; }
-.play-timer { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
-.play-bar { flex: 1; height: 8px; border-radius: 4px; background: var(--surface2); border: 1px solid var(--border-strong); overflow: hidden; }
-.play-bar span { display: block; height: 100%; background: var(--accent); transition: width 1s linear; }
-.play-status { min-height: 1.5em; margin: 12px 0 0; }
-.play-where { margin: 16px 0 4px; }
+
 /* Settings: daily reminder time. */
 .reminder-controls input[type=time] { min-height: 48px; padding: 0 12px; font-size: 16px; }
 
@@ -941,11 +882,6 @@ html { scrollbar-color: var(--border-strong) transparent; }
   .boxes-position .muted { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
 
-/* ─── Play step: the neck right under the notes, no empty status line ─── */
-.play-status:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; min-height: 0; }
-.play-step .play-notes { margin: 0; }
-.play-step .play-where { margin: 0 0 -8px; }
-.play-step .fret-diagram { margin: 0; }
 
 /* ─── Short phone screens: a shorter neck in Fretboard notes, so all twelve
    answers stay on screen. The neck still scrolls to the asked fret. ─── */
@@ -954,11 +890,6 @@ html { scrollbar-color: var(--border-strong) transparent; }
   .fretboard-name .neck-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
 }
 .drill-note { margin: -4px 0 16px; max-width: 70ch; font-size: 14px; line-height: 1.45; }
-.play-step { gap: 12px; }
-.play-start { display: grid; gap: 8px; justify-items: start; }
-.play-start p { margin: 0; }
-@media (max-width: 700px) { .play-start .btn { width: 100%; justify-content: center; } }
-.play-step .learn-actions { margin-top: 0; }
 
 /* Phones: the page settings gear sits top right; keep the step bar's button 8px clear of it. */
 @media (max-width: 700px) { .fret-step-bar { margin-top: 16px; } }
@@ -971,8 +902,6 @@ html { scrollbar-color: var(--border-strong) transparent; }
 .fret-buttons .fret-btn { min-width: 48px; min-height: 48px; width: auto; padding: 0 8px; justify-content: center; font-variant-numeric: tabular-nums; }
 .neck-scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 [data-single-keys="off"] .opt-key { display: none; }
-.play-next { margin: 0; font-size: 18px; }
-.neck-help { margin: 0; padding: 8px 12px; border-left: 3px solid var(--border-strong); }
 
 /* Phones: Continue / Next sits in one fixed place above the bottom bar, so it
    never moves with the length of the explanation. */
