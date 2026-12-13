@@ -24,7 +24,7 @@ export default function ReferenceTab() {
       <h1>Scales &amp; chords</h1>
       <p className="sub">Pick a root, then a scale or a chord. Both panels use the same root.</p>
 
-      <div className="card">
+      <div className="ref-key">
         <KeyPicker roots={ROOTS} value={root} onChange={setRoot} solfege={solfege} />
       </div>
 
@@ -48,20 +48,23 @@ export default function ReferenceTab() {
 
       <div className="card">
         <h2 style={{ marginTop: 0 }}>Chords</h2>
-        {/* The chosen chord and Play chord sit above the pickers, so a change shows at once. */}
+        {/* The chosen chord and Play chord sit above the pickers, so a change shows at once.
+            On a phone they stay pinned while the chord buttons scroll under them. */}
+        <div className="chord-now" aria-live="polite">
         <div className="row" style={{ margin: '0 0 4px' }}>
           <span style={{ fontSize: 20, fontWeight: 600 }}>{dchord(root, chordSym, solfege)}</span>
           <span className="chip">{chordDef.name}</span>
           <span className="formula">{chordDef.d.map(ddeg).join(' ')}</span>
           <button className="btn" onClick={() => playChord(chordMidis(root, chordSym))}><Play aria-hidden="true" /> Play chord</button>
         </div>
-        <div className="notes" style={{ marginBottom: 16 }}>
+        <div className="notes">
           {cNotes.map((n, i) => (
             <span key={i} className={`note-chip ${i === 0 ? 'root' : ''}`}>
               {dn(n, solfege)}
               <small>{ddeg(chordDef.d[i])}</small>
             </span>
           ))}
+        </div>
         </div>
         {CHORD_GROUPS.map((g) => (
           <div key={g.group} style={{ marginBottom: 8 }}>

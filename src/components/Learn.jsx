@@ -470,7 +470,7 @@ function QuestionCard({ p, save }) {
   const list = s.stage === 'warmup' ? s.warmup : s.practice;
   const more = list.length - 1; // questions after this one
   const label = q.retry ? 'A similar question to one you missed'
-    : s.stage === 'warmup' ? `Warm-up · review of ${lessonById(q.lesson).title}`
+    : s.stage === 'warmup' ? `${s.comeback ? 'Welcome back' : 'Warm-up'} · review of ${lessonById(q.lesson).title}`
       : `Practice · ${list.filter((x) => !x.retry).length} new question${list.filter((x) => !x.retry).length === 1 ? '' : 's'} left`;
   return <section className="card learn-card quiz-card" aria-labelledby="q-prompt">
     <p className="learn-step">{label}</p>

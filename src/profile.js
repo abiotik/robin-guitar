@@ -36,6 +36,7 @@ function validSession(s) {
     && (s.stage !== 'play' || s.play?.length > 0) && isInt(s.step, 0, 20)
     && (s.picked === null || isInt(s.picked, 0, 3)) && typeof s.repeat === 'boolean'
     && (s.hadWarmup === undefined || typeof s.hadWarmup === 'boolean')
+    && (s.comeback === undefined || isInt(s.comeback, 1, 100000))
     && (s.completedOn === undefined || (isDay(s.completedOn) && s.completedOn !== ''))
     && Array.isArray(s.warmup) && Array.isArray(s.practice) && s.warmup.length + s.practice.length <= MAX_QUESTIONS
     && [...s.warmup, ...s.practice].every(validSessionQuestion)

@@ -146,12 +146,14 @@ await step('Lesson by keyboard: steps, a wrong answer with named answers, retry 
 });
 
 await step('Returning the next day: warm-up on yesterday’s lesson, then the next lesson', async () => {
-  await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('gl-theory-course-v1')); p.session.day = '2020-01-01'; p.lastDone = '2020-01-01'; p.history = p.history.map((h) => ({ ...h, day: '2020-01-01' })); p.mistakes = { letters: 1 }; localStorage.setItem('gl-theory-course-v1', JSON.stringify(p)); });
-  await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('gl-practice-v1')); d.completed = { '2020-01-01': Object.values(d.completed)[0] }; d.days = { '2020-01-01': 1 }; localStorage.setItem('gl-practice-v1', JSON.stringify(d)); });
+  // Yesterday, not years ago: a long gap counts as a break and gets the longer welcome-back review.
+  await page.evaluate(() => { const y = new Date(); y.setDate(y.getDate() - 1); window.__y = y.toLocaleDateString('en-CA'); });
+  await page.evaluate(() => { const Y = window.__y; const p = JSON.parse(localStorage.getItem('gl-theory-course-v1')); p.session.day = Y; p.lastDone = Y; p.history = p.history.map((h) => ({ ...h, day: Y })); p.mistakes = { letters: 1 }; localStorage.setItem('gl-theory-course-v1', JSON.stringify(p)); });
+  await page.evaluate(() => { const Y = window.__y; const d = JSON.parse(localStorage.getItem('gl-practice-v1')); d.completed = { [Y]: Object.values(d.completed)[0] }; d.days = { [Y]: 1 }; localStorage.setItem('gl-practice-v1', JSON.stringify(d)); });
   await page.reload();
   await page.getByRole('heading', { name: 'Up next: Half steps and whole steps' }).waitFor();
   await page.getByText(/^See your course/).click();
-  assert.match(await page.locator('.recap-line').innerText(), /^Last time: The seven note letters, \d of 4 right\. Today: Half steps and whole steps, about 5 minutes\.$/);
+  assert.match(await page.locator('.recap-line').innerText(), /^Yesterday: The seven note letters, \d of 4 right\. Today: Half steps and whole steps, about 5 minutes\.$/);
   await page.getByRole('button', { name: /Start today’s practice/ }).click();
   await page.getByText('Warm-up · review of The seven note letters').waitFor();
   await page.getByRole('heading', { name: 'Half steps and whole steps', level: 1 }).waitFor();

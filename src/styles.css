@@ -1099,3 +1099,13 @@ html { scrollbar-color: var(--border-strong) transparent; }
   .fretboard-name .neck-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
   .fretboard-name .explain { margin-top: 8px; }
 }
+
+/* Scales & chords: the key picker sits under the title, not in a card of its own,
+   and the chosen chord keeps 16px from the chord buttons. */
+.ref-key { margin: 0 0 16px; }
+.chord-now { padding-bottom: 16px; }
+/* On a phone the chosen chord (name, notes, Play chord) stays pinned at the top while
+   the chord buttons scroll under it, so tapping "13" at the bottom shows its notes. */
+@media (max-width: 700px) {
+  .chord-now { position: sticky; top: 0; z-index: 2; background: var(--surface); margin: 0 -16px 12px; padding: 8px 16px 12px; border-bottom: 1px solid var(--border); }
+}

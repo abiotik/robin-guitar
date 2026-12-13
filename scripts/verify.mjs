@@ -241,6 +241,28 @@ for (const key of theory.DRILL_ROOTS) for (const c of theory.jazzBlues(key).flat
   assert.ok(!L.validProfile({ ...v3, course: 9 }));
   assert.ok(!L.validProfile({ ...v3, session: { ...v3.session, picked: 7 } }));
 
+  // Coming back after a break: a longer review of the most recent lessons, said up front.
+  {
+    const base = { ...L.chooseCourse(structuredClone(L.EMPTY), 0), finished: ['letters', 'half-steps'], lastDone: '2026-12-01',
+      history: [{ day: '2026-11-30', lessonId: 'letters', right: 4, total: 4 }, { day: '2026-12-01', lessonId: 'half-steps', right: 4, total: 4 }] };
+    assert.equal(L.daysAway(base, '2026-12-03'), 2); assert.equal(L.daysAway(base, '2026-12-10'), 9);
+    assert.equal(L.daysAway({ ...L.EMPTY, finished: [] }, '2026-12-10'), null, 'no practice yet: no break');
+    assert.ok(!L.isComeback(base, '2026-12-07') && L.isComeback(base, '2026-12-08'), `a break starts at ${L.BREAK_DAYS} days`);
+    const soon = L.startSession(base, L.nextLessonId(base), { today: '2026-12-03', seed: 'w' }).session;
+    assert.equal(soon.warmup.length, L.WARMUP_MAX); assert.equal(soon.comeback, undefined);
+    const back = L.startSession(base, L.nextLessonId(base), { today: '2026-12-10', seed: 'w' }).session;
+    assert.equal(back.warmup.length, L.WARMUP_AFTER_BREAK, 'four review questions after a break'); assert.equal(back.comeback, 9);
+    assert.equal(back.warmup[0].lesson, 'half-steps', 'the lesson just before the break comes first');
+    assert.ok(L.validProfile({ ...base, session: back }), 'a comeback session saves and loads');
+    const one = { ...base, finished: ['letters'], history: [base.history[0]] };
+    assert.equal(L.startSession(one, L.nextLessonId(one), { today: '2026-12-10', seed: 'w' }).session.warmup.length, L.WARMUP_AFTER_BREAK, 'one finished lesson still gives four questions');
+    assert.equal(L.startSession(base, 'half-steps', { today: '2026-12-10', warmup: false }).session.warmup.length, 0, 'keep going skips it');
+    const P = await load('src/practicePlan.js');
+    const plan = P.nextPractice(base, { levels: {} }, { today: '2026-12-10' });
+    assert.equal(plan.away, 9); assert.match(plan.reason, /4 quick review questions/);
+    assert.equal(P.nextPractice(base, { levels: {} }, { today: '2026-12-03' }).away, undefined);
+  }
+
   // A session: no warm-up on the first lesson; a miss returns after one more question.
   let p = L.chooseCourse(structuredClone(L.EMPTY), 0);
   p = L.startSession(p, 'letters', { today: '2026-12-01', seed: 's1' });

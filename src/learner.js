@@ -12,6 +12,8 @@ import { recordDailyCompletion } from './practice.js';
 export { EMPTY, PROFILE_VERSION, validProfile, migrateProfile } from './profile.js';
 export const WARMUP_MAX = 2; // review questions before the new lesson
 export const PRACTICE_NEW = 4; // practice questions on the new lesson
+export const BREAK_DAYS = 7; // this many days away counts as a break
+export const WARMUP_AFTER_BREAK = 4; // review questions when coming back from a break
 
 export function loadProfile(today = localDay()) {
   const raw = readData(THEORY_KEY, null);
@@ -153,14 +155,29 @@ export function chooseCourse(p, course) {
 export const dismissSuggestion = (p, key) => ({ ...p, nudge: key });
 
 // Lessons to warm up with: unresolved mistakes first, then other finished
-// lessons from earlier days.
-function warmupLessons(p, lessonId, r) {
+// lessons from earlier days (least recently done first). After a break the
+// most recent lessons come first instead: the new lesson builds on them, and
+// they are what a break wipes out first.
+function warmupLessons(p, lessonId, r, comeback = false) {
   const missed = Object.entries(p.mistakes).filter(([id, n]) => n > 0 && id !== lessonId).sort((a, b) => b[1] - a[1]).map(([id]) => id);
-  // Least recently completed first; ties are stable within the day's seeded session.
+  // Ties are stable within the day's seeded session.
   const last = Object.fromEntries((p.history || []).map(h => [h.lessonId, h.day]));
-  const rest = r.shuffle(p.finished.filter((id) => id !== lessonId && !missed.includes(id))).sort((a, b) => (last[a] || '').localeCompare(last[b] || ''));
-  return [...missed, ...rest].slice(0, WARMUP_MAX);
+  const order = (a, b) => (last[a] || '').localeCompare(last[b] || '');
+  const rest = r.shuffle(p.finished.filter((id) => id !== lessonId && !missed.includes(id)));
+  if (comeback) {
+    rest.reverse(); // most recently finished (the end of `finished`) first when there is no history
+    rest.sort((a, b) => order(b, a));
+  } else rest.sort(order);
+  return [...missed, ...rest];
 }
+// Whole days since the last practice before today, from the lesson history
+// (or lastDone in older profiles). null when the learner has never finished a lesson.
+export function daysAway(p, today = localDay()) {
+  const days = [...(p.history || []).map((h) => h.day), p.lastDone || ''].filter((d) => d && d < today).sort();
+  return days.length ? dayDiff(days.at(-1), today) : null;
+}
+// A break: BREAK_DAYS or more since the last practice, with lessons to review.
+export const isComeback = (p, today = localDay()) => p.finished.length > 0 && (daysAway(p, today) ?? 0) >= BREAK_DAYS;
 // Whether starting this lesson now would begin with a warm-up.
 export function willWarmUp(p, lessonId) {
   if (p.session?.stage === 'done') return false; // "keep going" skips it
@@ -182,12 +199,20 @@ export function startSession(p, lessonId, { today = localDay(), warmup = true, s
   const repeat = p.finished.includes(lessonId);
   const r = makeRng(seed || `${today}|${lessonId}${repeat ? `|repeat|${Date.now()}` : ''}`);
   const taken = new Set();
-  const warm = warmup ? warmupLessons(p, lessonId, r).flatMap((id) => questionsFor(id, r, 1, taken, 'warmup')) : [];
+  // After a break: WARMUP_AFTER_BREAK review questions, more than one per lesson when few are finished.
+  const comeback = warmup && isComeback(p, today);
+  const lessons = warmup ? warmupLessons(p, lessonId, r, comeback) : [];
+  const want = comeback ? WARMUP_AFTER_BREAK : WARMUP_MAX;
+  const warm = [];
+  for (let round = 0; round < (comeback ? want : 1) && warm.length < want && lessons.length; round++) {
+    for (const id of lessons.slice(0, want)) if (warm.length < want) warm.push(...questionsFor(id, r, 1, taken, 'warmup'));
+  }
   const practice = questionsFor(lessonId, r, PRACTICE_NEW, taken, 'practice');
   return {
     ...p,
     session: {
       day: today, lessonId, stage: warm.length ? 'warmup' : 'learn', step: 0, picked: null, repeat, hadWarmup: warm.length > 0,
+      ...(comeback && warm.length ? { comeback: daysAway(p, today) } : {}),
       warmup: warm, practice, results: { right: 0, total: 0, newRight: 0, newTotal: 0, fixed: [], open: [] },
     },
   };

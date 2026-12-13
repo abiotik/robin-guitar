@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Coming back after a break
+- After 7 or more days away, Learn says "Welcome back · it's been 9 days" and explains that 4 quick review questions come first. The warm-up then asks 4 questions (instead of up to 2), starting with the lessons you did just before the break, since the new lesson builds on them. A missed one comes back as a similar question, as before. Review questions are labelled "Welcome back · review of …".
+- Short gaps are unchanged, and "keep going" after today's lesson still skips the warm-up. Older saved lessons load as before.
+
+### Scales & chords on a phone
+- The chosen chord (name, notes and Play chord) stays pinned at the top of the Chords card while you scroll its buttons, so tapping 13 at the bottom shows C13's notes on the same screen. The key picker sits under the title instead of in a card of its own.
+
 ## 4.2.9
 
 ### Fretboard notes on a phone held sideways

@@ -1,5 +1,5 @@
 // One decision for Learn and Practice. Reasons use only recorded evidence.
-import { nextLessonId, practiceFor, startSession, endSession } from './learner.js';
+import { nextLessonId, practiceFor, startSession, endSession, daysAway, isComeback, WARMUP_AFTER_BREAK } from './learner.js';
 import { COURSES, lessonById } from './theoryCourses.js';
 import { JOURNEY_PATHS, levelState, pathUnlocked, nextPathStep } from './journey.js';
 import { localDay } from './storage.js';
@@ -29,6 +29,9 @@ export function nextPractice(p, journey, { today = localDay(), completed = {}, n
     nextLesson: next, label: 'See today’s summary' };
   if (next) {
     const missed = Object.entries(p.mistakes).filter(([id, n]) => n > 0 && id !== next && (p.finished.includes(id) || p.stats[id]?.total > 0)).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    if (isComeback(p, today)) return { kind: 'lesson', route: 'today', lessonId: next, title: `Up next: ${lessonById(next).title}`, label: 'Start today’s practice',
+      away: daysAway(p, today),
+      reason: `${WARMUP_AFTER_BREAK} quick review questions come first, so the new lesson rests on what you remember.` };
     return { kind: 'lesson', route: 'today', lessonId: next, title: `Up next: ${lessonById(next).title}`, label: 'Start today’s practice',
       reason: missed.length ? `Begin with a short review of ${lessonById(missed[0][0]).title}, then learn something new.`
         : p.finished.length ? 'A short warm-up brings earlier learning back before your next lesson.' : 'Start with one idea, hear it, then try it yourself.' };

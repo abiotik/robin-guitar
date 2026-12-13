@@ -66,6 +66,7 @@ export default function PracticeSuggestion({ plan, onAction, preview = false, on
   const extras = done ? [...more, ...(plan.extra ? [{ key: 'extra', label: `Drill: ${plan.extra.title}`, onClick: () => onAction(plan.extra) }] : [])] : [];
   const context = done ? <><Check aria-hidden="true" /> Enough for today</>
     : plan.kind === 'resume' ? 'Pick up where you stopped'
+    : plan.kind === 'lesson' && plan.away ? `Welcome back · it’s been ${plan.away} days`
     : plan.kind === 'lesson' ? 'Today · about 5 minutes'
     : 'Your next practice';
   return <section className={`next-practice${preview ? ' daily-focus' : ''}${done ? ' practice-finished' : ''}`} aria-labelledby="next-practice-title">
