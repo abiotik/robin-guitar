@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 4.3.0
+
 ### Coming back after a break
 - After 7 or more days away, Learn says "Welcome back · it's been 9 days" and explains that 4 quick review questions come first. The warm-up then asks 4 questions (instead of up to 2), starting with the lessons you did just before the break, since the new lesson builds on them. A missed one comes back as a similar question, as before. Review questions are labelled "Welcome back · review of …".
 - Short gaps are unchanged, and "keep going" after today's lesson still skips the warm-up. Older saved lessons load as before.
