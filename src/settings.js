@@ -29,6 +29,13 @@ export function loadSettings() {
   const saved = readData(KEY, null);
   if (saved) {
     const s = { ...DEFAULT_SETTINGS, ...saved };
+    for (const key of ['solfege', 'leftHanded', 'welcomed', 'singleKeys', 'answerSound']) {
+      if (typeof s[key] !== 'boolean') s[key] = DEFAULT_SETTINGS[key];
+    }
+    if (!['light', 'dark', 'system'].includes(s.theme)) s.theme = DEFAULT_SETTINGS.theme;
+    if (!Number.isInteger(s.weeklyGoal) || s.weeklyGoal < 1 || s.weeklyGoal > 7) s.weeklyGoal = DEFAULT_SETTINGS.weeklyGoal;
+    if (!Number.isFinite(s.a4) || s.a4 < 415 || s.a4 > 466) s.a4 = DEFAULT_SETTINGS.a4;
+    if (!s.reminder || typeof s.reminder.on !== 'boolean' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(s.reminder.time)) s.reminder = DEFAULT_SETTINGS.reminder;
     return s.welcomed || !hasProgress() ? s : { ...s, welcomed: true };
   }
   // migrate the v3 solfège flag; people who already used v3 skip the welcome
@@ -38,7 +45,7 @@ export function loadSettings() {
     solfege = localStorage.getItem('gl-solfege') === '1';
     returning = ['gl-journey-v1', 'gl-practice-v1', 'gl-stats-v1'].some((k) => localStorage.getItem(k) !== null);
   } catch { /* storage unavailable */ }
-  return { ...DEFAULT_SETTINGS, solfege, welcomed: returning };
+  return { ...DEFAULT_SETTINGS, solfege, welcomed: returning || hasProgress() };
 }
 
 export const SettingsContext = createContext({ settings: DEFAULT_SETTINGS, update: () => {} });

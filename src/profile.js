@@ -40,6 +40,8 @@ function validSession(s) {
     && (s.completedOn === undefined || (isDay(s.completedOn) && s.completedOn !== ''))
     && Array.isArray(s.warmup) && Array.isArray(s.practice) && s.warmup.length + s.practice.length <= MAX_QUESTIONS
     && [...s.warmup, ...s.practice].every(validSessionQuestion)
+    && (!['practice', 'warmup'].includes(s.stage) || (s[s.stage].length > 0
+      && (s.picked === null || s.picked < s[s.stage][0].choices.length)))
     && plainObject(s.results) && isInt(s.results.right, 0, 99) && isInt(s.results.total, 0, 99) && s.results.right <= s.results.total
     && (s.results.played === undefined || (plainObject(s.results.played) && isInt(s.results.played.total, 1, 4) && isInt(s.results.played.hit, 0, s.results.played.total)))
     && (s.results.first === undefined || (plainObject(s.results.first) && isInt(s.results.first.total, 1, 99) && isInt(s.results.first.right, 0, s.results.first.total)))

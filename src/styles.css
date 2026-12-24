@@ -413,7 +413,7 @@ input[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: var(--
 .trend-wait { margin: 0 0 16px; }
 @media (max-width: 520px) { .trend-week { flex-direction: column; gap: 0; } }
 .paste-box { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; align-items: flex-start; }
-.paste-box textarea { width: 100%; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+.paste-box textarea { width: 100%; min-width: 0; font-family: ui-monospace, Menlo, monospace; font-size: 16px; }
 
 /* ─── Theory ─── */
 .lesson-layout { display: flex; gap: 20px; align-items: flex-start; }
@@ -501,6 +501,14 @@ details > summary { cursor: pointer; padding: 12px 0; font-weight: 600; min-heig
 .dialog {
   border: 1px solid var(--border); border-radius: var(--radius); padding: 0; background: var(--surface); color: var(--text);
   width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); box-shadow: var(--shadow);
+}
+.backup-message { overflow-wrap: anywhere; }
+.welcome-cancel { margin-top: 16px; }
+/* Reserve space in the scroll area for Done, including when tabbing. */
+.settings-dialog { scroll-padding-bottom: 96px; }
+.settings-dialog .dialog-foot { position: static; margin: 0; padding: 16px 0 0; }
+@media (min-width: 701px) {
+  .settings-dialog .dialog-foot { position: sticky; margin: 0 -24px -20px; padding: 16px 24px; }
 }
 .dialog::backdrop { background: var(--scrim); }
 .dialog-body { padding: 20px 24px; }

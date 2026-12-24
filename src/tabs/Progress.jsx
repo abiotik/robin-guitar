@@ -13,7 +13,7 @@ const RESET_SCOPES = {
 };
 import { loadStats, DRILL_NAMES } from '../stats.js';
 import { getStreak } from '../practice.js';
-import { exportBackup, importBackup, resetProgress, readData, localDay } from '../storage.js';
+import { exportBackup, importBackup, validateBackup, resetProgress, readData, localDay } from '../storage.js';
 import { endSession, loadProfile, lessonsKnown, lessonsOf, MASTERY, nextLessonId, saveProfile, startSession } from '../learner.js';
 import { ALL_LESSONS, COURSES, lessonById } from '../theoryCourses.js';
 import { ACHIEVEMENTS, loadJourney, LEVELS, SCALE_LEVELS, EAR_PATH, levelState, checkAchievements } from '../journey.js';
@@ -185,7 +185,7 @@ export default function ProgressTab({ onNavigate }) {
 function PlayingCard() {
   const data = Object.values(readData('gl-playing-v1', {})).filter(item => Number.isInteger(item?.count) && item.count > 0);
   const count = data.reduce((n, item) => n + item.count, 0);
-  return <section className="plain-section"><h3>Playing practice</h3>{count ? <p><b>{count}</b> chords played · <b>{data.length}</b> different chords</p> : <p>No chords played yet. Chords you play in a chord session appear here.</p>}<p className="muted small-text">Quiz scores measure recognition. This records hands-on practice from “Put it on the guitar”.</p></section>;
+  return <section className="plain-section"><h3>Playing practice</h3>{count ? <p><b>{count}</b> chords played · <b>{data.length}</b> different chords</p> : <p>No chords marked as played yet.</p>}<p className="muted small-text">This counts each time you choose “I played it” in Find a chord or a chord session.</p></section>;
 }
 function DataControls() {
   const [scope, setScope] = useState('drills');
@@ -215,23 +215,41 @@ function DataControls() {
   };
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
-  const read = async e => {
-    const file=e.target.files[0]; setBackup(null); setMessage('');
-    if(!file) return;
-    if(file.size>5_000_000){setMessage('Choose a backup smaller than 5 MB.');return;}
-    try { const text=await file.text(); const data=JSON.parse(text); if(data.app!=='Guitar Learner' || data.version!==1)throw new Error('Choose a Guitar Learner backup.'); setBackup(text); }
-    catch(error){setMessage(error.message);}
-    e.target.value='';
+  const checkBackup = (text) => {
+    setMessage('');
+    if (!text.trim()) { setMessage('Paste your backup text first.'); return; }
+    try { validateBackup(text); setBackup(text); }
+    catch (error) { setMessage(error instanceof SyntaxError ? 'This backup is incomplete. Try another copy.' : error.message); }
   };
-  const restore=()=>{try{importBackup(backup);setBackup(null);setMessage('Backup restored.');}catch(error){setMessage(error.message);}};
-  const reset=()=>{try{resetProgress(scope);setConfirm(false);setMessage('Selected progress reset.');}catch{setMessage('Could not reset progress. Please try again.');}};
+  const read = async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 5_000_000) { setMessage('Choose a backup smaller than 5 MB.'); return; }
+    try { checkBackup(await file.text()); }
+    catch { setMessage('Couldn’t read this file. Choose another backup or paste its text.'); }
+  };
+  const restore = () => {
+    setBackup(null);
+    try { importBackup(backup); setPasteOpen(false); setPasteText(''); setMessage('Backup restored.'); }
+    catch { setMessage('Couldn’t restore this backup. Check your available storage and try again.'); }
+  };
+  const reset = () => {
+    setConfirm(false);
+    try { resetProgress(scope); setMessage('Selected progress reset.'); }
+    catch { setMessage('Could not reset progress. Please try again.'); }
+  };
   return <section className="plain-section"><h3>Backup & reset</h3>
     <p className="muted small-text">Progress is saved on this device only. Export a backup to keep a copy or to move to another device.</p>
     <div className="row"><button className="btn" onClick={download}>Export backup</button><button className="btn" onClick={copy}>Copy backup text</button><button className="btn" onClick={()=>input.current.click()}>Restore from file</button><button className="btn" onClick={()=>setPasteOpen(!pasteOpen)} aria-expanded={pasteOpen}>Restore from text</button><input ref={input} type="file" accept=".json,application/json" onChange={read} hidden /></div>
-    {pasteOpen && <div className="paste-box"><textarea value={pasteText} onChange={e=>setPasteText(e.target.value)} placeholder="Paste the backup text here" rows={4} aria-label="Backup text" /><button className="btn" disabled={!pasteText.trim()} onClick={()=>{setMessage('');try{const d=JSON.parse(pasteText);if(d.app!=='Guitar Learner'||d.version!==1)throw new Error('This is not a Guitar Learner backup.');setBackup(pasteText);setPasteOpen(false);setPasteText('');}catch(e){setMessage(e instanceof SyntaxError?'The text is not a valid backup.':e.message);}}}>Check backup</button></div>}
+    {pasteOpen && <div className="paste-box">
+      <label htmlFor="backup-text">Backup text</label>
+      <textarea id="backup-text" value={pasteText} onChange={e => { setPasteText(e.target.value); setMessage(''); }} rows={4} />
+      <button className="btn" onClick={() => checkBackup(pasteText)}>Check backup</button>
+    </div>}
     {backup && <ConfirmDialog title="Replace your progress with this backup?" confirmLabel="Replace progress with backup" onConfirm={restore} onCancel={()=>setBackup(null)}><p>Restoring replaces your theory course progress, quiz scores, Practice mastery, practice history and daily sessions on this device. Export your current progress first if you want to keep it.</p></ConfirmDialog>}
     <div className="row" style={{marginTop:20}}><label>Reset <select value={scope} onChange={e=>{setScope(e.target.value);setConfirm(false);}}>{Object.entries(RESET_SCOPES).map(([k,v])=><option key={k} value={k}>{v.option}</option>)}</select></label><button className="btn" onClick={()=>setConfirm(true)}>Reset selected progress</button></div>
     {confirm && <ConfirmDialog title={RESET_SCOPES[scope].title} confirmLabel={RESET_SCOPES[scope].verb} onConfirm={reset} onCancel={()=>setConfirm(false)}><p>This deletes it from this device. Export a backup first if you want to restore it later.</p></ConfirmDialog>}
-    {message && <p role="status">{message}</p>}
+    {message && <p role="status" className="backup-message">{message}</p>}
   </section>;
 }

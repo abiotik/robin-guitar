@@ -17,7 +17,10 @@ export const WARMUP_AFTER_BREAK = 4; // review questions when coming back from a
 
 export function loadProfile(today = localDay()) {
   const raw = readData(THEORY_KEY, null);
-  const p = raw ? migrateProfile(raw, today) : null;
+  // If only the active lesson is damaged, keep the validated course, scores
+  // and history. Never rewrite storage just because the page was opened.
+  const p = raw ? migrateProfile(raw, today) || (raw.version === EMPTY.version && raw.session
+    ? migrateProfile({ ...raw, session: null }, today) : null) : null;
   const profile = p || structuredClone(EMPTY);
   // A finished session belongs to its day; a new day starts fresh.
   // A play step left open on an earlier day: its lesson is already finished.

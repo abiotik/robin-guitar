@@ -276,6 +276,15 @@ for (const key of theory.DRILL_ROOTS) for (const c of theory.jazzBlues(key).flat
   while (p.session.stage === 'practice') { const q = L.currentQuestion(p.session); p = L.continueSession(L.pickAnswer(p, q.answer), { now: 2 }); }
   assert.equal(p.session.stage, 'done');
   eq(p.finished, ['letters']); assert.equal(p.lastDone, '2026-12-01');
+  const damaged = { ...p, session: { ...p.session, stage: 'practice', practice: [] } };
+  values.set('gl-theory-course-v1', JSON.stringify(damaged));
+  assert.equal(L.validProfile(damaged), false);
+  const recovered = L.loadProfile('2026-12-01');
+  eq(recovered.finished, ['letters'], 'keep completed lessons when the active question is missing');
+  eq(recovered.stats, p.stats);
+  assert.equal(recovered.session, null);
+  assert.equal(values.get('gl-theory-course-v1'), JSON.stringify(damaged), 'reading never erases the original');
+  values.delete('gl-theory-course-v1');
   eq(p.session.results.fixed, [first.prompt]); eq(p.session.results.open, []);
   eq(p.mistakes, {}, 'answering the similar question resolves the mistake');
   assert.equal(p.session.results.total, L.PRACTICE_NEW, 'retries are not counted twice');

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useContext } from 'react';
+import React, { useCallback, useState, useEffect, useRef, useContext } from 'react';
 import { Lock, CheckCircle2, Play, Zap, Trophy, ArrowLeft, Volume2, Flame, Ear, Music2, ListMusic, Flag, Target, Guitar, Repeat, Timer } from 'lucide-react';
 import { SolfegeContext } from '../App.jsx';
 import {
@@ -79,7 +79,7 @@ export default function JourneyTab({ onNavigate }) {
   const [view, setView] = useState(() => {
     let guided = null;
     try { guided = JSON.parse(sessionStorage.getItem('gl-guided-track') || 'null'); sessionStorage.removeItem('gl-guided-track'); } catch { /* ignore */ }
-    const path = guided && TRACKS[guided.track]?.path;
+    const path = guided && guided.track === track && TRACKS[track].path;
     const idx = path ? path.findIndex((x) => x.id === guided.level) : -1;
     if (idx < 0 || !pathUnlocked(loadJourney(), path, idx)) return { mode: 'path' };
     return { mode: path[idx].kind === 'checkpoint' ? 'checkpoint' : 'session', item: path[idx] };
@@ -286,6 +286,28 @@ function Path({ cfg, track, focus, onStart }) {
 }
 
 // ─── mastery session (all tracks) ────────────────────────────────────────
+// Unlock only the question whose sound actually started. A replay supersedes
+// a pending autoplay, and switching tracks cancels both.
+function useEarPlayback(q, active, delay = 350) {
+  const [heard, setHeard] = useState(null);
+  const attempt = useRef(0);
+  const timer = useRef(null);
+  const replay = useCallback(async () => {
+    clearTimeout(timer.current);
+    const id = ++attempt.current;
+    const ok = await playInterval(q.midis);
+    if (ok && id === attempt.current) setHeard(q);
+  }, [q]);
+  useEffect(() => {
+    if (!active) return undefined;
+    const sequence = attempt;
+    const scheduled = setTimeout(replay, delay);
+    timer.current = scheduled;
+    return () => { clearTimeout(scheduled); sequence.current += 1; stopAll(); };
+  }, [active, delay, replay]);
+  return { replay, locked: active && heard !== q };
+}
+
 function MasterySession({ cfg, solfege, lvl, onExit, onToast }) {
   const deck = useRef(makeRootDeck());
   const reviews = cfg.reviewPool(lvl, loadJourney());
@@ -299,11 +321,7 @@ function MasterySession({ cfg, solfege, lvl, onExit, onToast }) {
   const [retrying, setRetrying] = useState(false);
   const promptRef = useFocusOnChange(q);
 
-  useEffect(() => {
-    if (cfg.autoplay) { const t = setTimeout(() => playInterval(q.midis), 350); return () => clearTimeout(t); }
-    return undefined;
-  }, [q, cfg.autoplay]);
-
+  const { replay, locked } = useEarPlayback(q, cfg.autoplay);
   const answer = (opt) => {
     if (picked) return;
     setPicked(opt);
@@ -324,7 +342,7 @@ function MasterySession({ cfg, solfege, lvl, onExit, onToast }) {
     else if (retrying && !picked.correct) { setQ({ ...retry }); }
     else { setRetrying(false); setQ(makeQ()); }
   };
-  const hear = () => (cfg.autoplay ? playInterval(q.midis) : cfg.reveal(q));
+  const hear = () => (cfg.autoplay ? replay() : cfg.reveal(q));
   useHotkeys({ r: () => { if (cfg.autoplay || picked) hear(); } });
 
   return (
@@ -347,7 +365,7 @@ function MasterySession({ cfg, solfege, lvl, onExit, onToast }) {
           <h2 style={{ margin: 0 }} ref={promptRef}>{q.prompt}</h2>
           {cfg.autoplay && <button className="btn small" onClick={hear}><Volume2 /> Replay</button>}
         </div>
-        <QOptions q={q} picked={picked} onPick={answer} onNext={next} />
+        <QOptions locked={locked} q={q} picked={picked} onPick={answer} onNext={next} />
         {picked && (
           <Explain q={q} picked={picked} onNext={next}
             extra={
@@ -382,11 +400,7 @@ function CheckpointRun({ cfg, solfege, cp, onExit, onToast }) {
   const [result, setResult] = useState(null);
   const promptRef = useFocusOnChange(q);
 
-  useEffect(() => {
-    if (cfg.autoplay && !result) { const t = setTimeout(() => playInterval(q.midis), 350); return () => clearTimeout(t); }
-    return undefined;
-  }, [q, result, cfg.autoplay]);
-
+  const { replay, locked } = useEarPlayback(q, cfg.autoplay && !result);
   const answer = (opt) => {
     if (picked) return;
     setPicked(opt);
@@ -407,7 +421,7 @@ function CheckpointRun({ cfg, solfege, cp, onExit, onToast }) {
   };
 
   const restart = () => { setQNum(1); setCorrect(0); setPicked(null); setResult(null); setQ(makeQ()); };
-  useHotkeys({ r: () => { if (cfg.autoplay) playInterval(q.midis); else if (picked) cfg.reveal(q); } }, !result);
+  useHotkeys({ r: () => { if (cfg.autoplay) replay(); else if (picked) cfg.reveal(q); } }, !result);
 
   if (result) {
     return (
@@ -444,14 +458,14 @@ function CheckpointRun({ cfg, solfege, cp, onExit, onToast }) {
       <div className="card">
         <div className="row" style={{ marginBottom: 12 }}>
           <h2 style={{ margin: 0 }} ref={promptRef}>{q.prompt}</h2>
-          {cfg.autoplay && <button className="btn small" onClick={() => playInterval(q.midis)}><Volume2 /> Replay</button>}
+          {cfg.autoplay && <button className="btn small" onClick={replay}><Volume2 /> Replay</button>}
         </div>
-        <QOptions q={q} picked={picked} onPick={answer} onNext={next} />
+        <QOptions locked={locked} q={q} picked={picked} onPick={answer} onNext={next} />
         {picked && (
           <Explain q={q} picked={picked} onNext={next}
             nextLabel={qNum >= CP_QUESTIONS ? 'Finish checkpoint' : 'Next question'}
             extra={
-              <button className="btn small" onClick={() => (cfg.autoplay ? playInterval(q.midis) : cfg.reveal(q))}>
+              <button className="btn small" onClick={() => (cfg.autoplay ? replay() : cfg.reveal(q))}>
                 <Volume2 /> {cfg.hearLabel}
               </button>
             }
@@ -474,16 +488,18 @@ function Speed({ cfg, solfege, lvl, onExit, onToast }) {
   const [over, setOver] = useState(null);
   const scoreRef = useRef(0);
 
+  const { replay, locked } = useEarPlayback(q, cfg.autoplay && !over, 0);
+  // Keep fractional seconds across questions so quick taps cannot reset the clock.
+  const remaining = useRef(SPEED_SECONDS * 1000);
   useEffect(() => {
-    if (over) return undefined;
-    const t = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
-    return () => clearInterval(t);
-  }, [over]);
-  useHotkeys({ r: () => { if (cfg.autoplay && !over) playInterval(q.midis); } });
-
-  useEffect(() => {
-    if (cfg.autoplay && !over) playInterval(q.midis);
-  }, [q, over, cfg.autoplay]);
+    if (over) { remaining.current = SPEED_SECONDS * 1000; return undefined; }
+    if (locked) return undefined;
+    const end = performance.now() + remaining.current;
+    const tick = () => setLeft(Math.max(0, Math.ceil((end - performance.now()) / 1000)));
+    const t = setInterval(tick, 100);
+    return () => { clearInterval(t); remaining.current = Math.max(0, end - performance.now()); };
+  }, [over, locked]);
+  useHotkeys({ r: () => { if (cfg.autoplay && !over) replay(); } });
 
   useEffect(() => {
     if (left <= 0 && !over) {
@@ -517,9 +533,9 @@ function Speed({ cfg, solfege, lvl, onExit, onToast }) {
           </div>
           <div className="row" style={{ margin: '16px 0' }}>
             <h2 style={{ margin: 0 }}>{q.prompt}</h2>
-            {cfg.autoplay && <button className="btn small" onClick={() => playInterval(q.midis)}><Volume2 /> Replay</button>}
+            {cfg.autoplay && <button className="btn small" onClick={replay}><Volume2 /> Replay</button>}
           </div>
-          <QOptions q={q} picked={null} onPick={answer} />
+          <QOptions locked={locked} q={q} picked={null} onPick={answer} />
         </div>
       ) : (
         <div className="card" style={{ textAlign: 'center' }}>
@@ -539,9 +555,9 @@ function Speed({ cfg, solfege, lvl, onExit, onToast }) {
 }
 
 // ─── shared bits ─────────────────────────────────────────────────────────
-function QOptions({ q, picked, onPick, onNext }) {
+function QOptions({ q, picked, onPick, onNext, locked }) {
   const idx = picked ? q.options.indexOf(picked) : null;
-  return <Options options={q.options} picked={idx} onPick={(i) => onPick(q.options[i])} onNext={onNext} layout="wide" />;
+  return <Options locked={locked} options={q.options} picked={idx} onPick={(i) => onPick(q.options[i])} onNext={onNext} layout="wide" />;
 }
 
 function Explain({ q, picked, onNext, extra, nextLabel = 'Next question' }) {

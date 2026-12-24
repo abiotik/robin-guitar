@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Sound, settings and backups
+- Ear training and the Ear track wait for sound to start before accepting answers. Silent questions cannot change your score, and switching modes cancels pending playback.
+- Starting choices now work when you open Settings from a direct link. You can go back without changing anything. Starting a new check asks before ending your current lesson.
+- If a saved lesson has lost its current question, Robin keeps the rest of your course and scores.
+- Use the arrow keys to change a setting. Backup checks happen before the replacement prompt, and cancelling keeps pasted text for corrections.
+
 ### Accessibility and privacy
 - Screen readers can identify the note list in Find a chord. The neck respects reduced motion, and About has larger, higher-contrast links.
 - About and the Mac permission prompt explain that only the tuner uses the microphone.

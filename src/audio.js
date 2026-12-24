@@ -163,7 +163,7 @@ export async function playChord(midis, dur = 2.2, voice = 'guitar') {
     const s = await voiceFor(voice); if (request !== generation) return false;
     scheduleNotes(s, midis.map((m, i) => ({ midi: m, at: i * STRUM, dur, vel: 0.9 - i * 0.06 })), request);
     return true;
-  } catch { notifyFallback(voice); return false; }
+  } catch { window.dispatchEvent(new Event('audio-unavailable')); return false; }
 }
 
 // a4: reference pitch for the tuner's reference tones (other playback uses 440 Hz)
@@ -173,7 +173,7 @@ export async function playMelodic(midis, gap = 0.5, dur = 0.45, voice = 'guitar'
     const s = await voiceFor(voice); if (request !== generation) return false;
     scheduleNotes(s, midis.map((m, i) => ({ midi: m, at: i * gap, dur, vel: 0.86 })), request, a4);
     return true;
-  } catch { notifyFallback(voice); return false; }
+  } catch { window.dispatchEvent(new Event('audio-unavailable')); return false; }
 }
 
 // Optional feedback cues (Settings → Sound on right answers). A quiet sine

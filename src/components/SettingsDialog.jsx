@@ -7,10 +7,21 @@ import { playCue } from '../audio.js';
 const VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
 
 function Seg({ value, options, onChange, label }) {
+  const selected = Math.max(0, options.findIndex(([v]) => v === value));
+  const move = (event, i) => {
+    const n = options.length;
+    const keys = { ArrowLeft: (i + n - 1) % n, ArrowUp: (i + n - 1) % n,
+      ArrowRight: (i + 1) % n, ArrowDown: (i + 1) % n, Home: 0, End: n - 1 };
+    if (!Object.hasOwn(keys, event.key)) return;
+    event.preventDefault();
+    const next = keys[event.key];
+    event.currentTarget.parentElement.children[next].focus();
+    if (next !== selected) onChange(options[next][0]);
+  };
   return (
     <div className="seg" role="radiogroup" aria-label={label}>
-      {options.map(([v, text]) => (
-        <button key={String(v)} role="radio" aria-checked={value === v} className={value === v ? 'active' : ''} onClick={() => onChange(v)}>{text}</button>
+      {options.map(([v, text], i) => (
+        <button key={String(v)} role="radio" tabIndex={i === selected ? 0 : -1} onKeyDown={e => move(e, i)} aria-checked={value === v} className={value === v ? 'active' : ''} onClick={() => onChange(v)}>{text}</button>
       ))}
     </div>
   );
@@ -38,19 +49,19 @@ export function ReminderSetting() {
   </div>;
 }
 
-export default function SettingsDialog({ open, onClose }) {
+export default function SettingsDialog({ open, onClose, onStart }) {
   const { settings, update } = useSettings();
   const ref = useRef(null);
 
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal?.();
+    if (open && !d.open) { d.showModal?.(); d.scrollTop = 0; }
     if (!open && d.open) d.close();
   }, [open]);
 
   return (
-    <dialog ref={ref} className="dialog" onClose={onClose} onCancel={onClose} aria-labelledby="settings-title"
+    <dialog ref={ref} className="dialog settings-dialog" onClose={onClose} onCancel={onClose} aria-labelledby="settings-title"
       onClick={(e) => { if (e.target === ref.current) onClose(); }}>
       <div className="dialog-body">
         <div className="dialog-head">
@@ -78,7 +89,7 @@ export default function SettingsDialog({ open, onClose }) {
         {reminderSupported() && <ReminderSetting />}
         <div className="setting">
           <div><b>Starting point</b><small>Take the level check again or pick what you know. Finished lessons and scores stay.</small></div>
-          <button className="btn" onClick={() => { update({ welcomed: false }); onClose(); }}>Choose where to start</button>
+          <button className="btn" onClick={onStart}>Choose where to start</button>
         </div>
 
         <div className="setting">

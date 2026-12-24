@@ -89,10 +89,10 @@ export default function EarTab() {
   const level = scope === 'level';
   const iKeys = level ? intervalSet(done) : null;
   const qKeys = level ? qualitySet(done) : null;
-  const intervalQuiz = useQuiz('ear-interval', () => makeIntervalQuestion(iKeys, intervalFocus(done)), [scope], { resetAnswered: true });
-  const chordQuiz = useQuiz('ear-chord', () => makeChordQuestion(qKeys, qualityFocus(done)), [scope], { resetAnswered: true });
+  const intervalQuiz = useQuiz('ear-interval', () => makeIntervalQuestion(iKeys, intervalFocus(done)), [scope], { resetAnswered: true, active: mode === 'interval' });
+  const chordQuiz = useQuiz('ear-chord', () => makeChordQuestion(qKeys, qualityFocus(done)), [scope], { resetAnswered: true, active: mode === 'chord' });
   // A new mode or leaving the page stops the sound.
-  useEffect(() => { stopAll(); }, [mode]);
+  useEffect(() => { stopAll(); }, [mode, scope]);
   useEffect(() => () => stopAll(), []);
   const changeScope = (v) => { setScope(v); saveScope('ear', v); };
   const names = (keys, list) => list.filter((x) => keys.includes(x.key)).map((x) => x.label.toLowerCase()).join(', ');

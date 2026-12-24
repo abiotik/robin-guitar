@@ -19,13 +19,13 @@ import StatLine from './components/StatLine.jsx';
 // stays readable) unless resetAnswered is set, e.g. when the scope changes.
 // A listening question takes answers as soon as its sound starts, so a
 // learner who already knows it can answer while it still plays.
-export function useQuiz(drillId, gen, deps = [], { resetAnswered = false } = {}) {
+export function useQuiz(drillId, gen, deps = [], { resetAnswered = false, active = true } = {}) {
   const [q, setQ] = useState(() => gen());
   const [picked, setPicked] = useState(null);
   const [heard, setHeard] = useState(false); // the sound of this question has started
-  const [failed, setFailed] = useState(false);
   const [stats, setStats] = useState(() => loadStats()[drillId] || { correct: 0, total: 0, streak: 0, best: 0 });
   const timers = useRef([]);
+  const request = useRef(0);
   const qRef = useRef(q); qRef.current = q;
   const clear = () => { timers.current.forEach(clearTimeout); timers.current = []; };
   const depKey = deps.map(String).join('\u0001');
@@ -34,18 +34,18 @@ export function useQuiz(drillId, gen, deps = [], { resetAnswered = false } = {})
     setSeenKey(depKey);
     if (picked === null || resetAnswered) { setQ(gen()); setPicked(null); setHeard(false); }
   }
-  useEffect(() => () => clear(), []);
+  useEffect(() => () => { clear(); request.current++; }, [active, depKey]);
   const answered = picked !== null;
 
-  // Stops the previous sound first; answers open as soon as this one starts
-  // (or fails to start), not when it ends.
+  // An interrupted or failed first play must never unlock a listening quiz.
   const play = async (question = qRef.current) => {
     if (!question.play) return;
+    if (qRef.current !== question) return;
+    const attempt = ++request.current;
     clear(); stopAll();
     const ok = await question.play();
-    if (qRef.current !== question) return;
-    setFailed(ok === false);
-    setHeard(true);
+    if (qRef.current !== question || attempt !== request.current) return;
+    if (ok !== false) setHeard(true);
   };
   const pick = (key) => {
     if (answered || (q.listen && !heard)) return;
@@ -56,17 +56,17 @@ export function useQuiz(drillId, gen, deps = [], { resetAnswered = false } = {})
   const next = () => {
     const nq = gen();
     clear(); stopAll();
-    setPicked(null); setHeard(false); setFailed(false);
+    setPicked(null); setHeard(false);
     setQ(nq); qRef.current = nq;
     if (nq.autoPlay && nq.play) timers.current.push(setTimeout(() => play(nq), 200));
   };
   // Another answer's sound, stopping whatever plays.
   const hear = (key) => { clear(); stopAll(); q.hear?.(key); };
-  return { q, picked, answered, heard: heard || !q.listen, failed, pick, next, play: () => play(), hear, stats };
+  return { q, picked, answered, heard: heard || !q.listen, pick, next, play: () => play(), hear, stats };
 }
 
 export function QuizCard({ quiz, layout = 'auto', children }) {
-  const { q, picked, answered, heard, failed, pick, next, play, hear, stats } = quiz;
+  const { q, picked, answered, heard, pick, next, play, hear, stats } = quiz;
   const pickedIdx = answered ? q.options.findIndex((o) => o.key === picked) : null;
   useHotkeys({ r: () => play() }, !!q.play);
   const labelOf = (key) => q.options.find((o) => o.key === key)?.label;
@@ -84,7 +84,6 @@ export function QuizCard({ quiz, layout = 'auto', children }) {
         )}
       </div>
       {q.listen && !heard && <p className="muted small-text quiz-wait" role="status">Play the sound first, then choose an answer.</p>}
-      {q.listen && failed && <p className="muted small-text" role="status">Sound is unavailable right now, so this question can’t be heard.</p>}
       {children}
       <Options
         options={q.options.map((o) => ({ label: o.label, correct: o.key === q.correct }))}

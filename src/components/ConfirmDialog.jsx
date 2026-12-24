@@ -1,11 +1,13 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
+import { useBackToClose } from '../hooks.js';
 
 // Confirmation for a destructive action. The title names what will change,
 // the confirm button names the action, Cancel has the focus and Escape cancels.
 export default function ConfirmDialog({ title, children, confirmLabel, onConfirm, onCancel }) {
+  useBackToClose(true, onCancel);
   const ref = useRef(null);
   const cancelRef = useRef(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal?.();
     cancelRef.current?.focus();

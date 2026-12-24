@@ -50,7 +50,7 @@ export default function MetronomeTab() {
       trainer: () => trainerRef.current,
       onTick: (b, _down, barN) => { if (mounted.current) { setBeat(b); setBar(barN); } },
       onTempo: (v) => { if (mounted.current) setBpmState(v); },
-    }).catch(() => { if (mounted.current) setBeat(-1); });
+    }).catch(() => { if (mounted.current) { setBeat(-1); window.dispatchEvent(new Event('audio-unavailable')); } });
   };
   const stop = () => stopAll();
   const toggle = () => (running ? stop() : start());

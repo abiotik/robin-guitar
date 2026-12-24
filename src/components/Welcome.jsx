@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ClipboardCheck, ListChecks, Play, Sprout } from 'lucide-react';
 import Logo from './Logo.jsx';
+import ConfirmDialog from './ConfirmDialog.jsx';
+import { loadProfile } from '../learner.js';
 import FretDiagram from './FretDiagram.jsx';
 import { COURSES } from '../theoryCourses.js';
 import { playChord, stopAll } from '../audio.js';
@@ -22,8 +24,14 @@ export const TOPICS = [
 
 // First launch: one full screen, no app navigation. onChoose receives
 // { path: 'check' } or { path: 'topics', known: [topic indices] }.
-export default function Welcome({ onChoose }) {
-  const [step, setStep] = useState('try');
+export default function Welcome({ onChoose, onCancel }) {
+  const [step, setStep] = useState(onCancel ? 'choose' : 'try');
+  const [confirmCheck, setConfirmCheck] = useState(false);
+  const check = () => {
+    const { session } = loadProfile();
+    if (session && session.stage !== 'done') setConfirmCheck(true);
+    else onChoose({ path: 'check' });
+  };
   const [picked, setPicked] = useState(null);
   useEffect(() => () => stopAll(), []);
   const [known, setKnown] = useState([]);
@@ -65,7 +73,7 @@ export default function Welcome({ onChoose }) {
         <h1 ref={heading} tabIndex={-1}>Where should we start?</h1>
         <p className="sub">Choose a starting point for your daily lessons. You can change it later in Settings.</p>
         <div className="welcome-choices">
-          <button className="welcome-choice primary" onClick={() => onChoose({ path: 'check' })}>
+          <button className="welcome-choice primary" onClick={check}>
             <ClipboardCheck aria-hidden="true" />
             <span><b>Find my starting point</b><small>Up to 10 short questions across five topics, about 3 minutes. “I’m not sure yet” is always an option.</small></span>
             <ArrowRight aria-hidden="true" />
@@ -81,6 +89,11 @@ export default function Welcome({ onChoose }) {
             <ArrowRight aria-hidden="true" />
           </button>
         </div>
+        {onCancel && <button className="btn ghost welcome-cancel" onClick={onCancel}>Keep my starting point</button>}
+        {confirmCheck && <ConfirmDialog title="End your current lesson?" confirmLabel="End lesson and start check"
+          onCancel={() => setConfirmCheck(false)} onConfirm={() => onChoose({ path: 'check' })}>
+          <p>Starting the check ends your unfinished lesson. Your finished lessons and scores stay.</p>
+        </ConfirmDialog>}
       </> : <>
         <h1 ref={heading} tabIndex={-1}>What do you already know?</h1>
         <p className="sub">Tick each topic you’re comfortable with. You’ll start at the first one you leave unticked.</p>

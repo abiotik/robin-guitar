@@ -62,10 +62,10 @@ function checkTree(value, depth = 0) {
     checkTree(child, depth + 1);
   }
 }
-export function importBackup(text) {
+export function validateBackup(text) {
   if (text.length > 5_000_000) throw new Error('Backup must be smaller than 5 MB.');
   const backup = JSON.parse(text);
-  if (backup.app !== 'Guitar Learner' || backup.version !== 1 || !validObject(backup.data)) throw new Error('Choose a Guitar Learner backup.');
+  if (!validObject(backup) || backup.app !== 'Guitar Learner' || backup.version !== 1 || !validObject(backup.data)) throw new Error('Choose a Guitar Learner backup.');
   checkTree(backup.data);
   for (const key of DATA_KEYS) {
     const data = backup.data[key];
@@ -109,6 +109,10 @@ export function importBackup(text) {
     if (!validObject(theory) || (Object.keys(theory).length && !migrateProfile(theory, localDay()))) throw new Error('Invalid theory course.');
     keys.push(THEORY_KEY);
   }
+  return { keys, backup };
+}
+export function importBackup(text) {
+  const { keys, backup } = validateBackup(text);
   const previous = keys.map(key => [key, localStorage.getItem(key)]);
   try { for (const key of keys) localStorage.setItem(key, JSON.stringify(backup.data[key])); }
   catch {

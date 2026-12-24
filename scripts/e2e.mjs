@@ -244,6 +244,7 @@ await step('Practice: the drill for the course answers and advances', async () =
   await page.locator('.daily-course').getByRole('button', { name: /^Practise / }).click();
   await page.locator('.option').first().waitFor();
   for (let i = 0; i < 3; i++) {
+    await page.locator('.option:enabled').first().waitFor();
     await page.keyboard.press('2');
     await page.locator('.explain').waitFor();
     await page.keyboard.press('Enter');
@@ -563,6 +564,83 @@ await step('Journey: a finished path still shows every level and the Mastery mix
   await p.goto(`${BASE}#/journey`);
   await p.getByRole('button', { name: /Speed round/ }).waitFor();
   assert.ok(await p.locator('.level-card:visible').count() >= 17);
+  await ctx.close();
+});
+
+await step('Ear training: no score for silent questions, four choices in either mode and in Practice', async () => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce' });
+  const p = await ctx.newPage(); p.setDefaultTimeout(5000);
+  await p.route('**/assets/tone-*.js', r => r.abort());
+  await p.goto(BASE + '#/ear');
+  const choices = p.locator('.options .option');
+  for (const mode of ['Intervals', 'Chord quality']) {
+    await p.getByRole('button', { name: mode, exact: true }).click();
+    await p.locator('.quiz-head button').click();
+    await p.getByRole('alert').filter({ hasText: /Audio couldn’t start/ }).waitFor();
+    await p.getByRole('button', { name: 'Dismiss message' }).click();
+    assert.equal(await choices.count(), 4);
+    assert.equal(await p.locator('.option:enabled').count(), 0);
+    await p.keyboard.press('1');
+    assert.equal(await p.evaluate(() => localStorage.getItem('gl-stats-v1')), null);
+  }
+  await p.goto(BASE + '#/journey');
+  await p.getByRole('button', { name: 'Ear', exact: true }).click();
+  await p.getByRole('button', { name: /Practise Minor 2nd/ }).click();
+  await choices.first().waitFor();
+  assert.equal(await choices.count(), 4);
+  assert.equal(await p.locator('.option:enabled').count(), 0);
+  await p.unroute('**/assets/tone-*.js');
+  await p.reload();
+  await p.getByRole('button', { name: /Practise Minor 2nd/ }).click();
+  await p.locator('.option:enabled').first().waitFor();
+  assert.equal(await p.locator('.option:enabled').count(), 4);
+  await ctx.close();
+});
+
+await step('Settings: arrow keys, focus return and starting choices after a direct link', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, reducedMotion: 'reduce' });
+  const p = await ctx.newPage(); p.setDefaultTimeout(5000);
+  await p.goto(BASE + '#/chords');
+  const open = p.getByRole('button', { name: 'Open settings' });
+  await open.click(); await p.keyboard.press('Tab');
+  const theme = p.getByRole('radiogroup', { name: 'Theme' });
+  await theme.locator(':focus').waitFor();
+  await p.keyboard.press('ArrowRight');
+  assert.equal(await theme.locator(':focus').innerText(), 'Dark');
+  assert.equal(await theme.locator('[tabindex="0"]').count(), 1);
+  await p.keyboard.press('Escape');
+  await p.locator('.page-settings:focus').waitFor();
+  await open.click(); await p.getByRole('button', { name: 'Choose where to start' }).click();
+  await p.getByRole('button', { name: 'Keep my starting point' }).click();
+  await p.getByRole('heading', { name: 'Find a chord' }).waitFor();
+  await open.click(); await p.getByRole('button', { name: 'Choose where to start' }).click();
+  await p.getByRole('button', { name: /I’m new to music theory/ }).click();
+  await p.getByRole('button', { name: /Start today/ }).click();
+  await open.click(); await p.getByRole('button', { name: 'Choose where to start' }).click();
+  await p.getByRole('button', { name: /Find my starting point/ }).click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+  await p.getByRole('button', { name: 'Keep my starting point' }).click();
+  await p.getByText('New words').waitFor();
+  await ctx.close();
+});
+
+await step('Progress: validate before confirmation and keep the text after cancellation', async () => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce' });
+  const p = await ctx.newPage(); p.setDefaultTimeout(5000);
+  await p.goto(BASE + '#/progress');
+  await p.getByRole('button', { name: 'Restore from text' }).click();
+  const input = p.getByLabel('Backup text', { exact: true });
+  const check = p.getByRole('button', { name: 'Check backup' });
+  const backup = { app: 'Guitar Learner', version: 1, data: {} };
+  await input.fill(JSON.stringify(backup)); await check.click();
+  await p.getByText('Backup is missing practice data.').waitFor();
+  assert.equal(await p.getByRole('dialog').count(), 0);
+  for (const key of ['stats', 'journey', 'daily', 'playing', 'practice']) backup.data['gl-' + key + '-v1'] = {};
+  await input.fill(JSON.stringify(backup)); await check.click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Cancel' }).waitFor();
+  await p.goBack();
+  await p.getByRole('dialog').waitFor({ state: 'hidden' });
+  assert.equal(await input.inputValue(), JSON.stringify(backup));
   await ctx.close();
 });
 

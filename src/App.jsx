@@ -70,7 +70,6 @@ const SHEET = [
 // (Fretboard, Chord drill …) open from the Practice hub; the metronome
 // leads the More sheet.
 const BOTTOM = ['today', 'journey', 'theory', 'tuner'];
-const SHORT = {};
 // Pages that were removed: old links and the last saved page open these instead.
 // Play-along (#/prog) was removed in 4.2.8.
 const MOVED = { prog: 'journey' };
@@ -89,14 +88,14 @@ export default function App() {
   // A first visit through a direct link to a tool (#/tuner) opens that tool;
   // the starting choices wait until the learner opens Learn.
   const [directLink] = useState(() => tab !== 'today'); // opened on a page other than Learn
-  const showWelcome = !settings.welcomed && !(directLink && tab !== 'today');
+  const [choosingStart, setChoosingStart] = useState(false);
+  const showWelcome = choosingStart || (!settings.welcomed && !(directLink && tab !== 'today'));
   const [moreOpen, setMoreOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [storageError, setStorageError] = useState(false);
   const [audioFallback, setAudioFallback] = useState('');
   const [loadingSounds, setLoadingSounds] = useState('');
   const mainRef = useRef(null);
-  const moreBtnRef = useRef(null);
   // After the first screen: fetch the other pages while the phone is idle,
   // so later taps are instant.
   useEffect(() => {
@@ -142,9 +141,11 @@ export default function App() {
   useEffect(() => {
     const onError = () => setStorageError(true);
     const onFb = (e) => setAudioFallback(e.detail || 'guitar');
+    const unavailable = () => setAudioFallback('unavailable');
+    window.addEventListener('audio-unavailable', unavailable);
     window.addEventListener('gl-storage-error', onError);
     window.addEventListener('audio-fallback', onFb);
-    return () => { window.removeEventListener('gl-storage-error', onError); window.removeEventListener('audio-fallback', onFb); };
+    return () => { window.removeEventListener('gl-storage-error', onError); window.removeEventListener('audio-fallback', onFb); window.removeEventListener('audio-unavailable', unavailable); };
   }, []);
 
   // New page: stop sound, scroll to the top and move focus to the heading.
@@ -166,7 +167,7 @@ export default function App() {
     obs.observe(mainRef.current, { childList: true, subtree: true });
     const t = setTimeout(() => obs.disconnect(), 5000);
     return () => { obs.disconnect(); clearTimeout(t); };
-  }, [tab]);
+  }, [tab, showWelcome]);
 
   const navigate = (id) => {
     if (moreOpen && window.history.state?.overlay) { pendingNav.current = id; setMoreOpen(false); return; }
@@ -222,7 +223,8 @@ export default function App() {
   if (showWelcome) {
     return (
       <SettingsContext.Provider value={{ settings, update }}>
-        <Welcome onChoose={(choice) => {
+        <Welcome onCancel={choosingStart ? () => setChoosingStart(false) : undefined} onChoose={(choice) => {
+          setChoosingStart(false);
           applyStart(choice);
           update({ welcomed: true });
           navigateRaw('today');
@@ -249,7 +251,9 @@ export default function App() {
             <button className="icon-btn page-settings" aria-label="Open settings" data-tip="Open settings" onClick={() => setSettingsOpen(true)}><SettingsIcon aria-hidden="true" /></button>
             {audioFallback && (
               <div className="banner warn" role="alert">
-                The {audioFallback} sound could not load, so a simpler substitute sound plays instead. Restart the app to try again.
+                {audioFallback === 'unavailable'
+                  ? 'Audio couldn’t start. Check your connection and reload the app if the problem continues.'
+                  : `The ${audioFallback} sound couldn’t load. Robin will use another sound for now.`}
                 <button className="icon-btn" aria-label="Dismiss message" data-tip="Dismiss message" onClick={() => setAudioFallback('')}><X aria-hidden="true" /></button>
               </div>
             )}
@@ -264,13 +268,12 @@ export default function App() {
               const t = byId(id); const Icon = t.icon;
               const on = !moreOpen && (tab === id || (hub === id && !BOTTOM.includes(tab)));
               return (
-                <button key={id} className={on ? 'active' : ''} aria-current={tab === id ? 'page' : on ? 'true' : undefined} onClick={() => navigate(id)}
-                  aria-label={SHORT[id] && t.label.startsWith(SHORT[id]) ? t.label : undefined}>
-                  <Icon aria-hidden="true" /><span>{SHORT[id] || t.label}</span>
+                <button key={id} className={on ? 'active' : ''} aria-current={tab === id ? 'page' : on ? 'true' : undefined} onClick={() => navigate(id)}>
+                  <Icon aria-hidden="true" /><span>{t.label}</span>
                 </button>
               );
             })}
-            <button ref={moreBtnRef} className={moreOpen || !BOTTOM.includes(hub) ? 'active' : ''} aria-expanded={moreOpen} aria-controls="more-sheet" onClick={() => setMoreOpen(!moreOpen)}>
+            <button className={moreOpen || !BOTTOM.includes(hub) ? 'active' : ''} aria-expanded={moreOpen} aria-controls="more-sheet" onClick={() => setMoreOpen(!moreOpen)}>
               <MoreHorizontal aria-hidden="true" /><span>More</span>
             </button>
           </nav>
@@ -280,7 +283,8 @@ export default function App() {
             {navList(SHEET, false)}
           </Sheet>
           {loadingSounds && <div className="audio-loading" role="status"><span className="spinner" aria-hidden="true" /> Loading {loadingSounds} sounds…</div>}
-          <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+          <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)}
+            onStart={() => { setSettingsOpen(false); setChoosingStart(true); }} />
         </div>
       </SolfegeContext.Provider>
     </SettingsContext.Provider>
