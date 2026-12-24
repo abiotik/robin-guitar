@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 4.3.1
+
 ### Second screenshot review
 - Fret numbers sit clear of the note dots on every neck. After you answer in Fretboard notes, the neck shows the note in place of the question mark.
 - On a sideways phone, every sidebar destination fits on screen, and the Fretboard notes neck is larger with answers in three columns.
