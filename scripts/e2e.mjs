@@ -566,6 +566,47 @@ await step('Journey: a finished path still shows every level and the Mastery mix
   await ctx.close();
 });
 
+await step('Practice stays usable with storage blocked, and damaged scores do not hide valid drills', async () => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce' });
+  const p = await ctx.newPage(); p.setDefaultTimeout(5000);
+  await p.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }));
+  await p.goto(BASE + '#/journey');
+  await p.getByRole('button', { name: 'Ear', exact: true }).click();
+  await p.goto(BASE + '#/metronome'); await p.getByRole('button', { name: /^Start/ }).waitFor();
+  await p.goto(BASE + '#/drill'); await p.locator('.option').first().click();
+  await p.getByText(/only in memory/).waitFor();
+  await p.goto(BASE + '#/progress'); await p.getByText('1 answered', { exact: true }).waitFor();
+  const q = await ctx.newPage(); q.setDefaultTimeout(5000);
+  await q.addInitScript(() => {
+    localStorage.setItem('gl-journey-v1', JSON.stringify({ levels: { maj: null }, ach: null }));
+    localStorage.setItem('gl-stats-v1', JSON.stringify({ spell: null, degree: { total: 5, correct: 4, streak: 0, best: 2 }, _days: 'bad' }));
+  });
+  await q.goto(BASE + '#/progress'); await q.getByText('5 answered', { exact: true }).waitFor();
+  assert.doesNotMatch(await q.locator('main').innerText(), /NaN/);
+  await ctx.close();
+});
+
+await step('Offline updates preserve unrelated caches and never return HTML for missing assets', async () => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce' });
+  const p = await ctx.newPage(); p.setDefaultTimeout(10000);
+  await p.goto(BASE + '#/drill');
+  await p.evaluate(async () => {
+    await caches.open('unrelated');
+    const stale = await caches.open('guitar-learner-old');
+    await stale.put('./', new Response('stale'));
+    await navigator.serviceWorker.register('./sw.js');
+    await navigator.serviceWorker.ready;
+  });
+  await p.waitForFunction(() => !!navigator.serviceWorker.controller);
+  const names = await p.evaluate(() => caches.keys());
+  assert.ok(names.includes('unrelated') && !names.includes('guitar-learner-old'));
+  await ctx.setOffline(true);
+  await p.reload(); await p.getByRole('heading', { name: 'Chord drill', exact: true }).waitFor();
+  await p.goto(BASE + '#/ear'); await p.getByRole('heading', { name: 'Ear training', exact: true }).waitFor();
+  assert.equal(await p.evaluate(() => fetch('./missing.js').then(() => false, () => true)), true);
+  await ctx.close();
+});
+
 await step('A broken saved session shows a recovery screen instead of a blank app', async () => {
   const ctx = await browser.newContext();
   await ctx.addInitScript(() => {
@@ -576,9 +617,13 @@ await step('A broken saved session shows a recovery screen instead of a blank ap
   });
   const p = await ctx.newPage(); p.setDefaultTimeout(8000);
   await p.goto(`${BASE}#/session`);
-  await p.getByRole('heading', { name: 'This page could not open' }).waitFor();
+  await p.getByRole('heading', { name: /couldn’t reopen today’s chord session/ }).waitFor();
   assert.ok(await p.locator('.sidebar').isVisible(), 'navigation still works');
   await p.getByRole('button', { name: 'End this chord session' }).click();
+  await p.getByRole('button', { name: 'Cancel' }).click();
+  assert.ok(await p.evaluate(() => localStorage.getItem('gl-daily-v1')), 'cancel keeps the session');
+  await p.getByRole('button', { name: 'End this chord session' }).click();
+  await p.getByRole('dialog').getByRole('button', { name: 'End session' }).click();
   await p.getByRole('button', { name: /Start a chord session/ }).waitFor();
   await ctx.close();
 });

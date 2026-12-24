@@ -102,7 +102,7 @@ export default function App() {
   useEffect(() => {
     const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
     const cancel = window.cancelIdleCallback || clearTimeout;
-    const id = idle(() => { TABS.forEach((t) => t.comp.preload?.()); }, { timeout: 4000 });
+    const id = idle(() => { TABS.forEach((t) => t.comp.preload?.().catch(() => {})); }, { timeout: 4000 });
     // The sound engine creates an audio context when it loads, which browsers
     // allow only after a tap: load it on the first tap or key press.
     const warm = () => { loadTone().catch(() => {}); };
@@ -253,10 +253,8 @@ export default function App() {
                 <button className="icon-btn" aria-label="Dismiss message" data-tip="Dismiss message" onClick={() => setAudioFallback('')}><X aria-hidden="true" /></button>
               </div>
             )}
-            {storageError && <div className="banner warn" role="alert">Progress could not be saved. Free some device storage, then export a backup from Progress.</div>}
-            <ErrorBoundary resetKey={active.id}
-              onReset={active.id === 'session' ? () => { try { localStorage.removeItem('gl-daily-v1'); } catch { /* ignore */ } } : undefined}
-              resetLabel="End this chord session">
+            {storageError && <div className="banner warn" role="alert">Some answers are only in memory. Export a backup from Progress before closing or reloading the app.</div>}
+            <ErrorBoundary resetKey={active.id}>
               <Suspense fallback={<PageLoading />}><Comp key={active.id} onNavigate={navigate} /></Suspense>
             </ErrorBoundary>
           </main>

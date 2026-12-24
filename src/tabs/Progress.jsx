@@ -103,7 +103,7 @@ export default function ProgressTab({ onNavigate }) {
   useEffect(() => { const update = () => { setStats(loadStats()); setRevision(n=>n+1); }; window.addEventListener('gl-data-change', update); return () => window.removeEventListener('gl-data-change', update); }, []);
 
   const profile = loadProfile();
-  const drills = Object.entries(stats).filter(([k]) => !k.startsWith('_'));
+  const drills = Object.entries(stats).filter(([k, d]) => !k.startsWith('_') && d.total > 0);
   const totals = drills.reduce(
     (a, [, d]) => ({ correct: a.correct + d.correct, total: a.total + d.total }),
     lessonTotals(profile),
@@ -183,9 +183,9 @@ export default function ProgressTab({ onNavigate }) {
 }
 
 function PlayingCard() {
-  const data = readData('gl-playing-v1', {});
-  const count = Object.values(data).reduce((n, item) => n + (item.count || 0), 0);
-  return <section className="plain-section"><h3>Playing practice</h3>{count ? <p><b>{count}</b> chords played · <b>{Object.keys(data).length}</b> different chords</p> : <p>No chords played yet. Chords you play in a chord session appear here.</p>}<p className="muted small-text">Quiz scores measure recognition. This records hands-on practice from “Put it on the guitar”.</p></section>;
+  const data = Object.values(readData('gl-playing-v1', {})).filter(item => Number.isInteger(item?.count) && item.count > 0);
+  const count = data.reduce((n, item) => n + item.count, 0);
+  return <section className="plain-section"><h3>Playing practice</h3>{count ? <p><b>{count}</b> chords played · <b>{data.length}</b> different chords</p> : <p>No chords played yet. Chords you play in a chord session appear here.</p>}<p className="muted small-text">Quiz scores measure recognition. This records hands-on practice from “Put it on the guitar”.</p></section>;
 }
 function DataControls() {
   const [scope, setScope] = useState('drills');

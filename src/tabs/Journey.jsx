@@ -70,8 +70,10 @@ const TOOLS = [
 export default function JourneyTab({ onNavigate }) {
   const solfege = useContext(SolfegeContext);
   const [track, setTrack] = useState(() => {
-    const t = localStorage.getItem('gl-track');
-    return TRACKS[t] ? t : 'chords';
+    try {
+      const t = localStorage.getItem('gl-track');
+      return Object.hasOwn(TRACKS, t) ? t : 'chords';
+    } catch { return 'chords'; }
   });
   // "Next up" in Learn can send the learner straight into one drill-track level.
   const [view, setView] = useState(() => {
@@ -84,8 +86,10 @@ export default function JourneyTab({ onNavigate }) {
   });
   const plan = usePracticePlan();
   // A theory course can send the learner to one Journey level.
-  const [focus] = useState(() => localStorage.getItem('gl-journey-focus'));
-  useEffect(() => { localStorage.removeItem('gl-journey-focus'); }, []);
+  const [focus] = useState(() => {
+    try { return localStorage.getItem('gl-journey-focus'); } catch { return null; }
+  });
+  useEffect(() => { try { localStorage.removeItem('gl-journey-focus'); } catch { /* optional */ } }, []);
   const [toasts, setToasts] = useState([]);
   const [, force] = useState(0);
   const refresh = () => force((n) => n + 1);
@@ -100,7 +104,10 @@ export default function JourneyTab({ onNavigate }) {
   };
 
   useEffect(() => { toast(checkAchievements()); }, []);
-  const pickTrack = (t) => { setTrack(t); localStorage.setItem('gl-track', t); setView({ mode: 'path' }); };
+  const pickTrack = (t) => {
+    setTrack(t); setView({ mode: 'path' });
+    try { localStorage.setItem('gl-track', t); } catch { /* keep this choice in memory */ }
+  };
   const exit = () => { setView({ mode: 'path' }); refresh(); };
   const act = (a) => {
     if (a.kind === 'track') {

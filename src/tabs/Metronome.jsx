@@ -16,7 +16,12 @@ const tempoName = (b) => TEMPO_NAMES.find(([max]) => b < max)?.[1] || '';
 const clamp = (v) => Math.min(260, Math.max(30, Math.round(v)));
 
 export default function MetronomeTab() {
-  const [bpm, setBpmState] = useState(() => Number(localStorage.getItem('gl-metro-bpm')) || 100);
+  const [bpm, setBpmState] = useState(() => {
+    try {
+      const saved = Number(localStorage.getItem('gl-metro-bpm'));
+      return Number.isFinite(saved) && saved ? clamp(saved) : 100;
+    } catch { return 100; }
+  });
   const [sub, setSub] = useState('4n');
   const [meter, setMeter] = useState(4);
   const [accent, setAccent] = useState(true);

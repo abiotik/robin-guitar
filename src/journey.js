@@ -1,4 +1,4 @@
-import { writeData, localDay } from './storage.js';
+import { readData, writeData, localDay } from './storage.js';
 // ─── Learning journey: gated curriculum, mastery, diagnosis, achievements ─
 import {
   DRILL_ROOTS, CHORD_BY_SYM, chordNotes, majorScale, noteForDegree,
@@ -119,10 +119,19 @@ const KEY = 'gl-journey-v1';
 const blank = () => ({ levels: {}, run: 0, bestRun: 0, speed: {}, ach: {}, placed: {} });
 
 export function loadJourney() {
-  try {
-    const j = JSON.parse(localStorage.getItem(KEY));
-    return j && j.levels ? { ...blank(), ...j } : blank();
-  } catch { return blank(); }
+  const j = { ...blank(), ...readData(KEY, {}) };
+  // One damaged entry must not hide the other tracks or prevent a new answer.
+  for (const key of ['levels', 'speed', 'ach', 'placed']) {
+    if (!j[key] || typeof j[key] !== 'object' || Array.isArray(j[key])) j[key] = {};
+  }
+  for (const [id, state] of Object.entries(j.levels)) {
+    if (!state || !['points', 'total', 'correct'].every(k => Number.isFinite(state[k]) && state[k] >= 0)
+      || state.points > PASS_POINTS || state.correct > state.total || typeof state.done !== 'boolean') delete j.levels[id];
+  }
+  for (const [id, date] of Object.entries(j.ach)) if (typeof date !== 'string') delete j.ach[id];
+  for (const [id, n] of Object.entries(j.speed)) if (!Number.isFinite(n)) delete j.speed[id];
+  for (const key of ['run', 'bestRun']) if (!Number.isFinite(j[key])) j[key] = 0;
+  return j;
 }
 const save = (j) => writeData(KEY, j);
 

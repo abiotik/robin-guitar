@@ -2,7 +2,8 @@ import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Play, Square, Route, Check, Flame } from 'lucide-react';
 import { SolfegeContext } from '../App.jsx';
 import { LEVELS, CHORD_PATH, loadJourney, levelState, nextPathStep, makeQuestion, recordAnswer } from '../journey.js';
-import { localDay, readData, writeData } from '../storage.js';
+import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import { localDay, readData, removeData, validDailySession, writeData } from '../storage.js';
 import { cadenceFor, dchord, dn, majorScale } from '../theory.js';
 import { playProgression, stopAll } from '../audio.js';
 import { cueFinish } from '../feedback.js';
@@ -61,7 +62,11 @@ export function ChordSession({ onNavigate }) {
 
 function JazzPractice({ onNavigate }) {
   const solfege = useContext(SolfegeContext);
-  const [session, setSession] = useState(() => { const d = readData(KEY, {}); return d.day === localDay() && d.stage ? d : null; });
+  const [saved] = useState(() => readData(KEY, {}));
+  const [broken, setBroken] = useState(() => saved.day === localDay() && !validDailySession(saved));
+  const [session, setSession] = useState(() => !broken && saved.day === localDay() ? saved : null);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [endFailed, setEndFailed] = useState(false);
   const [error, setError] = useState('');
   const [backing, setBacking] = useState(null); // 'loop' | 'cadence' | null
   const playing = useTransportRunning();
@@ -118,7 +123,21 @@ function JazzPractice({ onNavigate }) {
       <h1>Chord session</h1>
       <p className="sub">Review, learn one chord type, then play it with a backing track.</p>
 
-      {!session && (
+      {broken && <section className="card" role="alert">
+        <h2>We couldn’t reopen today’s chord session</h2>
+        <p>End this session to start a new one. Your scores and finished lessons will stay.</p>
+        <button className="btn" onClick={() => setConfirmEnd(true)}>End this chord session</button>
+      </section>}
+      {confirmEnd && <ConfirmDialog title="End this chord session?" confirmLabel="End session"
+        onCancel={() => setConfirmEnd(false)} onConfirm={() => {
+          setConfirmEnd(false);
+          if (!removeData(KEY)) { setEndFailed(true); return; }
+          stop(); setEndFailed(false); setSession(null); setBroken(false);
+        }}>
+        <p>You’ll lose your place in this session. Your scores and finished lessons will stay.</p>
+      </ConfirmDialog>}
+      {endFailed && <p role="alert">Couldn’t end this session. Check that your browser allows storage and try again.</p>}
+      {!session && !broken && (
         <section className="card daily-hero">
           <h2>{lesson.name}</h2>
           <p>{lesson.blurb}</p>
@@ -202,7 +221,7 @@ function JazzPractice({ onNavigate }) {
             </div>
           </section>
         )}
-        {session.stage !== 'done' && <button className="btn ghost" onClick={() => { stop(); setSession(null); try { localStorage.removeItem(KEY); } catch { /* ignore */ } }}>End session</button>}
+        {session.stage !== 'done' && <button className="btn ghost" onClick={() => setConfirmEnd(true)}>End session</button>}
       </>}
 
     </div>

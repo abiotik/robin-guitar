@@ -3,7 +3,16 @@ import { markPracticeDay } from './practice.js';
 // ─── Progress persistence (localStorage) ────────────────────────────────
 const KEY = 'gl-stats-v1';
 
-export const loadStats = () => readData(KEY, {});
+export function loadStats() {
+  const stats = readData(KEY, {});
+  for (const [id, row] of Object.entries(stats)) {
+    if (id === '_days') {
+      stats._days = Object.fromEntries(Object.entries(row || {}).filter(([, n]) => Number.isFinite(n) && n >= 0));
+    } else if (!row || !['total', 'correct', 'streak', 'best'].every(k => Number.isFinite(row[k]) && row[k] >= 0)
+      || row.correct > row.total) delete stats[id];
+  }
+  return stats;
+}
 
 // Which drill stats are worth showing: no "streak 0 · best 0 · 0%".
 // A streak counts from 2 in a row, the best only once it beats the current

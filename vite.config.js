@@ -22,17 +22,40 @@ function offlineServiceWorker() {
         type: 'asset',
         fileName: 'sw.js',
         source: `// Generated at build time.
-const CACHE = ${JSON.stringify(cache)};
+const PREFIX = 'robin-guitar:' + self.registration.scope + ':';
+const CACHE = PREFIX + ${JSON.stringify(cache)};
 const FILES = ${JSON.stringify(files)};
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  // Only retire this installation's files. Other apps may share the origin.
+  e.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key === CACHE) continue;
+      if (key.startsWith(PREFIX)) await caches.delete(key);
+      else if (key.startsWith('guitar-learner-')) {
+        const legacy = await caches.open(key);
+        if (await legacy.match(self.registration.scope, { ignoreVary: true })) await caches.delete(key);
+      }
+    }
+    await self.clients.claim();
+  })());
 });
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
-  e.respondWith(caches.match(e.request, { ignoreSearch: true, ignoreVary: true }).then((hit) => hit || fetch(e.request).catch(() => caches.match('./'))));
+  const request = e.request;
+  if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(request, { ignoreSearch: true, ignoreVary: true });
+    if (hit) return hit;
+    try { return await fetch(request); }
+    catch (error) {
+      // A script or sample must never receive the HTML shell.
+      if (request.mode === 'navigate') return (await cache.match('./', { ignoreVary: true })) || Response.error();
+      throw error;
+    }
+  })());
 });
 `,
       });

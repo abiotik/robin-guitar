@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Offline use and saved progress
+- Practice and Metronome open when storage is blocked. Unsaved answers stay available for backup until the page closes. A damaged score no longer hides the other drills.
+- Robin checks a saved chord session before resuming it. Ending a session asks for confirmation. A page that fails to load offers a reload without blaming your saved progress.
+- Web updates leave other apps’ offline files alone. A missing script or sound no longer gets a copy of the home page.
+
 ## 4.3.0
 
 ### Coming back after a break
