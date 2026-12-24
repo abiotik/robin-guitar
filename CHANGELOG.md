@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 4.3.2
+
+### Android app without the tuner
+- The Android app no longer has a tuner. The metronome takes its place in the bottom bar, and old tuner links open the metronome.
+- The Android app no longer asks for microphone access. Its About page says so.
+- The web and desktop versions keep the tuner.
+
 ## 4.3.1
 
 ### Second screenshot review

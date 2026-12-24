@@ -31,13 +31,18 @@ import { SettingsContext, useSettingsState } from './settings.js';
 import { useBackToClose, useHashRoute, useTransportRunning } from './hooks.js';
 import { useKeepAwake } from './keepAwake.js';
 import { openedFromReminder, reminderSupported, syncReminder } from './reminder.js';
+import { Capacitor } from '@capacitor/core';
+
+// The phone app has no tuner (the owner's choice); the web and desktop
+// versions keep it.
+const NATIVE = Capacitor.isNativePlatform();
 
 // Kept for existing components: true when solfège note names are on.
 export const SolfegeContext = createContext(false);
 
 // Every page. `parent` is the hub a page is reached from: the hub stays
 // highlighted in the navigation while the page is open.
-const TABS = [
+const ALL_TABS = [
   { id: 'today', label: 'Learn', icon: GraduationCap, comp: TodayTab },
   { id: 'journey', label: 'Practice', icon: Dumbbell, comp: JourneyTab },
   { id: 'theory', label: 'Library', icon: BookOpen, comp: TheoryTab },
@@ -53,26 +58,30 @@ const TABS = [
   { id: 'metronome', label: 'Metronome', icon: Timer, comp: MetronomeTab },
   { id: 'tuner', label: 'Tuner', icon: Gauge, comp: TunerTab },
 ];
+const TABS = NATIVE ? ALL_TABS.filter((t) => t.id !== 'tuner') : ALL_TABS;
 const byId = (id) => TABS.find((t) => t.id === id);
 // Desktop sidebar: one learning home, two hubs, progress, and the tools.
 const SIDEBAR = [
   { label: null, items: ['today', 'journey', 'theory', 'progress'] },
-  { label: 'Tools', items: ['metronome', 'tuner'] },
+  { label: 'Tools', items: NATIVE ? ['metronome'] : ['metronome', 'tuner'] },
 ];
 // Phone "More" sheet: only pages nothing else on the phone links to. The
 // practice tools open from Practice and the reference pages from Library
 // (both in the bottom bar), so they are not repeated here.
-const SHEET = [
-  { label: 'Tools', items: ['metronome'] },
-  { label: 'You', items: ['progress'] },
-];
+const SHEET = NATIVE
+  ? [{ label: 'You', items: ['progress'] }]
+  : [
+    { label: 'Tools', items: ['metronome'] },
+    { label: 'You', items: ['progress'] },
+  ];
 // Phone bottom bar: the three learning hubs and the tuner. Practice tools
 // (Fretboard, Chord drill …) open from the Practice hub; the metronome
 // leads the More sheet.
-const BOTTOM = ['today', 'journey', 'theory', 'tuner'];
+// In the phone app, which has no tuner, the metronome takes its place.
+const BOTTOM = ['today', 'journey', 'theory', NATIVE ? 'metronome' : 'tuner'];
 // Pages that were removed: old links and the last saved page open these instead.
 // Play-along (#/prog) was removed in 4.2.8.
-const MOVED = { prog: 'journey' };
+const MOVED = NATIVE ? { prog: 'journey', tuner: 'metronome' } : { prog: 'journey' };
 
 // While a page chunk loads: nothing for 300 ms (no flicker), then a quiet line.
 function PageLoading() {

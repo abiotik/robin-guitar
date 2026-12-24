@@ -48,11 +48,11 @@
 
   <h2>Practise music theory a little each day</h2>
   <p>Each lesson teaches one idea in small steps, then gives you practice questions. Later lessons can start with a short review. Robin labels your answer and the correct one, explains what went wrong and brings missed questions back for another attempt. Your place in the course is saved on your device.</p>
-  <p>You can complete theory lessons on screen. Separate guitar practice tools include fretboard note drills, ear training, chord and scale references, backing tracks, a metronome and a tuner.</p>
+  <p>You can complete theory lessons on screen. Separate guitar practice tools include fretboard note drills, ear training, chord and scale references, backing tracks<span class="web-only">, a metronome and a tuner</span><span class="app-only" hidden> and a metronome</span>.</p>
 
   <h2>Free guitar learning software for your browser</h2>
   <p>Open Robin Guitar on a phone or computer. No account or subscription is required. After the web app has downloaded its offline files, you can practise without a connection. Developers can also build desktop and Android versions from the source.</p>
-  <p>Only the tuner uses the microphone. It checks pitch on your device. Progress is stored locally. Export a backup from Progress before clearing browser data or moving to another device.</p>
+  <p><span class="web-only">Only the tuner uses the microphone. It checks pitch on your device. </span><span class="app-only" hidden>The app never uses the microphone. </span>Progress is stored locally. Export a backup from Progress before clearing browser data or moving to another device.</p>
 
   <h2>Questions about Robin Guitar</h2>
   <h3>Is Robin Guitar free?</h3>
@@ -65,5 +65,12 @@
   <div class="actions"><a href="https://github.com/abiotik/robin-guitar/issues">Report a problem on GitHub</a><a href="https://github.com/abiotik/robin-guitar#readme">Read the setup guide</a></div>
   <footer>Made by Tigran Tsaturyan <a href="./#/today">Open Robin Guitar</a> <a href="https://github.com/abiotik/robin-guitar">Source code</a></footer>
 </main>
+  <script>
+    // The Android app has no tuner and no microphone access.
+    if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+      document.querySelectorAll('.web-only').forEach(function (e) { e.hidden = true; });
+      document.querySelectorAll('.app-only').forEach(function (e) { e.hidden = false; });
+    }
+  </script>
 </body>
 </html>
