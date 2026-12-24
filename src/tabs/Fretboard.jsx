@@ -48,7 +48,7 @@ const PLAN_KEY = 'gl-fret-plan';
 function loadPlan() {
   try {
     const p = JSON.parse(localStorage.getItem(PLAN_KEY));
-    if (p && Array.isArray(p.strings) && p.strings.length && p.strings.every((x) => Number.isInteger(x) && x >= 0 && x < 6) && RANGES[p.range]) return p;
+    if (p && Array.isArray(p.strings) && p.strings.length && p.strings.every((x) => Number.isInteger(x) && x >= 0 && x < 6) && Number.isInteger(p.range) && RANGES[p.range]) return p;
   } catch { /* first visit */ }
   return { strings: STEPS[0].strings, range: STEPS[0].range };
 }
@@ -91,7 +91,7 @@ export function ScrollNeck({ focusFret, maxFret, label = 'Fretboard', children }
     if (el.scrollWidth > el.clientWidth) {
       const at = (focusFret + 0.5) / (maxFret + 1);
       const x = (lefty ? 1 - at : at) * el.scrollWidth - el.clientWidth / 2;
-      el.scrollTo({ left: Math.max(0, x), behavior: 'smooth' });
+      el.scrollTo({ left: Math.max(0, x), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
     measure();
     window.addEventListener('resize', measure);
@@ -147,7 +147,7 @@ export default function FretboardTab({ onNavigate }) {
       </div>
 
       {mode === 'name' ? (
-        <div className="fretboard-name"><QuizCard quiz={quiz} layout="notes">
+        <div className={solfege ? 'fretboard-name solfege' : 'fretboard-name'}><QuizCard quiz={quiz} layout="notes">
           <ScrollNeck focusFret={quiz.q.fret} maxFret={Math.max(12, hi)}>
             <FretDiagram dots={[{ string: quiz.q.s, fret: quiz.q.fret, mark: 'ask', label: '?' }]} from={0} to={Math.max(12, hi)} fretWidth={48}
               label={`String ${stringName(quiz.q.s, solfege)}, fret ${quiz.q.fret}`} />
@@ -251,7 +251,7 @@ function FindTheNote({ strings, frets: allowed, lo, hi, solfege, optLabel }) {
   useHotkeys({ Enter: () => picked && next(), ' ': () => picked && next() });
 
   const choose = (s, fret) => {
-    if (picked || s !== q.s) return;
+    if (picked || s !== q.s || fret < lo || fret > hi) return;
     setPicked({ s, fret });
     setStats(recordResult('fretboard-find', q.frets.includes(fret)));
     playMelodic([TUNING[s] + fret], 0.4, 0.9);

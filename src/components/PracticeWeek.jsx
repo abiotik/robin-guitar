@@ -29,7 +29,7 @@ export default function PracticeWeek({ onManage, showEmpty = false }) {
   const week = practiceWeek(today, data);
   const count = week.filter(d => ['active', 'complete'].includes(d.status)).length;
   const hasHistory = Object.keys(data.days || {}).length || Object.keys(data.rest || {}).length;
-  if (!hasHistory && !showEmpty) return <p className="daily-first">Your first practice starts here. A few days a week is a good beginning.</p>;
+  if (!hasHistory && !showEmpty) return null;
   const names = { active: 'Practised', complete: 'Session complete', rest: 'Rest day', future: 'Ahead', empty: 'No practice recorded' };
   return <section className="practice-week" aria-label="This week’s practice">
     <div className="week-heading"><span>{count ? `${count} of ${goal} practice days this week` : `Aim for ${goal} practice days this week`}</span></div>

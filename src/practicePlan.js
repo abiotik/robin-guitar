@@ -31,7 +31,7 @@ export function nextPractice(p, journey, { today = localDay(), completed = {}, n
     const missed = Object.entries(p.mistakes).filter(([id, n]) => n > 0 && id !== next && (p.finished.includes(id) || p.stats[id]?.total > 0)).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     if (isComeback(p, today)) return { kind: 'lesson', route: 'today', lessonId: next, title: `Up next: ${lessonById(next).title}`, label: 'Start today’s practice',
       away: daysAway(p, today),
-      reason: `${WARMUP_AFTER_BREAK} quick review questions come first, so the new lesson rests on what you remember.` };
+      reason: `${WARMUP_AFTER_BREAK} quick review questions will help you pick up where you left off.` };
     return { kind: 'lesson', route: 'today', lessonId: next, title: `Up next: ${lessonById(next).title}`, label: 'Start today’s practice',
       reason: missed.length ? `Begin with a short review of ${lessonById(missed[0][0]).title}, then learn something new.`
         : p.finished.length ? 'A short warm-up brings earlier learning back before your next lesson.' : 'Start with one idea, hear it, then try it yourself.' };

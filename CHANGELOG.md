@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Accessibility and privacy
+- Screen readers can identify the note list in Find a chord. The neck respects reduced motion, and About has larger, higher-contrast links.
+- About and the Mac permission prompt explain that only the tuner uses the microphone.
+
+### Lessons and drills on a stand
+- Learn opens with the next lesson above the weekly tracker. On a sideways phone the first chord sits beside its question, and lesson steps leave more room for answers.
+- On phones, Next stays in place while the explanation scrolls clear of it. The fretboard has a full 48 px tap area for the open string and every fret, including on a mirrored neck.
+- Ear training keeps its four choices together on tablets. Scales & chords keeps the chosen chord in view on a sideways phone.
+
 ### Offline use and saved progress
 - Practice and Metronome open when storage is blocked. Unsaved answers stay available for backup until the page closes. A damaged score no longer hides the other drills.
 - Robin checks a saved chord session before resuming it. Ending a session asks for confirmation. A page that fails to load offers a reload without blaming your saved progress.

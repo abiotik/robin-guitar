@@ -46,7 +46,7 @@ export default function ReferenceTab() {
         </div>
       </div>
 
-      <div className="card">
+      <div className="card chord-reference">
         <h2 style={{ marginTop: 0 }}>Chords</h2>
         {/* The chosen chord and Play chord sit above the pickers, so a change shows at once.
             On a phone they stay pinned while the chord buttons scroll under them. */}
@@ -66,7 +66,7 @@ export default function ReferenceTab() {
           ))}
         </div>
         </div>
-        {CHORD_GROUPS.map((g) => (
+        <div className="chord-choices">{CHORD_GROUPS.map((g) => (
           <div key={g.group} style={{ marginBottom: 8 }}>
             <div className="muted" style={{ fontSize: 12, marginBottom: 4 }}>{g.group}</div>
             <div className="seg">
@@ -77,7 +77,7 @@ export default function ReferenceTab() {
               ))}
             </div>
           </div>
-        ))}
+        ))}</div>
       </div>
     </div>
   );

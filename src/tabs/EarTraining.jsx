@@ -47,7 +47,7 @@ function makeIntervalQuestion(keys, focus) {
   const base = 52 + Math.floor(Math.random() * 13); // E3..E4
   const play = (semis) => playMelodic([base, base + semis], INTERVAL_GAP, 0.55, 'nylon');
   return {
-    prompt: <>Which interval is this?<span className="prompt-note">Played low note first, then high.</span></>,
+    prompt: <>Which interval is this?<span className="prompt-note">Listen for the lower note first.</span></>,
     // Every answer is an interval of the pool being practised ("Your level" or All).
     options: closeIntervals(target.semis, sizes).map((n) => ({ key: BY_SEMIS[n].key, label: BY_SEMIS[n].label })),
     correct: target.key,

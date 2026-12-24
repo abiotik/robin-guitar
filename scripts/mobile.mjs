@@ -24,7 +24,7 @@ const server = createServer(async (req, res) => {
   } catch { res.writeHead(404); res.end(); }
 }).listen(0);
 const BASE = `http://localhost:${server.address().port}/`;
-const ROUTES = ['today', 'journey', 'theory', 'reference', 'boxes', 'chords', 'drill', 'ear', 'fretboard', '251', 'metronome', 'tuner', 'progress'];
+const ROUTES = ['today', 'journey', 'theory', 'reference', 'boxes', 'chords', 'session', 'drill', 'ear', 'fretboard', '251', 'metronome', 'tuner', 'progress'];
 
 // a short guitar-like tone sequence for the simulated microphone
 function wav(path, midis) {
@@ -87,8 +87,11 @@ await step('Galaxy S8: fretboard frets are big enough to read and tap', async ()
   const { ctx, p } = await androidPage('Galaxy S8');
   await p.goto(`${BASE}#/fretboard`);
   await p.getByRole('button', { name: 'Find the note' }).tap();
-  const size = await p.evaluate(() => { const r = document.querySelectorAll('.fret-hit')[7].getBoundingClientRect(); return { w: r.width, h: r.height }; });
-  assert.ok(size.w >= 44 && size.h >= 44, `fret cell ${Math.round(size.w)}×${Math.round(size.h)} px`);
+  const cells = await p.locator('.fret-hit').evaluateAll(els => els.map(el => {
+    const r = el.getBoundingClientRect(), board = el.ownerSVGElement.getBoundingClientRect();
+    return { w: r.width, h: r.height, inside: r.top >= board.top && r.bottom <= board.bottom && r.left >= board.left && r.right <= board.right };
+  }));
+  assert.ok(cells.length >= 13 && cells.every(c => c.w >= 48 && c.h >= 48 && c.inside), JSON.stringify(cells));
   const label = await p.locator('.quiz-prompt').innerText();
   assert.ok(['6 · low E', '5 · A', '4 · D', '3 · G', '2 · B', '1 · high E'].some((x) => label.includes(x)), label);
   // The asked string is marked along the whole neck, the neck says it scrolls, and no zero scores show yet.
@@ -117,6 +120,20 @@ await step('Galaxy S8: a right or wrong note answer keeps its box size; the resu
     const spill = await p.locator('.options .option').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
     assert.equal(spill, 0, 'text runs out of an answer box');
     await p.locator(right ? '.option.correct .opt-badge' : '.option.wrong .opt-badge').waitFor();
+  }
+  await ctx.close();
+});
+
+await step('375px: fixed Next leaves the explanation visible on a short phone', async () => {
+  const { ctx, p } = await androidPage('Galaxy S8', { viewport: { width: 375, height: 667 }, reducedMotion: 'reduce' });
+  for (const r of ['drill', 'fretboard']) {
+    await p.goto(BASE + '#/' + r);
+    await p.locator('.option').first().tap();
+    await p.locator('.next-btn:focus').waitFor();
+    const feedback = await p.locator('.explain').boundingBox(), next = await p.locator('.next-btn').boundingBox();
+    assert.ok(feedback.y >= 0 && feedback.y + feedback.height <= next.y - 8, r + ' explanation behind Next');
+    await p.locator('.next-btn').tap();
+    await p.locator('.quiz-prompt:focus').waitFor();
   }
   await ctx.close();
 });
@@ -183,7 +200,7 @@ await step('Learn by touch: placement intro, check, lesson steps, a wrong answer
   await p.getByRole('button', { name: 'Finish for today' }).tap();
 });
 
-await step('Chord session by touch: answer, practise the mistake, check playing with the mic, finish', async () => {
+await step('Chord session by touch: answer, practise the mistake, mark the chord as played, finish', async () => {
   await p.goto(`${BASE}#/session`);
   await p.getByRole('button', { name: /Start a chord session/ }).tap();
   let first = true;

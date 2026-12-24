@@ -77,7 +77,7 @@ export default function PracticeSuggestion({ plan, onAction, preview = false, on
       <p className="practice-reason">{nt(plan.reason)}</p>
       {!done && <div className="practice-start">
         <button className="btn primary daily-start" onClick={() => onAction(plan)}><Play aria-hidden="true" />{plan.label}</button>
-        {plan.kind === 'lesson' && <p className="muted small-text">Stop whenever you need. Your place is kept.</p>}
+        {plan.kind === 'lesson' && <p className="muted small-text">You can pause and come back anytime.</p>}
       </div>}
       {done && onSummary && <div className="row practice-optional"><button className="btn" onClick={onSummary}>See today’s summary</button></div>}
       {extras.length > 0 && <div className="practice-more">

@@ -70,7 +70,7 @@
       ],
       "category": "public.app-category.music",
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "Check the pitch and timing of the notes you play. Audio is analysed on your device and is never recorded or uploaded."
+        "NSMicrophoneUsageDescription": "The tuner uses the microphone to check pitch on this device. Audio is never recorded or uploaded."
       }
     },
     "win": {

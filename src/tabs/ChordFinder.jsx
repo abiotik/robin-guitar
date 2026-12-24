@@ -50,7 +50,7 @@ export default function ChordFinder() {
   const choose = (next) => { setChoice((c) => ({ ...c, ...next })); setShape(0); setError(''); };
   const find = (e) => {
     e.preventDefault();
-    if (!query.trim()) return;
+    if (!query.trim()) { setError('Enter a chord name, such as Am7.'); return; }
     const r = parseChord(query);
     if (r.error || !DRILL_ROOTS.includes(r.root)) { setError('Try a name like Am7, F, B♭7 or Cmaj7.'); return; }
     choose({ root: r.root, sym: r.sym }); setQuery('');
@@ -95,7 +95,10 @@ export default function ChordFinder() {
       <label htmlFor="chord-query">Chord name</label>
       <div className="finder-search-row">
         <input id="chord-query" type="text" value={query} onChange={(e) => { setQuery(e.target.value); setError(''); }}
-          placeholder="For example Am7" autoComplete="off" autoCapitalize="off" spellCheck="false" aria-describedby={error ? 'chord-query-error' : undefined} aria-invalid={!!error} />
+          onFocus={() => setError('')} onBlur={() => {
+            if (query.trim() && parseChord(query).error) setError('Try a name like Am7, F, B♭7 or Cmaj7.');
+          }}
+          placeholder="Am7"  autoComplete="off" autoCapitalize="off" spellCheck="false" aria-describedby={error ? 'chord-query-error' : undefined} aria-invalid={!!error} />
         <button className="btn" type="submit"><Search aria-hidden="true" /> Find</button>
       </div>
       {error && <p id="chord-query-error" className="field-error" role="alert">{error}</p>}
@@ -123,7 +126,7 @@ export default function ChordFinder() {
           <h2 id="finder-title">{title}</h2>
           <p className="finder-name">{CHORD_BY_SYM[sym].name}</p>
         </div>
-        <p className="finder-spelling" key={revealKey} aria-label={`Notes in ${title}: ${spelled.map((x) => `${ddeg(x.spec)} ${x.note}`).join(', ')}`}>
+        <p className="finder-spelling" role="img" key={revealKey} aria-label={`Notes in ${title}: ${spelled.map((x) => `${ddeg(x.spec)} ${x.note}`).join(', ')}`}>
           {spelled.map((x) => <span key={x.spec} className={x.played ? 'chip-in' : 'left-out'} style={x.played ? { animationDelay: `${chipDelay(x.spec) + 60}ms` } : undefined} aria-hidden="true"><b>{x.note}</b><small>{ddeg(x.spec)}</small></span>)}
         </p>
       </div>

@@ -65,8 +65,18 @@ export function NextButton({ onClick, children = 'Next', autoFocus = true }) {
     const el = ref.current;
     if (!autoFocus || !el) return;
     el.focus({ preventScroll: true });
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    el.scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+    // A fixed Next button is already visible. Reveal the explanation behind
+    // it instead, including on drills where feedback and Next are siblings.
+    const feedback = el.closest('.explain') || el.closest('.quiz-card')?.querySelector('.explain');
+    if (feedback && getComputedStyle(el).position === 'fixed') {
+      const limit = el.getBoundingClientRect().top - 12;
+      const { top, bottom, height } = feedback.getBoundingClientRect();
+      if (top < 0 || bottom > limit) {
+        window.scrollBy(0, top < 0 || height > limit - 12 ? top - 12 : bottom - limit);
+      }
+    } else {
+      el.scrollIntoView?.({ block: 'nearest' });
+    }
   }, [autoFocus]);
   return (
     <button ref={ref} className="btn primary next-btn" onClick={onClick}>

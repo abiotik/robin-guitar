@@ -34,12 +34,12 @@ export default function Welcome({ onChoose }) {
   const startTitle = start < 0 ? TOPICS[TOPICS.length - 1].title : TOPICS[start].title;
   const toggle = (i) => setKnown((k) => (k.includes(i) ? k.filter((x) => x !== i) : [...k, i]));
 
-  return <div className="welcome">
-    <div className="welcome-inner">
+  return <main className="welcome">
+    <div className={`welcome-inner welcome-${step}-step`}>
       <p className="welcome-brand"><Logo size={32} /> Robin Guitar</p>
       {step === 'try' ? <>
         <h1 ref={heading} tabIndex={-1}>Try one chord first</h1>
-        <p className="sub">This is E minor, one of the easiest chords: two fingers on the A and D strings. Each dot shows its degree. 1 is the root, the note the chord is named after.</p>
+        <p className="sub">E minor uses two fingers, one on the A string and one on the D string. Look for the dots marked 1. They show the root, the note that gives the chord its name.</p>
         <div className="welcome-try">
           <FretDiagram dots={EM_DOTS} from={0} to={4} fretWidth={64} reveal="em"
             label="E minor: low E open (1), A string fret 2 (5), D string fret 2 (1), G open (♭3), B open (5), high E open (1)." />
@@ -53,7 +53,7 @@ export default function Welcome({ onChoose }) {
           </div>
         </fieldset>
         <p className="welcome-feedback" role="status">
-          {picked === ROOT_COUNT ? <><Check aria-hidden="true" /> Yes, three: on both E strings and the D string. Doubling the root is why E minor sounds so full.</>
+          {picked === ROOT_COUNT ? <><Check aria-hidden="true" /> Yes, three. You found E on both E strings and on the D string.</>
             : picked ? 'Not quite. Count the dots marked 1.' : ''}
         </p>
         <div className="welcome-nav">
@@ -63,7 +63,7 @@ export default function Welcome({ onChoose }) {
         </div>
       </> : step === 'choose' ? <>
         <h1 ref={heading} tabIndex={-1}>Where should we start?</h1>
-        <p className="sub">Robin teaches the music theory behind what you play: note names, intervals, scales, chords and harmony, in short daily lessons. Choose how to find your first course. You can change it later.</p>
+        <p className="sub">Choose a starting point for your daily lessons. You can change it later in Settings.</p>
         <div className="welcome-choices">
           <button className="welcome-choice primary" onClick={() => onChoose({ path: 'check' })}>
             <ClipboardCheck aria-hidden="true" />
@@ -97,5 +97,5 @@ export default function Welcome({ onChoose }) {
         </div>
       </>}
     </div>
-  </div>;
+  </main>;
 }

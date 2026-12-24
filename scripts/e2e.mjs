@@ -680,7 +680,7 @@ await step('Accessibility: no WCAG 2 A/AA violations on any page, dark and light
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     await ctx.addInitScript((t) => localStorage.setItem('gl-settings-v1', JSON.stringify({ welcomed: true, theme: t })), theme);
     const p = await ctx.newPage();
-    for (const r of ['today', 'journey', 'theory', 'reference', 'boxes', 'drill', 'ear', 'fretboard', '251', 'metronome', 'tuner', 'progress']) {
+    for (const r of ['today', 'journey', 'theory', 'reference', 'boxes', 'chords', 'session', 'drill', 'ear', 'fretboard', '251', 'metronome', 'tuner', 'progress']) {
       await p.goto(`${BASE}#/${r}`); await p.reload(); await p.getByRole('heading', { level: 1 }).waitFor();
       await p.addScriptTag({ content: axe });
       const v = await p.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => `${x.id} (${x.nodes[0].target.join(' ')})`));

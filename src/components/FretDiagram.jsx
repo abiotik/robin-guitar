@@ -58,7 +58,7 @@ export default function FretDiagram({
   // Open-string names follow the note-name setting (E or Mi).
   const stringLabels = labelsProp || ['E', 'A', 'D', 'G', 'B', 'E'].map((n) => dn(n, !!settings?.solfege));
   const showOpen = from === 0;
-  const pad = { l: showOpen ? 50 : 30, r: 16, t: 14, b: 26 };
+  const pad = { l: showOpen ? 50 : 30, r: 16, t: hitString == null ? 14 : 24, b: 26 };
   const rowH = compact ? 24 : 28;
   const nFrets = Math.max(1, to - from);
   const w = pad.l + nFrets * fretWidth + pad.r;
@@ -78,7 +78,7 @@ export default function FretDiagram({
     .map((d) => `${NAMES[d.string]} string fret ${d.fret}${d.label ? ` (${d.label})` : ''}`).join('; ');
 
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="fret-diagram" style={{ maxWidth: w }} role="img" aria-label={desc}>
+    <svg viewBox={`0 0 ${w} ${h}`} className="fret-diagram" style={{ maxWidth: w, minWidth: hitString == null ? undefined : w }} role="img" aria-label={desc}>
       {/* board */}
       <rect x={Math.min(X(pad.l), X(w - pad.r))} y={stringY(5) - 6} width={w - pad.l - pad.r} height={5 * rowH + 12} rx="4" fill="var(--board)" />
       {/* fret wires */}
@@ -113,8 +113,10 @@ export default function FretDiagram({
       {/* clickable fret cells (quiz "find the note" mode) */}
       {onFretClick && (hitString == null ? [0, 1, 2, 3, 4, 5] : [hitString]).flatMap((s) => Array.from({ length: nFrets + (showOpen ? 1 : 0) }, (_, i) => {
         const f = showOpen ? i : from + 1 + i;
-        const cx = dotX(f);
-        return <rect key={`c${s}-${f}`} className="fret-hit" x={Math.min(X(cx - fretWidth / 2), X(cx + fretWidth / 2))} y={stringY(s) - hitH / 2} width={f === 0 ? 40 : fretWidth} height={hitH}
+        // The open string ends at the nut, even on a mirrored neck.
+        const end = fretX(f);
+        const width = f === 0 ? 48 : fretWidth;
+        return <rect key={`c${s}-${f}`} className="fret-hit" x={Math.min(X(end - width), X(end))} y={stringY(s) - hitH / 2} width={width} height={hitH}
           onClick={() => onFretClick(s, f)} />;
       }))}
       {/* note dots; with reveal, a new key remounts the group so the pop-in plays again */}

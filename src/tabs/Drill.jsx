@@ -126,13 +126,13 @@ export default function DrillTab() {
   return (
     <div>
       <h1>Chord drill</h1>
-      <p className="sub">Name scale degrees and spell chords with the major-scale rule, from common keys up to every key.</p>
+      <p className="sub quiz-intro">Name scale degrees and spell chords with the major-scale rule, from common keys up to every key.</p>
       <div className="seg" style={{ marginBottom: 16 }}>
         <button className={mode === 'degree' ? 'active' : ''} aria-pressed={mode === 'degree'} onClick={() => setMode('degree')}>Scale degrees</button>
         <button className={mode === 'spell' ? 'active' : ''} aria-pressed={mode === 'spell'} onClick={() => setMode('spell')}>Spell the chord</button>
       </div>
       <LevelScope scope={scope} onChange={changeScope} summary={summary} />
-      {lv && !ready[mode] && <p className="drill-note">Best after the lesson <b>{lessonById(DRILL_NEEDS[mode]).title}</b> in Learn. Until then, these questions stay in the keys of C, G and F.</p>}
+      {lv && !ready[mode] && <p className="drill-note">Need a refresher? See <b>{lessonById(DRILL_NEEDS[mode]).title}</b> in Learn.</p>}
       {mode === 'degree'
         ? <QuizCard quiz={degreeQuiz} />
         : <QuizCard quiz={spellQuiz} layout="wide" />}

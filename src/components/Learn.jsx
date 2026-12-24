@@ -257,7 +257,7 @@ function startingPointLine(p) {
 function CourseHome({ p, save, go, onCourses, onEvidence, onSummary, onResume }) {
   const nt = useNt();
   const heading = useRef(null);
-  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); window.scrollTo(0, 0); }, []);
   const c = COURSES[p.course];
   const info = COURSE_INFO[p.course];
   const nextId = nextLessonId(p);
@@ -280,9 +280,9 @@ function CourseHome({ p, save, go, onCourses, onEvidence, onSummary, onResume })
 
   return <div className="theory-path learn daily-home">
     <h1 ref={heading} tabIndex={-1}>Learn</h1>
-    <PracticeWeek onManage={() => go.navigate('progress')} />
     <PracticeSuggestion plan={plan} onAction={act} preview onSummary={doneToday ? onSummary : undefined}
       more={next ? [{ key: 'next', label: `Next lesson: ${next.title}`, onClick: () => start(nextId) }] : []} />
+    <PracticeWeek onManage={() => go.navigate('progress')} />
     <div className="daily-library-link"><span>Put an idea on the guitar.</span><button className="btn ghost" onClick={() => go.navigate('chords')}>Find a chord <ArrowRight aria-hidden="true" /></button></div>
     <details className="daily-course">
       <summary>See your course: {c.title}</summary>
