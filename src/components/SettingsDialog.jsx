@@ -3,6 +3,10 @@ import { X } from 'lucide-react';
 import { useSettings } from '../settings.js';
 import { DEFAULT_REMINDER, applyReminder, reminderSupported } from '../reminder.js';
 import { playCue } from '../audio.js';
+import { Capacitor } from '@capacitor/core';
+
+// The phone app has no metronome, so its shortcuts are not listed there.
+const METRONOME = !Capacitor.isNativePlatform();
 
 const VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
 
@@ -93,7 +97,7 @@ export default function SettingsDialog({ open, onClose, onStart }) {
         </div>
 
         <div className="setting">
-          <div><b>One-press shortcuts</b><small>Number keys answer, R replays, T taps the tempo. Turn them off if you use speech input or press keys by accident. Space, Enter and Page Down still work.</small></div>
+          <div><b>One-press shortcuts</b><small>Number keys answer, R replays{METRONOME ? ', T taps the tempo' : ''}. Turn them off if you use speech input or press keys by accident. Space, Enter and Page Down still work.</small></div>
           <Seg label="One-press shortcuts" value={settings.singleKeys !== false} onChange={(v) => update({ singleKeys: v })} options={[[true, 'On'], [false, 'Off']]} />
         </div>
         <details className="shortcuts">
@@ -102,8 +106,10 @@ export default function SettingsDialog({ open, onClose, onStart }) {
             <dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Choose an answer</dd>
             <dt><kbd>Enter</kbd> / <kbd>Space</kbd> / <kbd>Page Down</kbd></dt><dd>Next question</dd>
             <dt><kbd>R</kbd></dt><dd>Replay the sound</dd>
-            <dt><kbd>Space</kbd> / <kbd>Page Down</kbd></dt><dd>Start / stop the metronome (works with page-turner foot pedals)</dd>
-            <dt><kbd>T</kbd></dt><dd>Tap tempo (metronome)</dd>
+            {METRONOME && <>
+              <dt><kbd>Space</kbd> / <kbd>Page Down</kbd></dt><dd>Start / stop the metronome (works with page-turner foot pedals)</dd>
+              <dt><kbd>T</kbd></dt><dd>Tap tempo (metronome)</dd>
+            </>}
           </dl>
         </details>
 

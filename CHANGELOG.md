@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 4.3.3
+
+### Android app without the metronome
+- The Android app no longer has a metronome either. Progress takes its place in the bottom bar, and the More button is gone because nothing else was left in it.
+- Old tuner and metronome links in the app open Learn. Settings no longer lists the metronome's keyboard shortcuts there.
+- The web and desktop versions keep the metronome and the tuner.
+
 ## 4.3.2
 
 ### Android app without the tuner

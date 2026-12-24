@@ -33,8 +33,8 @@ import { useKeepAwake } from './keepAwake.js';
 import { openedFromReminder, reminderSupported, syncReminder } from './reminder.js';
 import { Capacitor } from '@capacitor/core';
 
-// The phone app has no tuner (the owner's choice); the web and desktop
-// versions keep it.
+// The phone app has no tuner and no metronome (the owner's choice); the
+// web and desktop versions keep both.
 const NATIVE = Capacitor.isNativePlatform();
 
 // Kept for existing components: true when solfège note names are on.
@@ -58,30 +58,31 @@ const ALL_TABS = [
   { id: 'metronome', label: 'Metronome', icon: Timer, comp: MetronomeTab },
   { id: 'tuner', label: 'Tuner', icon: Gauge, comp: TunerTab },
 ];
-const TABS = NATIVE ? ALL_TABS.filter((t) => t.id !== 'tuner') : ALL_TABS;
+const TABS = NATIVE ? ALL_TABS.filter((t) => t.id !== 'tuner' && t.id !== 'metronome') : ALL_TABS;
 const byId = (id) => TABS.find((t) => t.id === id);
 // Desktop sidebar: one learning home, two hubs, progress, and the tools.
-const SIDEBAR = [
-  { label: null, items: ['today', 'journey', 'theory', 'progress'] },
-  { label: 'Tools', items: NATIVE ? ['metronome'] : ['metronome', 'tuner'] },
-];
+const SIDEBAR = NATIVE
+  ? [{ label: null, items: ['today', 'journey', 'theory', 'progress'] }]
+  : [
+    { label: null, items: ['today', 'journey', 'theory', 'progress'] },
+    { label: 'Tools', items: ['metronome', 'tuner'] },
+  ];
 // Phone "More" sheet: only pages nothing else on the phone links to. The
 // practice tools open from Practice and the reference pages from Library
 // (both in the bottom bar), so they are not repeated here.
-const SHEET = NATIVE
-  ? [{ label: 'You', items: ['progress'] }]
-  : [
-    { label: 'Tools', items: ['metronome'] },
-    { label: 'You', items: ['progress'] },
-  ];
+// The phone app has no sheet: Progress sits in its bottom bar instead.
+const SHEET = NATIVE ? [] : [
+  { label: 'Tools', items: ['metronome'] },
+  { label: 'You', items: ['progress'] },
+];
 // Phone bottom bar: the three learning hubs and the tuner. Practice tools
 // (Fretboard, Chord drill …) open from the Practice hub; the metronome
 // leads the More sheet.
-// In the phone app, which has no tuner, the metronome takes its place.
-const BOTTOM = ['today', 'journey', 'theory', NATIVE ? 'metronome' : 'tuner'];
+// In the phone app, which has no tools, Progress takes the tuner's place.
+const BOTTOM = ['today', 'journey', 'theory', NATIVE ? 'progress' : 'tuner'];
 // Pages that were removed: old links and the last saved page open these instead.
 // Play-along (#/prog) was removed in 4.2.8.
-const MOVED = NATIVE ? { prog: 'journey', tuner: 'metronome' } : { prog: 'journey' };
+const MOVED = NATIVE ? { prog: 'journey', tuner: 'today', metronome: 'today' } : { prog: 'journey' };
 
 // While a page chunk loads: nothing for 300 ms (no flicker), then a quiet line.
 function PageLoading() {
@@ -282,15 +283,19 @@ export default function App() {
                 </button>
               );
             })}
-            <button className={moreOpen || !BOTTOM.includes(hub) ? 'active' : ''} aria-expanded={moreOpen} aria-controls="more-sheet" onClick={() => setMoreOpen(!moreOpen)}>
-              <MoreHorizontal aria-hidden="true" /><span>More</span>
-            </button>
+            {SHEET.length > 0 && (
+              <button className={moreOpen || !BOTTOM.includes(hub) ? 'active' : ''} aria-expanded={moreOpen} aria-controls="more-sheet" onClick={() => setMoreOpen(!moreOpen)}>
+                <MoreHorizontal aria-hidden="true" /><span>More</span>
+              </button>
+            )}
           </nav>
           {/* The shared Sheet: a modal dialog that keeps focus inside, closes on
               Escape and Back, and returns focus to the More button. */}
-          <Sheet id="more-sheet" className="more-sheet" open={moreOpen} title="All sections" onClose={() => setMoreOpen(false)}>
-            {navList(SHEET, false)}
-          </Sheet>
+          {SHEET.length > 0 && (
+            <Sheet id="more-sheet" className="more-sheet" open={moreOpen} title="All sections" onClose={() => setMoreOpen(false)}>
+              {navList(SHEET, false)}
+            </Sheet>
+          )}
           {loadingSounds && <div className="audio-loading" role="status"><span className="spinner" aria-hidden="true" /> Loading {loadingSounds} sounds…</div>}
           <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)}
             onStart={() => { setSettingsOpen(false); setChoosingStart(true); }} />
