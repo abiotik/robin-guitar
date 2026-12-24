@@ -44,7 +44,7 @@ export default function Options({ options, picked, onPick, onNext, layout = 'aut
             aria-keyshortcuts={i < 9 && !singleKeysOff() ? String(i + 1) : undefined}
             onClick={() => choose(i)}
           >
-            {i < 9 && <kbd className="opt-key" aria-hidden="true">{i + 1}</kbd>}
+            {i < 9 ? <kbd className="opt-key" aria-hidden="true">{i + 1}</kbd> : <span className="opt-key opt-key-blank" aria-hidden="true" />}
             <span className="opt-label">{o.label}</span>
             {/* Words, not only colour: the learner's choice stays named. */}
             {state === 'correct' && tag('good', Check, i === picked ? 'Your answer · correct' : 'Correct answer')}

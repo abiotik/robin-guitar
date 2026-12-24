@@ -25,7 +25,7 @@ export function nextPractice(p, journey, { today = localDay(), completed = {}, n
   }
   const extra = track ? { kind: 'track', route: 'journey', ...track, reason: track.dueAt ? 'A review is due on a track you have practised.' : 'This drill builds on your current course.', label: 'Start a short drill' } : null;
   const finishedToday = completed[today] || (p.lastDone === today ? { title: p.session ? lessonById(p.session.lessonId).title : 'your lesson' } : null);
-  if (finishedToday) return { kind: 'complete', title: 'Today’s practice is done', reason: `You finished ${finishedToday.title}. Extra practice is optional.`, extra,
+  if (finishedToday) return { kind: 'complete', title: 'Today’s practice is done', reason: `You finished “${finishedToday.title}”. Anything more is a bonus.`, extra,
     nextLesson: next, label: 'See today’s summary' };
   if (next) {
     const missed = Object.entries(p.mistakes).filter(([id, n]) => n > 0 && id !== next && (p.finished.includes(id) || p.stats[id]?.total > 0)).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));

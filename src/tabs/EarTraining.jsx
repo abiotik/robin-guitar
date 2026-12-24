@@ -97,13 +97,13 @@ export default function EarTab() {
   const changeScope = (v) => { setScope(v); saveScope('ear', v); };
   const names = (keys, list) => list.filter((x) => keys.includes(x.key)).map((x) => x.label.toLowerCase()).join(', ');
   const summary = level
-    ? `${levelSource(known)}: ${mode === 'interval' ? `${names(iKeys, INTERVALS)}. Every answer is one of these` : names(qKeys, QUALITIES)}. Choose All for every ${mode === 'interval' ? 'interval' : 'chord quality'}.`
+    ? `${levelSource(known)}: ${mode === 'interval' ? `${names(iKeys, INTERVALS)}` : names(qKeys, QUALITIES)}. Choose All for every ${mode === 'interval' ? 'interval' : 'chord quality'}.`
     : `Every ${mode === 'interval' ? 'interval up to the octave' : 'chord quality'}.`;
 
   return (
     <div>
       <h1>Ear training</h1>
-      <p className="sub quiz-intro">Press Play, listen, then name what you hear. After each answer the next sound plays by itself.</p>
+      <p className="sub quiz-intro">Name the interval or chord you hear. Press Next and the next sound plays by itself.</p>
       <div className="seg quiz-mode">
         <button className={mode === 'interval' ? 'active' : ''} aria-pressed={mode === 'interval'} onClick={() => setMode('interval')}>Intervals</button>
         <button className={mode === 'chord' ? 'active' : ''} aria-pressed={mode === 'chord'} onClick={() => setMode('chord')}>Chord quality</button>

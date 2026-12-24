@@ -64,7 +64,7 @@ function landmarkHint(s, fret, name) {
   const marks = [...LANDMARKS, 15];
   const near = marks.reduce((best, m) => (Math.abs(m - fret) < Math.abs(best - fret) ? m : best), 0);
   const noteAt = (f) => name(PC_OPTIONS[(TUNING[s] + f) % 12]);
-  if (near === fret) return <>Fret {fret} {fret === 0 ? 'is the open string' : 'is a dot landmark'}: <b>{noteAt(fret)}</b>.</>;
+  if (near === fret) return fret === 0 ? <>Fret 0 is the open string.</> : fret === 12 ? <>Fret 12 repeats the open note one octave higher.</> : <>Fret {fret} is a dot landmark, a good one to remember.</>;
   const n = Math.abs(fret - near);
   return <>Count from the {near === 0 ? 'open string' : `dot at fret ${near}`} ({noteAt(near)}): {n} fret{n === 1 ? '' : 's'} {fret > near ? 'up' : 'down'} is <b>{noteAt(fret)}</b>.</>;
 }
@@ -126,7 +126,7 @@ export default function FretboardTab({ onNavigate }) {
       options: PC_OPTIONS.map((o) => ({ key: String(o.pc), label: optLabel(o) })),
       correct: String(pc),
       midi, s, fret,
-      explain: <><b>{optLabel(target)}</b>. {landmarkHint(s, fret, optLabel)}{fret >= 12 && <> Fret 12 repeats the open note one octave higher.</>}</>,
+      explain: <>It’s <b>{optLabel(target)}</b>. {landmarkHint(s, fret, optLabel)}{fret > 12 && <> Fret 12 repeats the open note one octave higher.</>}</>,
       play: () => playMelodic([midi], 0.4, 0.9),
     };
   };
@@ -149,7 +149,9 @@ export default function FretboardTab({ onNavigate }) {
       {mode === 'name' ? (
         <div className={solfege ? 'fretboard-name solfege' : 'fretboard-name'}><QuizCard quiz={quiz} layout="notes">
           <ScrollNeck focusFret={quiz.q.fret} maxFret={Math.max(12, hi)}>
-            <FretDiagram dots={[{ string: quiz.q.s, fret: quiz.q.fret, mark: 'ask', label: '?' }]} from={0} to={Math.max(12, hi)} fretWidth={48}
+            <FretDiagram dots={[quiz.answered
+              ? { string: quiz.q.s, fret: quiz.q.fret, mark: 'right', label: optLabel(PC_OPTIONS[quiz.q.midi % 12]).split(' / ')[0] }
+              : { string: quiz.q.s, fret: quiz.q.fret, mark: 'ask', label: '?' }]} from={0} to={Math.max(12, hi)} fretWidth={48}
               label={`String ${stringName(quiz.q.s, solfege)}, fret ${quiz.q.fret}`} />
           </ScrollNeck>
         </QuizCard></div>

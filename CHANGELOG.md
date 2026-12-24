@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Second screenshot review
+- Fret numbers sit clear of the note dots on every neck. After you answer in Fretboard notes, the neck shows the note in place of the question mark.
+- On a sideways phone, every sidebar destination fits on screen, and the Fretboard notes neck is larger with answers in three columns.
+- Button sets no longer leave one choice alone on a row: chord types, the twelve keys, chord and scale notes, and three or four answers.
+- Settings has a clearer close button and an About row. Its footer takes less room on a short screen.
+- Days ahead in the week tracker and the quiet metronome beats have stronger outlines. The subdivision notes are larger.
+- Tempo steps and Tap share one row on a phone, and the metronome labels line up.
+- Shorter, plainer wording in feedback, the finished-for-today card, ear training and the first lesson. Fretboard notes no longer names the answer twice.
+- The settings tooltip on phones opens to the side, so it never covers the page intro.
+
 ### Sound, settings and backups
 - Ear training and the Ear track wait for sound to start before accepting answers. Silent questions cannot change your score, and switching modes cancels pending playback.
 - Starting choices now work when you open Settings from a direct link. You can go back without changing anything. Starting a new check asks before ending your current lesson.

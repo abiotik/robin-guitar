@@ -105,7 +105,7 @@ export function QuizCard({ quiz, layout = 'auto', children }) {
           {wrong && q.hear && (
             <div className="row quiz-compare">
               <button className="btn small" onClick={() => hear(picked)}><Volume2 aria-hidden="true" /> Hear yours<span className="visually-hidden">: {labelOf(picked)}</span></button>
-              <button className="btn small" onClick={() => hear(q.correct)}><Volume2 aria-hidden="true" /> Hear correct<span className="visually-hidden">: {labelOf(q.correct)}</span></button>
+              <button className="btn small" onClick={() => hear(q.correct)}><Volume2 aria-hidden="true" /> Hear correct answer<span className="visually-hidden">: {labelOf(q.correct)}</span></button>
             </div>
           )}
         </div>

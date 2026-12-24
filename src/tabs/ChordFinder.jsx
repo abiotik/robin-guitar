@@ -133,7 +133,7 @@ export default function ChordFinder() {
 
       <div className="finder-shape-nav">
         <button className="icon-btn" aria-label="Previous shape" data-tip="Previous shape" disabled={shape === 0} onClick={() => setShape(shape - 1)}><ChevronLeft aria-hidden="true" /></button>
-        <p aria-live="polite"><b>{v.name}</b><span className="muted"> · shape {Math.min(shape, list.length - 1) + 1} of {list.length}{v.from > 0 ? ` · from fret ${v.from + 1}` : ''}</span></p>
+        <p aria-live="polite"><b>{v.name}</b><span className="muted"> · <span className="nowrap">shape {Math.min(shape, list.length - 1) + 1} of {list.length}</span>{v.from > 0 ? ` · from fret ${v.from + 1}` : ''}</span></p>
         <button className="icon-btn" aria-label="Next shape" data-tip="Next shape" disabled={shape >= list.length - 1} onClick={() => setShape(shape + 1)}><ChevronRight aria-hidden="true" /></button>
       </div>
 

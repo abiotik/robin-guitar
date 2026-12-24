@@ -50,8 +50,10 @@ export function PracticeRhythm() {
   return <section className="plain-section rhythm-settings" aria-labelledby="rhythm-title">
     <h2 id="rhythm-title">Your practice rhythm</h2>
     <p>Choose how many days fit your week. Rest days leave your lessons and learning progress intact.</p>
-    <label className="row">Practice days per week <select value={settings.weeklyGoal || 4} onChange={e => update({ weeklyGoal: Number(e.target.value) })}>{[1,2,3,4,5,6,7].map(n => <option key={n} value={n}>{n} {n === 1 ? 'day' : 'days'}</option>)}</select></label>
-    {!active && <button className="btn" onClick={() => setRestDay(today, !rest)}>{rest ? 'Remove today’s rest day' : 'Make today a rest day'}</button>}
+    <div className="rhythm-controls">
+      <label className="row">Practice days per week <select value={settings.weeklyGoal || 4} onChange={e => update({ weeklyGoal: Number(e.target.value) })}>{[1,2,3,4,5,6,7].map(n => <option key={n} value={n}>{n} {n === 1 ? 'day' : 'days'}</option>)}</select></label>
+      {!active && <button className="btn" onClick={() => setRestDay(today, !rest)}>{rest ? 'Remove today’s rest day' : 'Make today a rest day'}</button>}
+    </div>
     <p className="muted small-text">{rest ? 'Today is a rest day. You can still practise if you feel like it. ' : ''}A rest day does not count as practice or extend your consecutive-day streak. Your weekly goal gives you room to take days off.</p>
   </section>;
 }

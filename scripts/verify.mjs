@@ -392,7 +392,7 @@ for (const key of theory.DRILL_ROOTS) for (const c of theory.jazzBlues(key).flat
     assert.ok(!lv.intervalFocus(k.total).includes('m2') && lv.intervalSet(k.total).includes('m2'), 'the intervals of their level, with the earlier ones mixed in');
     assert.equal(lv.levelSource(k), 'From the 16 lessons you know (16 placed out)');
     assert.equal(lv.levelSource({ finished: 0, placed: 0, total: 0 }), 'For a new learner');
-    assert.equal(lv.levelSource({ finished: 1, placed: 0, total: 1 }), 'From your 1 finished lesson');
+    assert.equal(lv.levelSource({ finished: 1, placed: 0, total: 1 }), 'From your first finished lesson');
     storage.resetProgress('all');
   }
   // The next day: warm-up questions come first, starting with unresolved mistakes.

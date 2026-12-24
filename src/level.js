@@ -10,7 +10,7 @@ export const learnerLevel = () => lessonsKnown(loadProfile());
 // The start of the "Your level" line in Ear training and the Chord drill.
 export function levelSource({ finished, placed, total }) {
   if (!total) return 'For a new learner';
-  if (!placed) return `From your ${finished} finished lesson${finished === 1 ? '' : 's'}`;
+  if (!placed) return finished === 1 ? 'From your first finished lesson' : `From your ${finished} finished lessons`;
   return `From the ${total} lessons you know (${placed} placed out)`;
 }
 

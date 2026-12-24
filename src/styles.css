@@ -361,7 +361,7 @@ input[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: var(--
 .bpm-big span { font-size: 56px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .bpm-big small { font-size: 14px; color: var(--muted); font-weight: 600; margin-top: 8px; }
 .beat-dots { display: flex; gap: 12px; flex-wrap: wrap; }
-.beat-dot { width: 40px; height: 40px; border-radius: 50%; background: var(--surface2); border: 2px solid var(--border); transition: transform .1s; }
+.beat-dot { width: 40px; height: 40px; border-radius: 50%; background: var(--surface2); border: 2px solid var(--border-strong); transition: transform .1s; }
 .beat-dot.accent { border-color: var(--amber); }
 .beat-dot.on { background: var(--accent-strong); border-color: var(--accent); transform: scale(1.15); }
 .beat-dot.on.accent { background: var(--amber); border-color: var(--amber); }
@@ -961,7 +961,7 @@ html { scrollbar-color: var(--border-strong) transparent; }
 .week-days li { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .week-mark { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--border-strong); display: grid; place-items: center; background: var(--surface); }
 .week-mark svg { width: 20px; height: 20px; }
-.week-days li.future .week-mark { border-style: dashed; border-color: var(--border); }
+.week-days li.future .week-mark { border-style: dashed; border-color: var(--border-strong); }
 .week-days li.complete .week-mark { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--accent-contrast); }
 .week-days li.active .week-mark { border-color: var(--accent-strong); }
 .week-days li.rest .week-mark { color: var(--muted); }
@@ -1178,3 +1178,84 @@ html { scrollbar-color: var(--border-strong) transparent; }
 @media (max-width: 700px) {
   .chord-now { position: sticky; top: 0; z-index: 2; background: var(--surface); margin: 0 -16px 12px; padding: 8px 16px 12px; border-bottom: 1px solid var(--border); }
 }
+
+/* ─── Second review pass (ChatGPT screenshot review, 4.3.1) ─── */
+/* Balanced button sets: eight choices sit in one row or two rows of four, and the
+   twelve keys in two rows of six (one row on a wide screen), never with one left over. */
+.seg:has(> :nth-child(8)):not(:has(> :nth-child(9))) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.seg:has(> :nth-child(12)):not(:has(> :nth-child(13))) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (min-width: 1001px) {
+  .seg:has(> :nth-child(8)):not(:has(> :nth-child(9))) { grid-template-columns: repeat(8, minmax(0, 1fr)); max-width: 640px; }
+  .seg:has(> :nth-child(12)):not(:has(> :nth-child(13))) { grid-template-columns: repeat(12, minmax(48px, 1fr)); max-width: 760px; }
+}
+/* Chord notes: up to six in one row on a phone. */
+@media (max-width: 700px), (max-height: 500px) {
+  .notes { gap: 4px; }
+  .note-chip { padding: 8px 4px; }
+}
+/* Rhythm settings: days per week and the rest-day button keep a gap, side by side when they fit. */
+.rhythm-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 0 0 12px; }
+.rhythm-controls .row { margin: 0; }
+/* Three answers sit in one row and four in two, on screens wide enough. */
+@media (min-width: 701px) {
+  .options-wide:has(> :nth-child(3)):not(:has(> :nth-child(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .options:not(.options-compact):not(.options-notes):has(> :nth-child(4)):not(:has(> :nth-child(5))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Answer labels line up whether or not their button shows a number key. */
+.opt-key-blank { visibility: hidden; }
+/* The first chord sits in the middle of its panel. */
+.welcome-try { align-items: stretch; }
+.welcome-try .fret-diagram { margin-inline: auto; }
+.welcome-try > .btn { align-self: flex-start; }
+/* Settings: a close button that reads as a button, and a slimmer footer. */
+.dialog-head .icon-btn { background: var(--surface2); border-radius: 50%; color: var(--text); }
+.dialog-head .icon-btn svg { width: 20px; height: 20px; }
+@media (min-width: 701px) { .settings-dialog .dialog-foot { padding-block: 12px; } }
+@media (max-height: 500px) {
+  .settings-dialog .dialog-foot { padding-block: 8px; }
+  .settings-dialog .dialog-foot .small-text { font-size: 12px; }
+}
+/* A phone on its side: the rail keeps every destination on screen, labels included. */
+@media (min-width: 701px) and (max-height: 500px) {
+  .sidebar { padding: 4px; }
+  .sidebar .nav, .sidebar .nav-group { gap: 0; }
+  .sidebar .nav-group + .nav-group { padding-top: 0; }
+  .sidebar .nav button, .sidebar .nav-settings { min-height: 48px; padding: 4px 2px; gap: 2px; font-size: 11px; }
+  .sidebar .nav-settings { margin-top: 0; padding-top: 4px; }
+  .sidebar .about-link { display: none; } /* About is linked from Settings */
+}
+/* Fretboard notes on a phone on its side: a bigger neck, answers in three columns. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .fretboard-name .quiz-card { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+  .fretboard-name .quiz-card > .options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fretboard-name .neck-scroll .fret-diagram { min-width: 520px; }
+}
+/* "Your answer · correct" wraps inside a narrow answer instead of running past its edge. */
+.opt-tag:not(.opt-badge) { flex-shrink: 1; min-width: 0; flex-wrap: wrap; overflow-wrap: anywhere; }
+.options-compact .opt-tag:not(.opt-badge) { flex-basis: 100%; }
+.nowrap { white-space: nowrap; }
+/* Long intros end without a single word on the last line. */
+.main .sub, .main p { text-wrap: pretty; }
+.main h1, .main h2 { text-wrap: balance; }
+/* Metronome: labels share one line, and the subdivision notes are big enough to tell apart. */
+.metro-grid { align-items: flex-start; }
+.metro-grid .seg button[title] { font-size: 20px; }
+/* Tempo steps and Tap stay on one row on a phone. */
+@media (max-width: 700px) {
+  .tempo-adjust { display: grid; grid-template-columns: repeat(4, minmax(48px, 1fr)) auto; gap: 8px; }
+  .tempo-adjust .btn { padding-inline: 8px; justify-content: center; }
+  .week-key { gap: 8px 12px; }
+}
+/* Chord and scale notes: one row on a phone, the chips share the width. */
+@media (max-width: 700px), (max-height: 500px) {
+  .notes { flex-wrap: nowrap; }
+  .notes .note-chip { flex: 1 1 0; min-width: 0; max-width: 56px; }
+}
+/* The settings gear's label opens to its left on phones, so it never covers the page intro. */
+@media (max-width: 700px) {
+  .icon-btn.page-settings[data-tip]::after { top: 50%; right: calc(100% + 4px); transform: translateY(-50%); }
+}
+/* An odd last card in the Library spans the row instead of sitting alone at half width. */
+@media (min-width: 701px) and (max-width: 1000px) { .tool-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* Boxes & grips: Play scale lines up with the key buttons, not their label. */
+.boxes-top { align-items: flex-end; }

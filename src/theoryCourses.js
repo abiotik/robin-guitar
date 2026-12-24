@@ -96,7 +96,7 @@ export const COURSES = [
     ],
     lessons: [
       { id: 'letters', title: 'The seven note letters',
-        teach: 'A note has a name and a pitch, which tells you how high or low it sounds. Music uses seven letters in a repeating order. After G the letters begin again at A, higher than before.',
+        teach: 'Every note has a letter name and a pitch. Music uses seven letters in a repeating order. After G the letters begin again at A, higher than before.',
         example: 'A · B · C · D · E · F · G · A', notes: [57, 59, 60, 62, 64, 65, 67, 69],
         make(r) {
           const s = r.pick(ALPHA);

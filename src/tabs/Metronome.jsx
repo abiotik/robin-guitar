@@ -92,7 +92,7 @@ export default function MetronomeTab() {
         </div>
 
         <input aria-label="Tempo in beats per minute" type="range" min="30" max="260" value={bpm} onChange={(e) => changeBpm(Number(e.target.value))} className="tempo-slider" />
-        <div className="row">
+        <div className="row tempo-adjust">
           {[-5, -1, +1, +5].map((d) => <button key={d} className="btn small" onClick={() => changeBpm(bpm + d)}>{d > 0 ? `+${d}` : d}</button>)}
           <button className="btn" onClick={tap} title="Tap tempo (T)"><Hand /> Tap <kbd className="kbd-hint">T</kbd></button>
         </div>

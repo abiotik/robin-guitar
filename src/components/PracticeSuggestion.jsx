@@ -64,7 +64,7 @@ export default function PracticeSuggestion({ plan, onAction, preview = false, on
   const done = plan.kind === 'complete';
   // Once today's goal is met, anything further is offered quietly, never as a main action.
   const extras = done ? [...more, ...(plan.extra ? [{ key: 'extra', label: `Drill: ${plan.extra.title}`, onClick: () => onAction(plan.extra) }] : [])] : [];
-  const context = done ? <><Check aria-hidden="true" /> Enough for today</>
+  const context = done ? <><Check aria-hidden="true" /> Today</>
     : plan.kind === 'resume' ? 'Pick up where you stopped'
     : plan.kind === 'lesson' && plan.away ? `Welcome back · it’s been ${plan.away} days`
     : plan.kind === 'lesson' ? 'Today · about 5 minutes'

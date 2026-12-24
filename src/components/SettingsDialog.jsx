@@ -107,6 +107,11 @@ export default function SettingsDialog({ open, onClose, onStart }) {
           </dl>
         </details>
 
+        <div className="setting">
+          <div><b>About Robin Guitar</b><small>Who makes it, and how your progress stays on this device.</small></div>
+          <a className="btn" href="./about.html">Open</a>
+        </div>
+
         <div className="dialog-foot">
           <span className="muted small-text">Made by Tigran Tsaturyan. Free for everyone. Version {VERSION}.</span>
           <button className="btn primary" onClick={onClose}>Done</button>

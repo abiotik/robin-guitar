@@ -487,7 +487,7 @@ function QuestionCard({ p, save }) {
       <NextButton onClick={() => save(continueSession(p))}>Continue</NextButton>
     </div> : <div className={`explain ${right ? 'good' : 'bad'}`} role="status">
       <p className="feedback-title">{right ? <><Check aria-hidden="true" /> Correct.</> : 'Not quite.'}</p>
-      {!right && <p>You chose <b>{nt(q.choices[s.picked])}</b>. The correct answer is <b>{nt(q.choices[q.answer])}</b>.</p>}
+      {!right && <p className="visually-hidden">You chose <b>{nt(q.choices[s.picked])}</b>. The correct answer is <b>{nt(q.choices[q.answer])}</b>.</p>}
       <p>{nt(q.explanation)}</p>
       {!right && <p className="muted">{more > 0 ? 'We’ll come back to a similar question after one more.' : 'Next, a similar question with different notes.'}</p>}
       {right && q.retry && <p className="muted">That clears up the earlier mistake.</p>}
@@ -516,7 +516,7 @@ function Completion({ p, onFinish, onMore, onContinue, onNextCourse }) {
     <section className="card learn-hero completion">
       <p className="learn-step"><Check aria-hidden="true" /> {lesson.title}</p>
       <h2>{mastered ? 'You can now' : 'You’ve practised how to'} {nt(LESSON_INFO[lesson.id].outcome.replace(/^./, (c) => c.toLowerCase()))}</h2>
-      <p>You answered {r.total} question{r.total === 1 ? '' : 's'}, {r.right} right first time.
+      <p>{r.right} of {r.total} question{r.total === 1 ? '' : 's'} right on the first try.
         {r.first ? ` In the practice on this lesson: ${r.first.right} of ${r.first.total}, then ${score.right} of ${score.total} in the extra round.`
           : !mastered && score.total !== r.total ? ` In the practice on this lesson, ${score.right} of ${score.total} were right first time.` : ''}
         {!mastered && ' You can review this another day, or try a few more now.'}</p>

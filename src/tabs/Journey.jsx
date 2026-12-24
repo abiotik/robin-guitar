@@ -147,7 +147,7 @@ export default function JourneyTab({ onNavigate }) {
             <div className="tool-grid">{TOOLS.map((t) => {
               const Icon = t.icon;
               return <button key={t.id} className="tool-card" onClick={() => onNavigate(t.id)}>
-                <Icon aria-hidden="true" /><span><b>{t.title}</b><small>{t.text}</small><small className="tool-after">Best after {COURSES[t.after].title}</small></span>
+                <Icon aria-hidden="true" /><span><b>{t.title}</b><small>{t.text}</small><small className="tool-after">Best after “{COURSES[t.after].title}”</small></span>
               </button>;
             })}</div>
           </section>
@@ -372,7 +372,7 @@ function MasterySession({ cfg, solfege, lvl, onExit, onToast }) {
               <>
                 {cfg.autoplay && !picked.correct && picked.st !== undefined && picked.st !== q.st ? <>
                   <button className="btn small" onClick={() => playInterval([q.root, q.root + picked.st])}><Volume2 aria-hidden="true" /> Hear yours</button>
-                  <button className="btn small" onClick={hear}><Volume2 aria-hidden="true" /> Hear correct</button>
+                  <button className="btn small" onClick={hear}><Volume2 aria-hidden="true" /> Hear correct answer</button>
                 </> : <button className="btn small" onClick={hear}><Volume2 /> {cfg.hearLabel}</button>}
               </>
             }

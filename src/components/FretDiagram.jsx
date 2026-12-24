@@ -58,7 +58,7 @@ export default function FretDiagram({
   // Open-string names follow the note-name setting (E or Mi).
   const stringLabels = labelsProp || ['E', 'A', 'D', 'G', 'B', 'E'].map((n) => dn(n, !!settings?.solfege));
   const showOpen = from === 0;
-  const pad = { l: showOpen ? 50 : 30, r: 16, t: hitString == null ? 14 : 24, b: 26 };
+  const pad = { l: showOpen ? 50 : 30, r: 16, t: hitString == null ? 14 : 24, b: 34 }; // fret numbers sit clear of the bottom string's dots
   const rowH = compact ? 24 : 28;
   const nFrets = Math.max(1, to - from);
   const w = pad.l + nFrets * fretWidth + pad.r;
