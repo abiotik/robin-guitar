@@ -2,7 +2,7 @@
 
 **Free, open-source guitar theory practice for Android, made by Tigran Tsaturyan.** Also runs on iPhone, iPad, Mac and in any browser.
 
-[**Download for Android (APK)**](https://github.com/abiotik/robin-guitar/releases/download/android-v4.2.6-test/Robin-Guitar-4.2.6.apk) · [Open in the browser](https://abiotik.github.io/robin-guitar/) · [All releases](https://github.com/abiotik/robin-guitar/releases)
+[**Download for Android (APK)**](https://github.com/abiotik/robin-guitar/releases/download/android-v4.3.3-test/Robin-Guitar-4.3.3.apk) · [Open in the browser](https://abiotik.github.io/robin-guitar/) · [All releases](https://github.com/abiotik/robin-guitar/releases)
 
 A few minutes a day add up to a much stronger understanding of your guitar. Robin teaches note names, intervals, scales, chords and harmony in short lessons, then drills them until you recall them without thinking. You can practise without picking up the guitar: on the bus, between tasks or in a quiet moment. When the guitar is in your hands, the tuner and metronome are one tap away.
 
@@ -22,7 +22,7 @@ Mistakes come back: a wrong answer shows both notes with an explanation, a simil
 
 ## Install on Android
 
-1. On your phone, [download the Robin Guitar 4.2.6 APK](https://github.com/abiotik/robin-guitar/releases/download/android-v4.2.6-test/Robin-Guitar-4.2.6.apk).
+1. On your phone, [download the Robin Guitar 4.3.3 APK](https://github.com/abiotik/robin-guitar/releases/download/android-v4.3.3-test/Robin-Guitar-4.3.3.apk).
 2. Open the download and tap **Install**, or **Update** if an older version is installed. Your progress is kept.
 3. Launch Robin Guitar from your app drawer.
 
